@@ -1,0 +1,91 @@
+---
+import '@fontsource-variable/archivo/wdth.css';
+import '../styles/global.css';
+import SiteHeader from '../components/SiteHeader.astro';
+import SiteFooter from '../components/SiteFooter.astro';
+import { site } from '../data/site';
+
+interface Props {
+  title?: string;
+  description?: string;
+  /** Hide the CRT layer and site chrome (used by /cv). */
+  bare?: boolean;
+}
+
+const { title, description = site.description, bare = false } = Astro.props;
+const pageTitle = title ? `${title} | ${site.name}` : site.title;
+const canonical = new URL(Astro.url.pathname, Astro.site);
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{pageTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <meta name="theme-color" content="#0a0b0a" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preload" href="/fonts/DepartureMono-Regular.woff2" as="font" type="font/woff2" crossorigin />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={site.name} />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta name="twitter:card" content="summary" />
+    <slot name="head" />
+  </head>
+  <body class:list={[{ 'is-bare': bare }]}>
+    <!-- Shared SVG filters. #ink roughens stamp edges and knocks holes in the ink like a rubber stamp. -->
+    <svg class="svg-defs" aria-hidden="true" focusable="false">
+      <filter id="ink" x="-5%" y="-10%" width="110%" height="120%" color-interpolation-filters="sRGB">
+        <feTurbulence type="fractalNoise" baseFrequency="0.045" numOctaves="2" seed="4" result="warp" />
+        <feDisplacementMap in="SourceGraphic" in2="warp" scale="3.5" xChannelSelector="R" yChannelSelector="G" result="rough" />
+        <feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="2" seed="11" result="grain" />
+        <feColorMatrix in="grain" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  3.4 0 0 0 -0.75" result="speck" />
+        <feComposite in="rough" in2="speck" operator="in" />
+      </filter>
+    </svg>
+    {
+      !bare && (
+        <>
+          <a class="skip-link" href="#main">Skip to content</a>
+          <SiteHeader />
+          <div class="crt" aria-hidden="true" />
+        </>
+      )
+    }
+    <main id="main" tabindex="-1">
+      <slot />
+    </main>
+    {!bare && <SiteFooter />}
+  </body>
+</html>
+
+<style>
+  .skip-link {
+    position: fixed;
+    top: var(--s-2);
+    left: var(--s-2);
+    z-index: 100;
+    padding: var(--s-3) var(--s-4);
+    background: var(--bone);
+    color: var(--ink);
+    font-family: var(--font-mono);
+    font-size: var(--fs-label);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    text-decoration: none;
+    transform: translateY(-200%);
+  }
+  .skip-link:focus-visible {
+    transform: none;
+    outline: 2px solid var(--signal);
+    outline-offset: 2px;
+  }
+  main:focus {
+    outline: none;
+  }
+</style>

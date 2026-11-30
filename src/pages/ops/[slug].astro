@@ -1,0 +1,349 @@
+---
+import { render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Exhibit from '../../components/Exhibit.astro';
+import { getPaged, type Project } from '../../lib/projects';
+import { formatRange, pad } from '../../lib/format';
+
+export async function getStaticPaths() {
+  const paged = await getPaged();
+  return paged.map((project, i) => ({
+    params: { slug: project.id },
+    props: { project, next: paged[(i + 1) % paged.length] },
+  }));
+}
+
+interface Props {
+  project: Project;
+  next: Project;
+}
+
+const { project, next } = Astro.props;
+const d = project.data;
+const { Content } = await render(project);
+const links = [
+  d.links.github && { href: d.links.github, label: 'Source on GitHub' },
+  d.links.download && { href: d.links.download, label: 'Download the latest release' },
+  d.links.demo && { href: d.links.demo, label: 'Live demo' },
+].filter(Boolean) as { href: string; label: string }[];
+---
+
+<BaseLayout title={`${d.title}: case study`} description={d.summary}>
+  <article class="debrief" aria-labelledby="debrief-title">
+    <header class="wrap debrief__head">
+      <a class="debrief__back label link" href="/#operations">
+        <svg viewBox="0 0 14 14" aria-hidden="true"><path d="M13 7H2M7 2 2 7l5 5" fill="none" stroke="currentColor" stroke-width="1.5" /></svg>
+        All operations
+      </a>
+
+      <div class="debrief__top">
+        <span class="debrief__code" aria-hidden="true">{d.code}</span>
+        <span class:list={['status', `status--${d.status.toLowerCase()}`]}>{d.status}</span>
+      </div>
+      <h1 id="debrief-title" class="h2 debrief__title">
+        <span class="visually-hidden">{d.code}: </span>{d.title}
+      </h1>
+      <p class="label dim debrief__class">{d.classification}</p>
+
+      <div class="debrief__intro">
+        <p class="lead">{d.summary}</p>
+        <dl class="debrief__meta">
+          {
+            d.date && (
+              <div>
+                <dt class="label dim">Date</dt>
+                <dd>{formatRange(d.date, d.dateEnd)}</dd>
+              </div>
+            )
+          }
+          <div>
+            <dt class="label dim">Role</dt>
+            <dd>{d.role}</dd>
+          </div>
+          {
+            d.team && (
+              <div>
+                <dt class="label dim">Team</dt>
+                <dd>{d.team}</dd>
+              </div>
+            )
+          }
+          <div>
+            <dt class="label dim">Stack</dt>
+            <dd>{d.stack.join(' · ')}</dd>
+          </div>
+          <div>
+            <dt class="label dim">Outcome</dt>
+            <dd>{d.outcome}</dd>
+          </div>
+        </dl>
+      </div>
+      {
+        links.length > 0 && (
+          <div class="debrief__actions">
+            {links.map((l, i) => (
+              <a class:list={['btn bracket', { 'btn--primary': i === 0 }]} href={l.href}>
+                {l.label}
+              </a>
+            ))}
+          </div>
+        )
+      }
+    </header>
+
+    {
+      d.cover && (
+        <div class="wrap debrief__cover">
+          <Exhibit
+            src={d.cover}
+            alt={d.coverAlt ?? ''}
+            code="Exhibit 01"
+            name={d.title}
+            kind={d.coverKind}
+            sizes="(max-width: 1360px) 100vw, 1360px"
+            eager
+          />
+        </div>
+      )
+    }
+
+    <div class="wrap debrief__body">
+      <div class="prose debrief__prose">
+        <Content />
+      </div>
+    </div>
+
+    {
+      d.media.length > 0 && (
+        <section class="wrap debrief__intel" aria-labelledby="intel-title">
+          <h2 id="intel-title" class="debrief__section-title">Intel</h2>
+          <div class="intel">
+            {d.media.map((m, i) => (
+              <Exhibit
+                src={m.src}
+                alt={m.alt}
+                code={`Exhibit ${pad(i + 2)}`}
+                name={d.title}
+                kind={m.kind}
+                sizes="(max-width: 900px) 100vw, 50vw"
+              />
+            ))}
+          </div>
+        </section>
+      )
+    }
+
+    {
+      links.length > 0 && (
+        <section class="wrap debrief__links" aria-labelledby="links-title">
+          <h2 id="links-title" class="debrief__section-title">Links</h2>
+          <ul role="list" class="debrief__linklist">
+            {links.map((l) => (
+              <li>
+                <a class="link" href={l.href}>
+                  {l.label}
+                </a>
+                <span class="label dim">{new URL(l.href).host + new URL(l.href).pathname}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )
+    }
+
+    <nav class="wrap debrief__next" aria-label="Next case study">
+      <a class="next bracket" href={`/ops/${next.id}`}>
+        <span class="next__title">
+          <span class="next__code" aria-hidden="true">{next.data.code}</span>
+          {next.data.title}
+        </span>
+        <span class="next__label label">
+          Next operation
+          <svg viewBox="0 0 14 14" aria-hidden="true"><path d="M1 7h11M7 2l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.5" /></svg>
+        </span>
+      </a>
+    </nav>
+  </article>
+</BaseLayout>
+
+<style>
+  .debrief__head {
+    padding-top: var(--s-7);
+  }
+  .debrief__back {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s-2);
+    min-height: 44px;
+    text-decoration: none;
+    color: var(--bone-dim);
+  }
+  .debrief__back:hover {
+    color: var(--bone);
+  }
+  .debrief__back svg {
+    width: 14px;
+  }
+  .debrief__top {
+    display: flex;
+    align-items: center;
+    gap: var(--s-5);
+    margin-top: var(--s-8);
+  }
+  .debrief__code {
+    font-stretch: var(--wdth-display);
+    font-weight: 800;
+    font-size: clamp(2.5rem, 5vw, 4rem);
+    line-height: 0.85;
+    color: var(--bone);
+  }
+  .debrief__title {
+    margin-top: var(--s-4);
+    font-size: clamp(3rem, 10vw, 8rem);
+  }
+  .debrief__class {
+    margin-top: var(--s-4);
+  }
+  .debrief__intro {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    gap: clamp(32px, 5vw, 80px);
+    margin-top: var(--s-8);
+    padding-top: var(--s-6);
+    border-top: 1px solid var(--line-strong);
+  }
+  .debrief__intro .lead {
+    max-width: 52ch;
+  }
+  .debrief__meta {
+    display: grid;
+    gap: var(--s-4);
+  }
+  .debrief__meta dd {
+    margin-top: var(--s-1);
+    font-size: var(--fs-small);
+  }
+  .debrief__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-3);
+    margin-top: var(--s-7);
+  }
+  .debrief__cover {
+    margin-top: var(--s-9);
+  }
+
+  .debrief__body {
+    margin-top: var(--s-9);
+  }
+  .debrief__prose {
+    margin-inline: auto;
+    max-width: 68ch;
+  }
+  .debrief__prose :global(h2),
+  .debrief__section-title {
+    font-family: var(--font-mono);
+    font-size: var(--fs-label);
+    font-weight: 400;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--bone-dim);
+    padding-bottom: var(--s-3);
+    border-bottom: 1px solid var(--line-strong);
+  }
+  .debrief__prose :global(h2) {
+    margin-top: var(--s-9);
+  }
+  .debrief__prose :global(h2:first-child) {
+    margin-top: 0;
+  }
+  .debrief__prose :global(h2 + p),
+  .debrief__prose :global(h2 + ul) {
+    margin-top: var(--s-5);
+  }
+
+  .debrief__intel,
+  .debrief__links {
+    margin-top: var(--s-10);
+  }
+  .intel {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--s-8) var(--s-6);
+    margin-top: var(--s-7);
+  }
+  .debrief__linklist {
+    margin-top: var(--s-4);
+  }
+  .debrief__linklist li {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--s-2) var(--s-5);
+    padding-block: var(--s-3);
+    border-bottom: 1px solid var(--line);
+  }
+  .debrief__linklist span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .debrief__linklist a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  .debrief__next {
+    margin-block: var(--s-10) var(--s-9);
+  }
+  .next {
+    display: grid;
+    gap: var(--s-3);
+    padding-block: var(--s-6);
+    border-block: 1px solid var(--line-strong);
+    text-decoration: none;
+  }
+  .next__title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-2) var(--s-5);
+    font-stretch: var(--wdth-display);
+    font-weight: 800;
+    font-size: clamp(2.5rem, 7vw, 5.5rem);
+    line-height: 0.9;
+    text-transform: uppercase;
+    transition: color var(--dur-fast) linear;
+  }
+  .next__code {
+    color: var(--bone-dim);
+  }
+  .next__label {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s-2);
+    color: var(--bone-dim);
+  }
+  .next__label svg {
+    width: 14px;
+    height: 14px;
+  }
+  .next:hover .next__title {
+    color: var(--signal-hi);
+  }
+
+  @media (max-width: 900px) {
+    .debrief__intro,
+    .intel {
+      grid-template-columns: 1fr;
+    }
+  }
+  @media (max-width: 560px) {
+    .debrief__actions .btn {
+      width: 100%;
+      white-space: normal;
+      text-align: center;
+    }
+  }
+</style>

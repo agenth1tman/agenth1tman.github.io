@@ -1,0 +1,72 @@
+---
+// Phase 1 form of set piece #2: the still composed frame that reduced-motion
+// visitors keep. Phase 5 shatters and reassembles this phrase in WebGL.
+---
+
+<section id="interlude" class="interlude" aria-label="Interlude">
+  <div class="wrap interlude__wrap">
+    <p class="interlude__phrase">
+      <span>Built to</span>
+      <span>be <em>used.</em></span>
+    </p>
+    <p class="interlude__caption lead">80+ students traded on one. A school library runs on another.</p>
+  </div>
+</section>
+
+<style>
+  .interlude {
+    background: var(--flash);
+    color: var(--paper-ink);
+    min-height: 100svh;
+    display: flex;
+    align-items: center;
+    padding-block: var(--s-10);
+    position: relative;
+    z-index: 51; /* above the CRT layer: the screen "cuts to white" */
+  }
+  .interlude ::selection {
+    background: var(--signal-deep);
+    color: var(--flash);
+  }
+  .interlude__wrap {
+    display: grid;
+    gap: var(--s-7);
+  }
+  .interlude__phrase {
+    font-family: var(--font-sans);
+    font-stretch: var(--wdth-display);
+    font-weight: 800;
+    text-transform: uppercase;
+    font-size: clamp(4.5rem, 17vw, 16rem);
+    line-height: 0.8;
+    letter-spacing: -0.015em;
+    margin-inline: -0.03em;
+  }
+  .interlude__phrase span {
+    display: block;
+  }
+  .interlude__phrase span + span {
+    padding-left: 12%;
+  }
+  .interlude__phrase em {
+    font-style: normal;
+    color: var(--signal);
+  }
+  .interlude__caption {
+    justify-self: end;
+    max-width: 30ch;
+    font-weight: 500;
+  }
+
+  @media (max-width: 760px) {
+    .interlude__phrase {
+      font-size: 25vw;
+    }
+    .interlude__phrase span + span {
+      padding-left: 0;
+    }
+    .interlude__caption {
+      justify-self: start;
+    }
+  }
+</style>

@@ -1,0 +1,73 @@
+---
+import { Picture } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+
+interface Props {
+  src: ImageMetadata;
+  alt: string;
+  /** Left side of the fig label, e.g. "Exhibit 01". */
+  code: string;
+  /** Right side of the fig label, e.g. "Sheaf". */
+  name: string;
+  /** figure and map get the "classified intel" paper mount and grid. */
+  kind?: 'screen' | 'figure' | 'map';
+  sizes?: string;
+  eager?: boolean;
+}
+
+const { src, alt, code, name, kind = 'screen', sizes = '(max-width: 900px) 100vw, 60vw', eager = false } = Astro.props;
+---
+
+<figure class:list={['exhibit frame', `exhibit--${kind}`]}>
+  <div class="frame__label hud" aria-hidden="true">
+    <span>{code} — {name}</span>
+    <span>{kind === 'screen' ? 'Capture' : kind === 'map' ? 'Map' : 'Figure'}</span>
+  </div>
+  <div class="exhibit__plate">
+    <span class="frame__marks" aria-hidden="true"></span>
+    <Picture
+      src={src}
+      alt={alt}
+      formats={['avif', 'webp']}
+      widths={[480, 800, 1200, 1600].filter((w) => w <= src.width)}
+      sizes={sizes}
+      loading={eager ? 'eager' : 'lazy'}
+      decoding="async"
+    />
+  </div>
+</figure>
+
+<style>
+  .exhibit {
+    margin: 0;
+  }
+  .exhibit__plate {
+    position: relative;
+    background: var(--ink-3);
+  }
+  .exhibit__plate :global(img) {
+    width: 100%;
+    height: auto;
+  }
+  .exhibit--screen .exhibit__plate {
+    padding: 0;
+    outline: 1px solid var(--line);
+  }
+  /* Intel mount: the grid lives in the paper mat only; the figure sits on top, opaque. */
+  .exhibit--figure .exhibit__plate,
+  .exhibit--map .exhibit__plate {
+    padding: clamp(14px, 2.4vw, 32px);
+    background-color: var(--paper);
+    background-image:
+      linear-gradient(to right, rgb(225 37 27 / 0.14) 1px, transparent 1px),
+      linear-gradient(to bottom, rgb(225 37 27 / 0.14) 1px, transparent 1px);
+    background-size: 24px 24px;
+    background-position: -1px -1px;
+  }
+  .exhibit--figure .exhibit__plate :global(img),
+  .exhibit--map .exhibit__plate :global(img) {
+    position: relative;
+    background: #fff;
+    box-shadow: 0 0 0 1px rgb(10 11 10 / 0.25);
+  }
+</style>

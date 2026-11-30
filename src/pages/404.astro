@@ -1,0 +1,59 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout title="No signal" description="This page does not exist.">
+  <section class="nosignal" aria-labelledby="nosignal-title">
+    <div class="nosignal__bars" aria-hidden="true">
+      <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+    </div>
+    <div class="wrap nosignal__panel">
+      <h1 id="nosignal-title" class="nosignal__title display">No signal</h1>
+      <p class="lead">There is no page at this address. It may have moved, or the link has a typo.</p>
+      <a class="btn btn--primary bracket" href="/">Return to base</a>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .nosignal {
+    position: relative;
+    min-height: calc(100svh - var(--header-h));
+    display: grid;
+    grid-template-rows: 1fr auto;
+    overflow: hidden;
+  }
+  .nosignal__bars {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    min-height: 34svh;
+  }
+  .nosignal__bars span:nth-child(1) { background: #c9c7bf; }
+  .nosignal__bars span:nth-child(2) { background: #c9a43f; }
+  .nosignal__bars span:nth-child(3) { background: #3f9a95; }
+  .nosignal__bars span:nth-child(4) { background: #4f8a36; }
+  .nosignal__bars span:nth-child(5) { background: #b51a12; }
+  .nosignal__bars span:nth-child(6) { background: #2a4a9e; }
+  .nosignal__bars span:nth-child(7) { background: #1a1d1a; }
+  /* A still frame of static: SVG turbulence, never animated. */
+  .nosignal__bars::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    opacity: 0.3;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1.4 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    pointer-events: none;
+  }
+  .nosignal__panel {
+    position: relative;
+    display: grid;
+    justify-items: start;
+    gap: var(--s-5);
+    padding-block: var(--s-8) var(--s-9);
+  }
+  .nosignal__title {
+    font-size: clamp(4rem, 16vw, 12rem);
+    line-height: 0.82;
+  }
+</style>

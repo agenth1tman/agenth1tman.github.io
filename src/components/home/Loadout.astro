@@ -1,0 +1,142 @@
+---
+import { getCollection } from 'astro:content';
+import { loadout } from '../../data/loadout';
+import { hasPage } from '../../lib/projects';
+
+const projects = await getCollection('projects');
+const byId = new Map(projects.map((p) => [p.id, p]));
+---
+
+<section id="loadout" class="section loadout" aria-labelledby="loadout-title">
+  <div class="wrap">
+    <header class="loadout__head">
+      <h2 id="loadout-title" class="h2">Loadout</h2>
+      <p class="lead dim">What I build with, and where each one was used.</p>
+    </header>
+
+    <div class="loadout__slots">
+      {
+        loadout.map((slot, s) => (
+          <section class:list={['slot', { 'slot--primary': s === 0 }]} aria-labelledby={`slot-${s}`}>
+            <h3 id={`slot-${s}`} class="slot__name label">
+              <span class="slot__index tabular" aria-hidden="true">
+                {s + 1}
+              </span>
+              {slot.slot}
+            </h3>
+            <ul class="slot__items" role="list">
+              {slot.items.map((item) => (
+                <li class="item">
+                  <p class="item__name">{item.name}</p>
+                  <p class="item__readout dim">{item.readout}</p>
+                  <p class="item__used label">
+                    <span class="dim">Used in </span>
+                    {item.used.map((id, i) => {
+                      const p = byId.get(id);
+                      if (!p) return null;
+                      return (
+                        <>
+                          {i > 0 && <span class="dim"> / </span>}
+                          {hasPage(p) ? (
+                            <a class="link" href={`/ops/${id}`}>
+                              {p.data.title}
+                            </a>
+                          ) : (
+                            <span>{p.data.title}</span>
+                          )}
+                        </>
+                      );
+                    })}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))
+      }
+    </div>
+  </div>
+</section>
+
+<style>
+  .loadout__head {
+    display: grid;
+    gap: var(--s-5);
+    margin-bottom: var(--s-8);
+  }
+  .loadout__slots {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: var(--s-7) var(--s-5);
+    border-top: 1px solid var(--line-strong);
+    padding-top: var(--s-6);
+  }
+  .slot {
+    grid-column: span 4;
+  }
+  .slot--primary {
+    grid-column: 1 / -1;
+  }
+  .slot__name {
+    display: flex;
+    align-items: center;
+    gap: var(--s-3);
+    color: var(--bone-dim);
+    margin-bottom: var(--s-5);
+  }
+  .slot__index {
+    display: inline-grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    border: 1px solid currentColor;
+    font-size: var(--fs-hud);
+  }
+  .slot__items {
+    display: grid;
+    gap: var(--s-6);
+  }
+  .slot--primary .slot__items {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--s-5);
+  }
+  .item {
+    display: grid;
+    gap: var(--s-2);
+    align-content: start;
+  }
+  .item__name {
+    font-stretch: var(--wdth-display);
+    font-weight: 800;
+    font-size: clamp(2rem, 3.4vw, 3rem);
+    line-height: 0.95;
+    text-transform: uppercase;
+  }
+  .slot--primary .item__name {
+    font-size: clamp(4rem, 10vw, 8.5rem);
+    line-height: 0.82;
+  }
+  .item__readout {
+    max-width: 40ch;
+    font-size: var(--fs-small);
+  }
+  .item__used {
+    line-height: 1.4;
+  }
+  .item__used a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  @media (max-width: 900px) {
+    .slot {
+      grid-column: 1 / -1;
+    }
+  }
+  @media (max-width: 560px) {
+    .slot--primary .slot__items {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

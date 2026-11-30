@@ -1,0 +1,235 @@
+---
+import { getCollection } from 'astro:content';
+import { Picture } from 'astro:assets';
+import cctv from '../../assets/photos/cctv-isl.jpg';
+import { formatNumber } from '../../lib/format';
+
+const roles = (await getCollection('roles')).sort((a, b) => a.data.order - b.data.order);
+const main = roles.filter((r) => r.data.kind === 'main');
+const minor = roles.filter((r) => r.data.kind !== 'main');
+---
+
+<section id="service" class="section service" aria-labelledby="service-title">
+  <div class="wrap service__grid">
+    <div class="service__intro">
+      <h2 id="service-title" class="h2">Service record</h2>
+      <p class="lead dim service__lead">Leadership at school and beyond, with the size of each team.</p>
+
+      <figure class="cctv">
+        <div class="cctv__screen">
+          <Picture
+            src={cctv}
+            alt="Umer Shahid at night outside International School Lahore, in uniform, motion-blurred."
+            formats={['avif', 'webp']}
+            widths={[400, 640, 900]}
+            sizes="(max-width: 900px) 100vw, 40vw"
+            loading="lazy"
+          />
+          <div class="cctv__chrome hud" aria-hidden="true">
+            <span class="cctv__rec">Rec</span>
+            <span>Cam 04 — ISL campus</span>
+            <span class="cctv__time tabular">22:14:07</span>
+          </div>
+        </div>
+      </figure>
+    </div>
+
+    <div class="service__list">
+      <ol class="chain" role="list">
+        {
+          main.map((r) => (
+            <li class="chain__row">
+              <div class="chain__scale">
+                {r.data.scale ? (
+                  <>
+                    <span class="chain__num tabular">
+                      {formatNumber(r.data.scale.value)}
+                      {r.data.scale.suffix}
+                    </span>
+                    <span class="label dim">{r.data.scale.label}</span>
+                  </>
+                ) : (
+                  <span class="chain__num chain__num--none" aria-hidden="true">
+                    —
+                  </span>
+                )}
+              </div>
+              <div>
+                <h3 class="chain__title">{r.data.title}</h3>
+                <p class="chain__org label dim">{r.data.org}</p>
+                {r.data.summary && <p class="chain__summary">{r.data.summary}</p>}
+              </div>
+            </li>
+          ))
+        }
+      </ol>
+
+      <h3 class="minor__title label dim">Also</h3>
+      <ul class="minor" role="list">
+        {
+          minor.map((r) => (
+            <li class="minor__row">
+              <span class="minor__name">{r.data.title}</span>
+              <span class="dim">
+                {r.data.org}
+                {r.data.scale && `, ${r.data.scale.value} ${r.data.scale.label}`}
+                {r.data.dates && `, ${r.data.dates}`}
+                {r.data.summary && `. ${r.data.summary}`}
+              </span>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </div>
+</section>
+
+<style>
+  .service__grid {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: clamp(32px, 5vw, 80px);
+    align-items: start;
+  }
+  .service__intro {
+    position: sticky;
+    top: calc(var(--header-h) + var(--s-6));
+  }
+  .service__lead {
+    margin-top: var(--s-5);
+  }
+
+  .cctv {
+    margin-top: var(--s-8);
+  }
+  .cctv__screen {
+    position: relative;
+    overflow: hidden;
+    aspect-ratio: 4 / 5;
+    border: 1px solid var(--line-strong);
+    background: var(--ink-3);
+  }
+  .cctv__screen :global(picture) {
+    display: block;
+    height: 100%;
+  }
+  .cctv__screen :global(img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 60%;
+    filter: grayscale(1) contrast(1.25) brightness(0.85);
+  }
+  .cctv__screen::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(to bottom, transparent 0 2px, rgb(0 0 0 / 0.25) 2px 4px);
+    pointer-events: none;
+  }
+  .cctv__chrome {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    grid-template-rows: auto 1fr auto;
+    padding: var(--s-3);
+    color: var(--bone);
+    text-shadow: 0 1px 2px rgb(0 0 0 / 0.9);
+  }
+  .cctv__rec {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s-2);
+  }
+  .cctv__rec::before {
+    content: '';
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--signal-hi);
+  }
+  .cctv__chrome span:nth-child(2) {
+    justify-self: end;
+  }
+  .cctv__time {
+    grid-row: 3;
+    grid-column: 1 / -1;
+  }
+
+  .chain__row {
+    display: grid;
+    grid-template-columns: minmax(0, 11rem) minmax(0, 1fr);
+    gap: var(--s-5);
+    padding-block: var(--s-5);
+    border-top: 1px solid var(--line);
+  }
+  .chain__row:first-child {
+    border-top: 0;
+    padding-top: 0;
+  }
+  .chain__scale {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-1);
+  }
+  .chain__num {
+    font-stretch: var(--wdth-display);
+    font-weight: 800;
+    font-size: clamp(2.5rem, 4.4vw, 3.75rem);
+    line-height: 0.9;
+  }
+  .chain__num--none {
+    color: var(--line-strong);
+  }
+  .chain__title {
+    font-size: 1.1875rem;
+    line-height: 1.3;
+    font-weight: 650;
+  }
+  .chain__org {
+    margin-top: var(--s-1);
+  }
+  .chain__summary {
+    margin-top: var(--s-2);
+    font-size: var(--fs-small);
+    color: var(--bone-dim);
+    max-width: 52ch;
+  }
+
+  .minor__title {
+    margin-top: var(--s-8);
+    padding-bottom: var(--s-3);
+    border-bottom: 1px solid var(--line-strong);
+  }
+  .minor__row {
+    display: grid;
+    gap: var(--s-1);
+    padding-block: var(--s-3);
+    border-bottom: 1px solid var(--line);
+    font-size: var(--fs-small);
+  }
+  .minor__name {
+    font-weight: 600;
+  }
+
+  @media (max-width: 900px) {
+    .service__grid {
+      grid-template-columns: 1fr;
+    }
+    .service__intro {
+      position: static;
+    }
+    .cctv {
+      margin-block: var(--s-7) var(--s-4);
+      max-width: 520px;
+    }
+  }
+  @media (max-width: 560px) {
+    .chain__row {
+      grid-template-columns: 1fr;
+      gap: var(--s-3);
+    }
+  }
+</style>

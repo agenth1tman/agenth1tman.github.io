@@ -1,0 +1,125 @@
+---
+import { site, sectionIndex } from '../../data/site';
+---
+
+<section id="top" class="signal" aria-labelledby="signal-title">
+  <div class="wrap signal__wrap">
+    <div class="signal__screen frame">
+      <span class="frame__marks" aria-hidden="true"></span>
+
+      <p class="signal__readout label">
+        <span>Subject: Umer Shahid</span>
+        <span>Status: Building</span>
+      </p>
+
+      <h1 id="signal-title" class="signal__name display">
+        <span>Umer</span> <span>Shahid</span>
+      </h1>
+
+      <div class="signal__foot">
+        <p class="signal__line lead">
+          Student developer in Lahore. I build software people actually use: a one-exe PDF workshop, the trading floor
+          80+ students competed on, and a gold-medal conservation model.
+        </p>
+        <div class="signal__actions">
+          <a class="btn btn--primary bracket" href="#operations">
+            View operations
+            <svg viewBox="0 0 14 14" aria-hidden="true"><path d="M7 1v11M2 7l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.5" /></svg>
+          </a>
+          <a class="btn bracket" href="#contact">Get in touch</a>
+        </div>
+      </div>
+    </div>
+
+    <dl class="signal__strip hud" aria-hidden="true">
+      <div><dt>Loc</dt><dd>{site.readout}</dd></div>
+      <div><dt>Focus</dt><dd>CS → AI</dd></div>
+      <div><dt>Active since</dt><dd>2020</dd></div>
+      <div><dt>File</dt><dd>{sectionIndex('top')} — Signal</dd></div>
+    </dl>
+  </div>
+</section>
+
+<style>
+  .signal {
+    min-height: calc(100svh - var(--header-h));
+    display: flex;
+    padding-block: var(--s-6) var(--s-5);
+  }
+  .signal__wrap {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-5);
+  }
+  .signal__screen {
+    position: relative;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: var(--s-7);
+    padding: clamp(20px, 3vw, 40px);
+    border: 1px solid var(--line);
+    background:
+      radial-gradient(ellipse 70% 60% at 50% 55%, rgb(232 230 223 / 0.05), transparent 70%),
+      var(--ink);
+  }
+  .signal__readout {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-1);
+    color: var(--amber);
+  }
+  .signal__name {
+    font-size: var(--fs-display);
+    line-height: 0.8;
+    letter-spacing: -0.012em;
+    margin-inline: -0.03em;
+    text-shadow: 0 0 0.12em rgb(232 230 223 / 0.18);
+  }
+  .signal__name span {
+    display: inline-block;
+  }
+  .signal__foot {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    gap: var(--s-6);
+  }
+  .signal__line {
+    max-width: 46ch;
+  }
+  .signal__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-3);
+  }
+  .signal__strip {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--s-2) var(--s-6);
+  }
+  .signal__strip div {
+    display: flex;
+    gap: var(--s-2);
+  }
+  .signal__strip dt {
+    color: var(--bone-dim);
+  }
+
+  @media (max-width: 760px) {
+    .signal__foot {
+      grid-template-columns: 1fr;
+    }
+    .signal__actions .btn {
+      flex: 1 1 100%;
+    }
+    .signal__name span {
+      display: block;
+    }
+    .signal__name {
+      font-size: clamp(4.5rem, 30vw, 9rem);
+    }
+  }
+</style>

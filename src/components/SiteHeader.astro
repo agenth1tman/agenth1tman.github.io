@@ -1,0 +1,100 @@
+---
+import { nav, site } from '../data/site';
+---
+
+<header class="site-header">
+  <div class="wrap site-header__row">
+    <a class="site-header__mark bracket" href="/" aria-label="Umer Shahid, home">
+      <span class="site-header__dot" aria-hidden="true"></span>
+      <span class="site-header__name">U. Shahid</span>
+    </a>
+    <nav aria-label="Main">
+      <ul class="site-header__nav" role="list">
+        {
+          nav.map((item) => (
+            <li>
+              <a class="site-header__link bracket" href={item.href}>
+                {item.label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+    <p class="site-header__readout hud" aria-hidden="true">{site.readout}</p>
+  </div>
+</header>
+
+<style>
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    background: var(--ink);
+    border-bottom: 1px solid var(--line);
+  }
+  .site-header__row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-4);
+    height: var(--header-h);
+  }
+  .site-header__mark {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s-2);
+    min-height: 44px;
+    font-family: var(--font-mono);
+    font-size: var(--fs-label);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    text-decoration: none;
+  }
+  .site-header__dot {
+    width: 8px;
+    height: 8px;
+    background: var(--signal);
+  }
+  .site-header__nav {
+    display: flex;
+    gap: var(--s-1);
+  }
+  .site-header__link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding-inline: var(--s-3);
+    font-family: var(--font-mono);
+    font-size: var(--fs-label);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    text-decoration: none;
+    color: var(--bone-dim);
+    transition: color var(--dur-fast) linear;
+  }
+  .site-header__link:hover {
+    color: var(--bone);
+  }
+  .site-header__link[aria-current='true'] {
+    color: var(--signal-hi);
+  }
+  .site-header__readout {
+    min-width: 17ch;
+    text-align: right;
+  }
+
+  @media (max-width: 860px) {
+    .site-header__readout {
+      display: none;
+    }
+  }
+  @media (max-width: 420px) {
+    .site-header__name {
+      display: none;
+    }
+    .site-header__link {
+      padding-inline: var(--s-2);
+    }
+  }
+</style>

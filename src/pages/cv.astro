@@ -1,0 +1,289 @@
+---
+// One-page CV generated from the same content as the site. `npm run cv`
+// prints it to umer-shahid-cv.pdf. No theme effects: this is a document.
+import { getCollection } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Email from '../components/Email.astro';
+import { site } from '../data/site';
+import { academics } from '../data/record';
+import { loadout } from '../data/loadout';
+import { getFeatured, getArchive } from '../lib/projects';
+import { formatRange } from '../lib/format';
+
+const featured = await getFeatured();
+const archive = (await getArchive()).filter((p) => p.data.links.github);
+const awards = (await getCollection('awards')).sort((a, b) => a.data.order - b.data.order);
+const roles = (await getCollection('roles')).sort((a, b) => a.data.order - b.data.order);
+const mainRoles = roles.filter((r) => r.data.kind === 'main');
+const otherRoles = roles.filter((r) => r.data.kind !== 'main');
+const short = (url: string) => url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
+---
+
+<BaseLayout title="CV" description="One-page CV of Umer Shahid, student developer in Lahore." bare>
+  <div class="cv">
+    <nav class="cv__toolbar" aria-label="CV actions">
+      <a class="cv__tool" href="/">← Back to the site</a>
+      <a class="cv__tool" href={site.cv} download>Download PDF</a>
+    </nav>
+
+    <article class="cv__page">
+      <header class="cv__head">
+        <div>
+          <h1 class="cv__name">Umer Shahid</h1>
+          <p class="cv__role">Student developer, Lahore, Pakistan. Heading into Computer Science and AI.</p>
+        </div>
+        <ul class="cv__contact" role="list">
+          <li><Email /></li>
+          <li><a href={site.github.url}>{short(site.github.url)}</a></li>
+          <li><a href={site.linkedin.url}>{short(site.linkedin.url)}</a></li>
+          <li><a href={Astro.site?.href}>{Astro.site?.host}</a></li>
+        </ul>
+      </header>
+
+      <div class="cv__cols">
+        <div class="cv__main">
+          <section>
+            <h2>Projects</h2>
+            {
+              featured.map((p) => (
+                <div class="cv__item">
+                  <h3>
+                    {p.data.title}
+                    <span class="cv__when">{formatRange(p.data.date, p.data.dateEnd)}</span>
+                  </h3>
+                  <p class="cv__meta">
+                    {p.data.role} · {p.data.stack.join(', ')}
+                  </p>
+                  <p>{p.data.line}</p>
+                  {p.data.links.github && <p class="cv__link">{short(p.data.links.github)}</p>}
+                </div>
+              ))
+            }
+            <p class="cv__also">
+              Also: {archive.map((p) => `${p.data.title} (${p.data.stack.slice(0, 2).join(', ')})`).join('; ')}.
+            </p>
+          </section>
+
+          <section>
+            <h2>Leadership</h2>
+            {
+              mainRoles.map((r) => (
+                <div class="cv__item cv__item--tight">
+                  <h3>{r.data.title}</h3>
+                  <p class="cv__meta">
+                    {r.data.org}
+                    {r.data.scale && ` · ${r.data.scale.value.toLocaleString('en-GB')}${r.data.scale.suffix ?? ''} ${r.data.scale.label}`}
+                  </p>
+                </div>
+              ))
+            }
+            <p class="cv__also">Also: {otherRoles.map((r) => `${r.data.title} (${r.data.org})`).join('; ')}.</p>
+          </section>
+        </div>
+
+        <aside class="cv__side">
+          <section>
+            <h2>Education</h2>
+            {
+              academics.map((a) => (
+                <div class="cv__item cv__item--tight">
+                  <h3>
+                    {a.exam}: {a.result}
+                    {a.predicted && ' (predicted)'}
+                  </h3>
+                  <p class="cv__meta">{a.detail}</p>
+                </div>
+              ))
+            }
+          </section>
+
+          <section>
+            <h2>Awards</h2>
+            {
+              awards.map((a) => (
+                <div class="cv__item cv__item--tight">
+                  <h3>{a.data.placement}</h3>
+                  <p class="cv__meta">
+                    {a.data.title}
+                    {a.data.placement === 'Gold Medal' && ', team leader'}
+                  </p>
+                </div>
+              ))
+            }
+          </section>
+
+          <section>
+            <h2>Skills</h2>
+            {
+              loadout.map((slot) => (
+                <p class="cv__skill">
+                  <strong>{slot.slot}:</strong> {slot.items.map((i) => i.name).join(', ')}
+                </p>
+              ))
+            }
+            <p class="cv__skill"><strong>Also:</strong> Java, Unity, GeoPandas, WebSockets</p>
+          </section>
+        </aside>
+      </div>
+    </article>
+  </div>
+</BaseLayout>
+
+<style>
+  :global(body.is-bare) {
+    background: #d9d7cf;
+    color: #111;
+  }
+  .cv {
+    padding: 24px 16px 64px;
+  }
+  .cv__toolbar {
+    max-width: 210mm;
+    margin: 0 auto 16px;
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .cv__tool {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font-family: var(--font-mono);
+    font-size: var(--fs-label);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #111;
+  }
+  .cv__page {
+    max-width: 210mm;
+    min-height: 297mm;
+    margin: 0 auto;
+    padding: 14mm 14mm 12mm;
+    background: #fff;
+    color: #111;
+    font-size: 9.4pt;
+    line-height: 1.38;
+    box-shadow: 0 10px 30px rgb(0 0 0 / 0.15);
+  }
+  .cv a {
+    color: inherit;
+    text-decoration-color: #b51a12;
+    text-underline-offset: 0.15em;
+  }
+  .cv :global(.email__link) {
+    color: inherit;
+    text-decoration-color: #b51a12;
+  }
+  .cv__head {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 16px;
+    align-items: end;
+    padding-bottom: 10px;
+    border-bottom: 2px solid #111;
+  }
+  .cv__name {
+    font-stretch: 62%;
+    font-weight: 800;
+    font-size: 30pt;
+    line-height: 0.9;
+    text-transform: uppercase;
+  }
+  .cv__role {
+    margin-top: 6px;
+    font-size: 10pt;
+  }
+  .cv__contact {
+    text-align: right;
+    font-size: 8.6pt;
+    line-height: 1.5;
+  }
+  .cv__cols {
+    display: grid;
+    grid-template-columns: 1.65fr 1fr;
+    gap: 9mm;
+    margin-top: 12px;
+  }
+  .cv h2 {
+    font-family: var(--font-mono);
+    font-size: 8pt;
+    font-weight: 400;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #b51a12;
+    padding-bottom: 3px;
+    border-bottom: 1px solid #bbb;
+    margin: 12px 0 6px;
+  }
+  .cv section:first-child h2 {
+    margin-top: 0;
+  }
+  .cv h3 {
+    font-size: 9.6pt;
+    font-weight: 700;
+    line-height: 1.3;
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .cv__when {
+    font-weight: 400;
+    color: #555;
+    white-space: nowrap;
+  }
+  .cv__item {
+    margin-bottom: 7px;
+  }
+  .cv__item--tight {
+    margin-bottom: 4px;
+  }
+  .cv__meta {
+    color: #444;
+    font-size: 8.6pt;
+  }
+  .cv__link {
+    color: #555;
+    font-size: 8.2pt;
+  }
+  .cv__also,
+  .cv__skill {
+    font-size: 8.6pt;
+    margin-top: 4px;
+  }
+
+  @media (max-width: 760px) {
+    .cv__page {
+      min-height: 0;
+      padding: 20px 16px;
+      font-size: 10.5pt;
+    }
+    .cv__head,
+    .cv__cols {
+      grid-template-columns: 1fr;
+    }
+    .cv__contact {
+      text-align: left;
+    }
+  }
+
+  @page {
+    size: A4;
+    margin: 0;
+  }
+  @media print {
+    :global(body.is-bare) {
+      background: #fff;
+    }
+    .cv {
+      padding: 0;
+    }
+    .cv__toolbar {
+      display: none;
+    }
+    .cv__page {
+      box-shadow: none;
+      max-width: none;
+      min-height: 0;
+    }
+  }
+</style>

@@ -1,0 +1,322 @@
+---
+import { Image } from 'astro:assets';
+import portrait from '../../assets/photos/id-portrait.png';
+import { identity, academics } from '../../data/record';
+---
+
+<section id="file" class="section file" aria-labelledby="file-title">
+  <div class="wrap">
+    <h2 id="file-title" class="h2 file__title">Subject file</h2>
+
+    <article class="sheet" aria-label="Subject file: Umer Shahid">
+      <header class="sheet__head label">
+        <span>Subject file / Umer Shahid</span>
+        <span>Lahore / Page 1 of 1</span>
+      </header>
+
+      <div class="sheet__stamp" aria-hidden="true">
+        <span class="stamp stamp--void">Classified</span>
+        <span class="stamp">Declassified</span>
+      </div>
+
+      <div class="sheet__body">
+        <div class="idcard">
+          <svg class="idcard__clip" viewBox="0 0 28 72" aria-hidden="true">
+            <path
+              d="M9 70V14a5 5 0 0 1 10 0v46a8 8 0 0 1-16 0V10a10 10 0 0 1 20 0v52"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.2"
+              stroke-linecap="round"></path>
+          </svg>
+          <div class="idcard__photo">
+            <Image
+              src={portrait}
+              alt="ID photo of Umer Shahid in a school blazer and striped tie."
+              widths={[240, 360, 480]}
+              sizes="(max-width: 760px) 50vw, 240px"
+              loading="lazy"
+            />
+          </div>
+          <p class="idcard__caption label" aria-hidden="true">ID / U. Shahid</p>
+        </div>
+
+        <div class="sheet__fields">
+          <dl class="fields">
+            {
+              identity.map((f) => (
+                <div class="fields__row">
+                  <dt class="label">{f.field}</dt>
+                  <dd>{f.value}</dd>
+                </div>
+              ))
+            }
+          </dl>
+
+          <div class="sheet__bio">
+            <p>
+              I started coding in 2020, teaching myself Unity and C# from Brackeys tutorials and making small games.
+              The projects got bigger and more useful from there: a trading floor for an inter-school competition, a
+              library system a school runs on, and Sheaf, a PDF workshop in one exe.
+            </p>
+            <p>
+              Now I'm finishing A Levels in Computer Science, Maths and Physics at International School Lahore on a full
+              merit scholarship, and I run the school's Computer Science Society. Next comes university, and AI.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <section class="record" aria-labelledby="record-title">
+        <h3 id="record-title" class="record__title label">Academic record</h3>
+        <table class="record__table">
+          <thead class="visually-hidden">
+            <tr><th scope="col">Qualification</th><th scope="col">Result</th><th scope="col">Detail</th></tr>
+          </thead>
+          <tbody>
+            {
+              academics.map((a) => (
+                <tr>
+                  <th scope="row" class="record__exam">{a.exam}</th>
+                  <td class="record__result tabular">
+                    {a.result}
+                    {a.predicted && <span class="record__flag label">Predicted</span>}
+                  </td>
+                  <td class="record__detail">{a.detail}</td>
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+      </section>
+    </article>
+  </div>
+</section>
+
+<style>
+  .file__title {
+    margin-bottom: var(--s-8);
+  }
+
+  .sheet {
+    position: relative;
+    background: var(--paper);
+    color: var(--paper-ink);
+    padding: clamp(20px, 4vw, 56px);
+    box-shadow: 0 30px 60px -20px rgb(0 0 0 / 0.7);
+  }
+  .sheet ::selection {
+    background: var(--signal-deep);
+    color: var(--flash);
+  }
+  .sheet__head {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--s-2) var(--s-5);
+    padding-bottom: var(--s-4);
+    border-bottom: 2px solid var(--paper-ink);
+    color: var(--paper-ink);
+  }
+
+  .sheet__stamp {
+    position: absolute;
+    top: clamp(56px, 7vw, 92px);
+    right: clamp(20px, 4vw, 56px);
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: var(--s-2);
+    transform: rotate(-6deg);
+    transform-origin: top right;
+    pointer-events: none;
+    mix-blend-mode: multiply;
+  }
+  .stamp {
+    filter: url(#ink);
+    display: inline-block;
+    padding: 4px 12px 2px;
+    border: 3px double var(--signal);
+    color: var(--signal);
+    font-family: var(--font-sans);
+    font-stretch: var(--wdth-display);
+    font-weight: 800;
+    font-size: clamp(1.5rem, 3vw, 2.5rem);
+    line-height: 1;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .stamp--void {
+    font-size: clamp(1rem, 1.8vw, 1.375rem);
+    opacity: 0.75;
+    text-decoration: line-through;
+    text-decoration-thickness: 3px;
+  }
+
+  .sheet__body {
+    display: grid;
+    grid-template-columns: minmax(180px, 240px) minmax(0, 1fr);
+    gap: clamp(24px, 4vw, 64px);
+    padding-top: var(--s-7);
+  }
+
+  .idcard {
+    position: relative;
+    align-self: start;
+    padding: var(--s-3);
+    background: var(--flash);
+    border: 1px solid rgb(10 11 10 / 0.25);
+    transform: rotate(-1.5deg);
+  }
+  .idcard__clip {
+    position: absolute;
+    top: -26px;
+    left: 26px;
+    width: 18px;
+    height: auto;
+    color: #6f6d66;
+    z-index: 2;
+  }
+  .idcard__photo {
+    position: relative;
+    overflow: hidden;
+    aspect-ratio: 4 / 5;
+    background: var(--paper);
+  }
+  .idcard__photo img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 20%;
+    filter: grayscale(1) contrast(1.35) brightness(1.05);
+    mix-blend-mode: multiply;
+  }
+  /* Halftone dot screen over the photo. */
+  .idcard__photo::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image: radial-gradient(circle at center, rgb(232 230 223 / 0.55) 0.9px, transparent 1.4px);
+    background-size: 4px 4px;
+    mix-blend-mode: screen;
+    pointer-events: none;
+  }
+  .idcard__caption {
+    margin-top: var(--s-2);
+    color: var(--paper-dim);
+  }
+
+  .fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 var(--s-6);
+    max-width: 44rem;
+  }
+  .fields__row {
+    display: grid;
+    gap: var(--s-1);
+    padding-block: var(--s-3);
+    border-bottom: 1px solid rgb(10 11 10 / 0.18);
+  }
+  .fields__row dt {
+    color: var(--paper-dim);
+  }
+  .fields__row dd {
+    font-size: 1.1875rem;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+  .sheet__bio {
+    margin-top: var(--s-6);
+    max-width: var(--measure);
+  }
+  .sheet__bio p + p {
+    margin-top: var(--s-4);
+  }
+
+  .record {
+    margin-top: var(--s-8);
+  }
+  .record__title {
+    padding-bottom: var(--s-3);
+    border-bottom: 2px solid var(--paper-ink);
+    font-size: var(--fs-label);
+  }
+  .record__table {
+    width: 100%;
+  }
+  .record__table tr {
+    border-bottom: 1px solid rgb(10 11 10 / 0.18);
+  }
+  .record__table th,
+  .record__table td {
+    padding: var(--s-4) var(--s-4) var(--s-4) 0;
+    text-align: left;
+    vertical-align: baseline;
+  }
+  .record__exam {
+    font-weight: 600;
+    width: 26%;
+  }
+  .record__result {
+    font-stretch: var(--wdth-title);
+    font-weight: 800;
+    font-size: 1.75rem;
+    line-height: 1;
+    white-space: nowrap;
+    width: 22%;
+  }
+  .record__flag {
+    display: inline-block;
+    margin-left: var(--s-2);
+    padding: 1px 6px;
+    border: 1px solid var(--signal-deep);
+    color: var(--signal-deep);
+    font-size: var(--fs-hud);
+    vertical-align: middle;
+  }
+  .record__detail {
+    color: var(--paper-dim);
+    font-size: var(--fs-small);
+  }
+
+  @media (max-width: 900px) {
+    .sheet__stamp {
+      position: static;
+      align-items: flex-start;
+      margin-top: var(--s-5);
+      transform: rotate(-4deg);
+      transform-origin: left;
+    }
+  }
+  @media (max-width: 760px) {
+    .sheet__body {
+      grid-template-columns: 1fr;
+    }
+    .idcard {
+      width: min(60%, 240px);
+      margin-top: var(--s-4);
+    }
+    .fields {
+      grid-template-columns: 1fr;
+    }
+    .record__table,
+    .record__table tbody,
+    .record__table tr,
+    .record__table th,
+    .record__table td {
+      display: block;
+      width: auto;
+    }
+    .record__table tr {
+      padding-block: var(--s-4);
+    }
+    .record__table th,
+    .record__table td {
+      padding: 0;
+    }
+    .record__result {
+      margin-block: var(--s-2);
+    }
+  }
+</style>

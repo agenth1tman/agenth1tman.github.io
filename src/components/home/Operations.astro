@@ -1,0 +1,263 @@
+---
+import Exhibit from '../Exhibit.astro';
+import { getFeatured, getArchive, hasPage } from '../../lib/projects';
+import { formatRange, pad } from '../../lib/format';
+
+const featured = await getFeatured();
+const archive = await getArchive();
+---
+
+<section id="operations" class="section ops" aria-labelledby="ops-title">
+  <div class="wrap">
+    <header class="ops__head">
+      <h2 id="ops-title" class="h2">Operations</h2>
+      <p class="ops__count label">
+        <span class="tabular">{pad(featured.length)}</span> files
+      </p>
+      <p class="ops__intro lead dim">
+        The flagship projects. Each file has the problem, what I built and what happened.
+      </p>
+    </header>
+
+    <ol class="ops__list" role="list">
+      {
+        featured.map((p, i) => {
+          const d = p.data;
+          return (
+            <li class="op" id={`op-${p.id}`}>
+              <article class="op__grid" aria-labelledby={`op-${p.id}-title`}>
+                <div class="op__data">
+                  <div class="op__top">
+                    <span class="op__code" aria-hidden="true">
+                      {d.code}
+                    </span>
+                    <span class:list={['status', `status--${d.status.toLowerCase()}`]}>{d.status}</span>
+                  </div>
+                  <h3 id={`op-${p.id}-title`} class="h3 op__title">
+                    <span class="visually-hidden">{d.code}: </span>
+                    {d.title}
+                  </h3>
+                  <p class="op__class label dim">{d.classification}</p>
+
+                  <dl class="op__meta">
+                    <div>
+                      <dt class="label dim">Date</dt>
+                      <dd>{formatRange(d.date, d.dateEnd)}</dd>
+                    </div>
+                    <div>
+                      <dt class="label dim">Role</dt>
+                      <dd>{d.role}</dd>
+                    </div>
+                    <div class="op__meta-wide">
+                      <dt class="label dim">Stack</dt>
+                      <dd>{d.stack.join(' · ')}</dd>
+                    </div>
+                  </dl>
+
+                  <p class="op__brief">{d.summary}</p>
+
+                  <a class="btn btn--primary bracket op__open" href={`/ops/${p.id}`} aria-label={`Open file: ${d.title}`}>
+                    Open file
+                    <svg viewBox="0 0 14 14" aria-hidden="true">
+                      <path d="M1 7h11M7 2l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.5" />
+                    </svg>
+                  </a>
+                </div>
+
+                {d.cover && (
+                  <div class="op__media">
+                    <Exhibit
+                      src={d.cover}
+                      alt={d.coverAlt ?? ''}
+                      code={`Exhibit ${pad(i + 1)}`}
+                      name={d.title}
+                      kind={d.coverKind}
+                      sizes="(max-width: 900px) 100vw, 58vw"
+                    />
+                  </div>
+                )}
+              </article>
+            </li>
+          );
+        })
+      }
+    </ol>
+
+    <section class="archive" aria-labelledby="archive-title">
+      <h3 id="archive-title" class="archive__title label">Archive / smaller and earlier files</h3>
+      <ul class="archive__list" role="list">
+        {
+          archive.map((p) => {
+            const d = p.data;
+            const href = hasPage(p) ? `/ops/${p.id}` : d.links.github;
+            return (
+              <li class="archive__row">
+                <span class="archive__code label dim" aria-hidden="true">
+                  {d.code}
+                </span>
+                <span class="archive__name">{d.title}</span>
+                <span class="archive__date label dim tabular">{formatRange(d.date, d.dateEnd) || 'Undated'}</span>
+                <span class="archive__line">{d.line}</span>
+                <span class="archive__stack label dim">{d.stack.join(' · ')}</span>
+                <span class="archive__link label">
+                  {href ? (
+                    <a class="link" href={href} aria-label={`${hasPage(p) ? 'Open file' : 'GitHub'}: ${d.title}`}>
+                      {hasPage(p) ? 'Open file' : 'GitHub'}
+                    </a>
+                  ) : (
+                    <span class="dim">No public link</span>
+                  )}
+                </span>
+              </li>
+            );
+          })
+        }
+      </ul>
+    </section>
+  </div>
+</section>
+
+<style>
+  .ops__head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    gap: var(--s-5) var(--s-6);
+    margin-bottom: var(--s-9);
+  }
+  .ops__count {
+    color: var(--amber);
+    padding-bottom: 0.6em;
+  }
+  .ops__intro {
+    grid-column: 1 / -1;
+  }
+
+  .op {
+    border-top: 1px solid var(--line-strong);
+    padding-block: var(--s-7) var(--s-9);
+  }
+  .op__grid {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: clamp(32px, 5vw, 80px);
+    align-items: start;
+  }
+  .op__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-4);
+    margin-bottom: var(--s-5);
+  }
+  .op__code {
+    font-stretch: var(--wdth-display);
+    font-weight: 800;
+    font-size: clamp(3rem, 6vw, 5rem);
+    line-height: 0.85;
+    color: var(--bone);
+    letter-spacing: -0.01em;
+  }
+  .op__title {
+    margin-bottom: var(--s-3);
+  }
+  .op__class {
+    margin-bottom: var(--s-6);
+  }
+  .op__meta {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--s-4) var(--s-5);
+    padding-block: var(--s-4);
+    border-block: 1px solid var(--line);
+    margin-bottom: var(--s-6);
+  }
+  .op__meta dd {
+    font-size: var(--fs-small);
+    margin-top: var(--s-1);
+  }
+  .op__meta-wide {
+    grid-column: 1 / -1;
+  }
+  .op__brief {
+    max-width: 52ch;
+    margin-bottom: var(--s-6);
+  }
+  .op__media {
+    padding-top: var(--s-2);
+  }
+
+  .archive {
+    margin-top: var(--s-8);
+    border-top: 1px solid var(--line-strong);
+    padding-top: var(--s-6);
+  }
+  .archive__title {
+    color: var(--bone-dim);
+    margin-bottom: var(--s-4);
+  }
+  .archive__row {
+    display: grid;
+    grid-template-columns: 6ch minmax(0, 2.2fr) 15ch minmax(0, 4fr) minmax(0, 1.6fr) 14ch;
+    gap: var(--s-2) var(--s-5);
+    align-items: baseline;
+    padding-block: var(--s-4);
+    border-bottom: 1px solid var(--line);
+  }
+  .archive__name {
+    font-weight: 650;
+  }
+  .archive__line {
+    font-size: var(--fs-small);
+    color: var(--bone-dim);
+  }
+  .archive__link {
+    text-align: right;
+  }
+  .archive__link a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  @media (max-width: 1100px) {
+    .archive__row {
+      grid-template-columns: 6ch minmax(0, 1fr) auto;
+    }
+    .archive__line,
+    .archive__stack {
+      grid-column: 2 / -1;
+    }
+    .archive__link {
+      grid-column: 2 / -1;
+      text-align: left;
+    }
+  }
+  @media (max-width: 900px) {
+    .op__grid {
+      grid-template-columns: 1fr;
+    }
+    .op__media {
+      order: -1;
+    }
+  }
+  @media (max-width: 560px) {
+    .ops__head {
+      grid-template-columns: 1fr;
+    }
+    .op__open {
+      width: 100%;
+    }
+    .archive__row {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+    .archive__code {
+      display: none;
+    }
+    .archive__line,
+    .archive__stack,
+    .archive__link {
+      grid-column: 1 / -1;
+    }
+  }
+</style>

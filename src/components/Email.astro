@@ -1,0 +1,25 @@
+---
+// The address is assembled in the browser from its parts, so basic scrapers
+// reading the HTML miss it. Without JS the <noscript> spells it out in words.
+import { site } from '../data/site';
+
+interface Props {
+  class?: string;
+}
+const { class: className } = Astro.props;
+const { user, domain } = site.email;
+---
+
+<span class:list={['email', className]}>
+  <a class="email__link link" data-user={user} data-domain={domain} hidden></a>
+  <noscript>{user} at {domain.replace('.', ' dot ')}</noscript>
+</span>
+
+<script>
+  for (const a of document.querySelectorAll<HTMLAnchorElement>('.email__link')) {
+    const address = `${a.dataset.user}@${a.dataset.domain}`;
+    a.href = `mailto:${address}`;
+    a.textContent = address;
+    a.hidden = false;
+  }
+</script>

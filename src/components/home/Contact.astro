@@ -1,0 +1,250 @@
+---
+import { Picture } from 'astro:assets';
+import night from '../../assets/photos/contact-night.jpg';
+import Email from '../Email.astro';
+import { site } from '../../data/site';
+---
+
+<section id="contact" class="contact" aria-labelledby="contact-title">
+  <div class="contact__photo">
+    <Picture
+      src={night}
+      alt=""
+      formats={['avif', 'webp']}
+      widths={[480, 800, 1080]}
+      sizes="(max-width: 900px) 100vw, 45vw"
+      loading="lazy"
+    />
+  </div>
+
+  <div class="wrap contact__wrap">
+    <div class="contact__body">
+      <h2 id="contact-title" class="h2">Establish contact</h2>
+      <p class="lead contact__lead">
+        Open to internships, research projects and anything worth building. Email is fastest.
+      </p>
+
+      <div class="terminal" role="group" aria-label="Contact details">
+        <p class="terminal__bar hud" aria-hidden="true">
+          <span>Transmission terminal</span>
+          <span>Channel open</span>
+        </p>
+        <dl class="terminal__rows">
+          <div class="terminal__row">
+            <dt class="label dim">Email</dt>
+            <dd class="terminal__value">
+              <Email />
+              <button class="terminal__copy label bracket" type="button" data-copy hidden>
+                <span data-copy-label>Copy</span>
+              </button>
+              <span class="visually-hidden" role="status" data-copy-status></span>
+            </dd>
+          </div>
+          <div class="terminal__row">
+            <dt class="label dim">GitHub</dt>
+            <dd class="terminal__value">
+              <a class="link" href={site.github.url}>github.com/{site.github.handle}</a>
+            </dd>
+          </div>
+          <div class="terminal__row">
+            <dt class="label dim">LinkedIn</dt>
+            <dd class="terminal__value">
+              <a class="link" href={site.linkedin.url}>linkedin.com/in/{site.linkedin.handle}</a>
+            </dd>
+          </div>
+          <div class="terminal__row">
+            <dt class="label dim">CV</dt>
+            <dd class="terminal__value terminal__cv">
+              <a class="btn btn--primary bracket" href={site.cv} download>
+                Download CV
+                <svg viewBox="0 0 14 14" aria-hidden="true"><path d="M7 1v9M3 6l4 4 4-4M1 13h12" fill="none" stroke="currentColor" stroke-width="1.5" /></svg>
+                <span class="visually-hidden">(PDF)</span>
+              </a>
+              <a class="link label" href="/cv">Read it online</a>
+            </dd>
+          </div>
+        </dl>
+      </div>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <div class="contact__end">
+    <p class="label dim" aria-hidden="true">End of file</p>
+    <a class="btn bracket" href="#top" aria-label="Re-engage: back to the top">
+      Re-engage
+      <svg viewBox="0 0 14 14" aria-hidden="true"><path d="M7 13V2M2 7l5-5 5 5" fill="none" stroke="currentColor" stroke-width="1.5" /></svg>
+    </a>
+    </div>
+  </div>
+</section>
+
+<script>
+  const btn = document.querySelector<HTMLButtonElement>('[data-copy]');
+  const link = document.querySelector<HTMLAnchorElement>('.contact .email__link');
+  const status = document.querySelector<HTMLElement>('[data-copy-status]');
+  const label = btn?.querySelector<HTMLElement>('[data-copy-label]');
+  if (btn && link && navigator.clipboard) {
+    btn.hidden = false;
+    let timer: number | undefined;
+    btn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(link.textContent ?? '');
+        if (label) label.textContent = 'Copied';
+        if (status) status.textContent = 'Email address copied';
+      } catch {
+        if (label) label.textContent = 'Copy failed';
+      }
+      clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        if (label) label.textContent = 'Copy';
+        if (status) status.textContent = '';
+      }, 2000);
+    });
+  }
+</script>
+
+<style>
+  .contact {
+    position: relative;
+    padding-block: var(--section-pad) var(--s-8);
+    background: var(--ink-2);
+    border-top: 1px solid var(--line);
+    overflow: hidden;
+  }
+  .contact__photo {
+    position: absolute;
+    inset: 0 0 0 auto;
+    width: 46%;
+    overflow: hidden;
+  }
+  .contact__photo :global(picture) {
+    display: block;
+    height: 100%;
+  }
+  .contact__photo :global(img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 30%;
+    filter: grayscale(1) contrast(1.4) brightness(0.55);
+  }
+  /* CRT grade: red phosphor cast, scanlines, and a fade into the terminal side. */
+  .contact__photo::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(to right, var(--ink-2) 0%, rgb(17 19 17 / 0.6) 30%, transparent 60%),
+      repeating-linear-gradient(to bottom, transparent 0 2px, rgb(0 0 0 / 0.35) 2px 4px),
+      linear-gradient(rgb(225 37 27 / 0.22), rgb(225 37 27 / 0.22));
+    mix-blend-mode: normal;
+  }
+  .contact__wrap {
+    position: relative;
+  }
+  .contact__body {
+    max-width: 640px;
+  }
+  .contact__lead {
+    margin-top: var(--s-5);
+  }
+
+  .terminal {
+    margin-top: var(--s-8);
+    border: 1px solid var(--line-strong);
+    background: var(--ink);
+  }
+  .terminal__bar {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--s-4);
+    padding: var(--s-2) var(--s-4);
+    border-bottom: 1px solid var(--line-strong);
+  }
+  .terminal__rows {
+    padding: var(--s-2) var(--s-4);
+  }
+  .terminal__row {
+    display: grid;
+    grid-template-columns: 8ch minmax(0, 1fr);
+    gap: var(--s-4);
+    align-items: center;
+    min-height: 60px;
+    padding-block: var(--s-2);
+    border-bottom: 1px solid var(--line);
+  }
+  .terminal__row:last-child {
+    border-bottom: 0;
+  }
+  .terminal__value {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-2) var(--s-4);
+    font-family: var(--font-mono);
+    font-size: 0.9375rem;
+    min-width: 0;
+  }
+  .terminal__value .link,
+  .terminal__value :global(.link) {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    overflow-wrap: anywhere;
+  }
+  .terminal__copy {
+    min-height: 44px;
+    padding-inline: var(--s-3);
+    border: 1px solid var(--line-strong);
+    color: var(--bone);
+    transition: color var(--dur-fast) linear, border-color var(--dur-fast) linear;
+  }
+  .terminal__copy:hover {
+    color: var(--signal-hi);
+    border-color: var(--signal-hi);
+  }
+  .terminal__cv {
+    padding-block: var(--s-2);
+  }
+
+  .contact__end {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-4);
+    margin-top: var(--s-10);
+    padding-top: var(--s-5);
+    border-top: 1px solid var(--line);
+  }
+
+  @media (max-width: 900px) {
+    .contact {
+      padding-top: 0;
+    }
+    .contact__photo {
+      position: relative;
+      width: 100%;
+      height: 62svh;
+      max-height: 560px;
+      margin-bottom: var(--s-8);
+    }
+    .contact__photo :global(img) {
+      object-position: 50% 35%;
+    }
+    .contact__photo::after {
+      background:
+        linear-gradient(to top, var(--ink-2) 0%, transparent 45%),
+        repeating-linear-gradient(to bottom, transparent 0 2px, rgb(0 0 0 / 0.35) 2px 4px),
+        linear-gradient(rgb(225 37 27 / 0.22), rgb(225 37 27 / 0.22));
+    }
+  }
+  @media (max-width: 480px) {
+    .terminal__row {
+      grid-template-columns: 1fr;
+      gap: 0;
+      padding-block: var(--s-3);
+    }
+  }
+</style>

@@ -1,0 +1,120 @@
+---
+// The roadmap grows here. Keep it to things that are true today.
+const steps = [
+  {
+    when: 'Now',
+    title: 'A Levels and shipping',
+    text: 'Finishing A Levels in Computer Science, Maths and Physics, with exams in May and June 2027. Running the CS Society, teaching A Level Computer Science, and building Sheaf.',
+  },
+  {
+    when: 'Groundwork',
+    title: 'The maths under AI',
+    text: 'Statistics in Is Education the Way? and optimisation in the Etosha model: hypothesis tests, regression, and spending a budget where it does the most good.',
+    links: [
+      { href: '/ops/is-education-the-way', label: 'Is Education the Way?' },
+      { href: '/ops/etosha-protection-simulator', label: 'Etosha Protection Simulator' },
+    ],
+  },
+  {
+    when: 'Next',
+    title: 'University, CS with AI',
+    text: 'A degree in Computer Science, heading into AI.',
+  },
+];
+---
+
+<section id="objective" class="section objective" aria-labelledby="objective-title">
+  <div class="wrap">
+    <h2 id="objective-title" class="h2 objective__title">
+      Next objective: AI
+    </h2>
+
+    <ol class="route" role="list">
+      {
+        steps.map((s) => (
+          <li class="route__step">
+            <h3 class="route__title">
+              <span class="route__when">{s.when}:</span> {s.title}
+            </h3>
+            <p class="route__text dim">{s.text}</p>
+            {s.links && (
+              <p class="route__links label">
+                {s.links.map((l, i) => (
+                  <>
+                    {i > 0 && <span class="dim"> / </span>}
+                    <a class="link" href={l.href}>
+                      {l.label}
+                    </a>
+                  </>
+                ))}
+              </p>
+            )}
+          </li>
+        ))
+      }
+    </ol>
+  </div>
+</section>
+
+<style>
+  .objective__title {
+    margin-bottom: var(--s-8);
+  }
+  .route {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--s-5);
+    counter-reset: step;
+  }
+  .route__step {
+    position: relative;
+    padding-top: var(--s-6);
+    border-top: 2px solid var(--line-strong);
+  }
+  .route__step:last-child {
+    border-top-color: var(--bone);
+  }
+  .route__step::before {
+    content: '';
+    position: absolute;
+    top: -7px;
+    left: 0;
+    width: 12px;
+    height: 12px;
+    background: var(--ink);
+    border: 2px solid var(--line-strong);
+  }
+  .route__step:last-child::before {
+    border-color: var(--bone);
+    background: var(--bone);
+  }
+  .route__when {
+    color: var(--bone-dim);
+  }
+  .route__title {
+    font-size: 1.5rem;
+    font-stretch: var(--wdth-title);
+    font-weight: 750;
+    line-height: 1.1;
+    margin-bottom: var(--s-3);
+  }
+  .route__text {
+    max-width: 40ch;
+  }
+  .route__links {
+    margin-top: var(--s-2);
+    line-height: 1.4;
+  }
+  .route__links a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  @media (max-width: 900px) {
+    .route {
+      grid-template-columns: 1fr;
+      gap: var(--s-7);
+    }
+  }
+</style>
