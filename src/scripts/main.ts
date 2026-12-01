@@ -21,6 +21,7 @@ import { initDeployCall } from './deploy-call';
 import { initFinale } from './finale';
 import { initInterlude } from './interlude';
 import { initLocker } from './locker';
+import { initCursor } from './motion/cursor';
 
 const $ = <T extends Element = HTMLElement>(sel: string) => document.querySelector<T>(sel);
 const $$ = <T extends Element = HTMLElement>(sel: string) => [...document.querySelectorAll<T>(sel)];
@@ -142,6 +143,7 @@ async function start() {
   soundToggle();
   uiSounds();
   initDeployCall();
+  initCursor();
   const gate = runBoot();
   // The TV: power-on after the gate, then the dive into the hero. Arrival can
   // come before the hero is ready (a reload part-way down), so it is queued.

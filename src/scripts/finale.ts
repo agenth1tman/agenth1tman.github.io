@@ -2,9 +2,12 @@
 // Its letters are sampled onto a grid of cells; when the section comes into
 // view each column rains down in red glyphs that settle into dots, left to
 // right, and the full stop lands last, in red. Afterwards a few cells flicker
-// back to a glyph and settle again, like a live board. Also the Lahore clock.
+// back to a glyph and settle again, like a live board. Run a pointer or a
+// finger across it and the dots scatter from it as red glyphs, like a
+// disturbed signal, and spring back into the name. Also the Lahore clock.
 import { reduced } from './motion/env';
 import { site } from '../data/site';
+import { sound } from './sound/engine';
 
 const GLYPHS = 'ابپتٹجچدڈرڑسشکگلمنوہی0123456789ABCDEFHKLMNPRSTUVXZ#%&<>';
 const glyph = () => GLYPHS[(Math.random() * GLYPHS.length) | 0];
@@ -17,6 +20,11 @@ interface Cell {
   red: boolean;
   /** When this cell settles, in seconds from the start. */
   at: number;
+  /** Knocked out of place by the pointer: offset and velocity, springing back. */
+  dx: number;
+  dy: number;
+  vx: number;
+  vy: number;
 }
 
 function lahoreClock() {
@@ -94,7 +102,7 @@ export function initFinale() {
         const red = data[i + 1] < 100;
         // Columns fall left to right over ~1.4s, each one top to bottom in ~0.45s.
         const at = (cx / cols) * 1.4 + (cy / rows) * 0.45 + (red ? 0.25 : 0) + Math.random() * 0.06;
-        cells.push({ x: cx * size, y: cy * size, red, at });
+        cells.push({ x: cx * size, y: cy * size, red, at, dx: 0, dy: 0, vx: 0, vy: 0 });
       }
     dpr = Math.min(devicePixelRatio || 1, 2);
     canvas!.width = Math.round(w * dpr);
@@ -107,12 +115,12 @@ export function initFinale() {
     const r = size * 0.36;
     g!.fillStyle = c.red ? RED : BONE;
     g!.beginPath();
-    g!.arc(c.x + size / 2, c.y + size / 2, r, 0, Math.PI * 2);
+    g!.arc(c.x + c.dx + size / 2, c.y + c.dy + size / 2, r, 0, Math.PI * 2);
     g!.fill();
   }
   function letter(c: Cell, alpha: number) {
     g!.fillStyle = `rgba(225, 37, 27, ${alpha})`;
-    g!.fillText(glyph(), c.x + size / 2, c.y + size * 0.85);
+    g!.fillText(glyph(), c.x + c.dx + size / 2, c.y + c.dy + size * 0.85);
   }
 
   function draw(t: number) {
@@ -124,7 +132,8 @@ export function initFinale() {
       const dt = t - c.at;
       if (dt >= 0) {
         const f = flick.get(c);
-        if (f !== undefined && t < f) letter(c, 0.9);
+        // Knocked loose (or flickering), a cell shows as a glyph until it settles.
+        if ((f !== undefined && t < f) || Math.abs(c.dx) + Math.abs(c.dy) > size * 0.35) letter(c, 0.9);
         else dot(c);
       } else if (dt > -0.3) {
         // The falling trail: glyphs just above the settling front.
@@ -159,8 +168,11 @@ export function initFinale() {
         const c = cells[(Math.random() * cells.length) | 0];
         if (c) flick.set(c, t + 0.12);
       }
-      draw(t);
-      window.setTimeout(() => draw(t + 0.2), 140);
+      boardT = t;
+      if (!stir) {
+        draw(t);
+        window.setTimeout(() => !stir && draw(t + 0.2), 140);
+      }
     }, 250);
   }
 
@@ -175,6 +187,61 @@ export function initFinale() {
     }
     start = performance.now();
     raf = requestAnimationFrame(loop);
+  }
+
+  // ---- The pointer (or a finger sliding across) scatters the dots.
+  const pointer = { x: 0, y: 0, on: false };
+  let stir = 0;
+  let lastNoise = 0;
+  let boardT = 99;
+  function stirLoop() {
+    const step = 1 / 60;
+    const R = size * 13;
+    let moving = false;
+    for (const c of cells) {
+      if (pointer.on) {
+        const ox = c.x + c.dx + size / 2 - pointer.x;
+        const oy = c.y + c.dy + size / 2 - pointer.y;
+        const d = Math.hypot(ox, oy);
+        if (d < R && d > 0.01) {
+          const f = (1 - d / R) ** 2 * 4200;
+          c.vx += (ox / d) * f * step;
+          c.vy += (oy / d) * f * step;
+        }
+      }
+      // Springs home, a little under-damped so the letters wobble back.
+      c.vx += (-140 * c.dx - 13 * c.vx) * step;
+      c.vy += (-140 * c.dy - 13 * c.vy) * step;
+      c.dx += c.vx * step;
+      c.dy += c.vy * step;
+      if (Math.abs(c.dx) + Math.abs(c.dy) > 0.05 || Math.abs(c.vx) + Math.abs(c.vy) > 0.5) moving = true;
+      else c.dx = c.dy = c.vx = c.vy = 0;
+    }
+    draw(boardT);
+    stir = moving || pointer.on ? requestAnimationFrame(stirLoop) : 0;
+  }
+  const local = (e: PointerEvent) => {
+    const r = canvas.getBoundingClientRect();
+    pointer.x = e.clientX - r.left;
+    pointer.y = e.clientY - r.top;
+  };
+  if (!reduced) {
+    canvas.addEventListener('pointermove', (e) => {
+      if (!played || raf) return;
+      local(e);
+      pointer.on = true;
+      if (!stir) stir = requestAnimationFrame(stirLoop);
+      // A faint crackle as the signal is disturbed.
+      const now = performance.now();
+      if (now - lastNoise > 90) {
+        lastNoise = now;
+        sound.play('type');
+      }
+    });
+    const off = () => (pointer.on = false);
+    canvas.addEventListener('pointerleave', off);
+    canvas.addEventListener('pointerup', (e) => e.pointerType !== 'mouse' && off());
+    canvas.addEventListener('pointercancel', off);
   }
 
   let played = false;

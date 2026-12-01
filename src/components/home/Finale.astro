@@ -75,6 +75,8 @@ import { site } from '../../data/site';
   .finale__canvas {
     display: none;
     width: 100%;
+    /* A sideways slide stirs the dots; an up-and-down one still scrolls. */
+    touch-action: pan-y;
   }
   .finale__mark.is-drawn .finale__name {
     visibility: hidden;
