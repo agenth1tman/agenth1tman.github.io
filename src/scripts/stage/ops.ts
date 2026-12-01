@@ -37,6 +37,8 @@ import {
   LinearFilter,
   LinearMipmapLinearFilter,
   MathUtils,
+  Raycaster,
+  type Object3D,
 } from 'three';
 import { gsap } from 'gsap';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -58,6 +60,7 @@ export interface OpsFrame {
 export interface OpsProject {
   code: string;
   title: string;
+  slug: string;
   frames: OpsFrame[];
 }
 
@@ -79,6 +82,7 @@ const DESK_Y = -MON.h / 2 - 0.012;
 const SCREEN_ASPECT = SCR.w / SCR.h;
 
 const AMBER = new Color(0xd9a441);
+const UP = new Vector3(0, 1, 0);
 const PHOSPHOR = new Color(0xcfe1de);
 
 /**
@@ -218,12 +222,15 @@ function buildMonitor(m: Mats) {
   );
   plate.position.z = FRONT;
   mon.add(plate);
+  // The keys, left to right: previous frame, next frame, vertical hold, static.
   const keyGeo = new RoundedBoxGeometry(0.034, 0.024, 0.014, 2, 0.003);
-  for (let i = 0; i < 4; i++) {
+  const keys = (['prev', 'next', 'hold', 'static'] as const).map((hit, i) => {
     const key = new Mesh(keyGeo, m.bakelite);
     key.position.set(-0.2 + i * 0.05, stripY, FRONT + 0.012);
+    key.userData.hit = hit;
     mon.add(key);
-  }
+    return key;
+  });
   const lampMat = new MeshBasicMaterial({ color: AMBER.clone().multiplyScalar(1.6) });
   const lamp = new Mesh(new CylinderGeometry(0.008, 0.008, 0.006, 24), lampMat);
   lamp.rotation.x = Math.PI / 2;
@@ -261,7 +268,7 @@ function buildMonitor(m: Mats) {
       foot.position.set(x, -MON.h / 2 - 0.006, z);
       mon.add(foot);
     }
-  return { mon, lampMat, front: FRONT };
+  return { mon, lampMat, front: FRONT, keys };
 }
 
 /** The desk, the case file on it and a mug. */
@@ -283,6 +290,7 @@ function buildDesk(m: Mats) {
   const file = new Mesh(folderGeo, [edge, edge, folderMat, edge, edge, edge]);
   file.position.set(0.53, DESK_Y + 0.009, 0.22);
   file.rotation.y = -0.36;
+  file.userData.hit = 'file';
   desk.add(file);
 
   // An enamel mug, gone cold.
@@ -307,9 +315,10 @@ function buildDesk(m: Mats) {
   mug.add(coffee);
   mug.position.set(-0.5, DESK_Y, 0.16);
   mug.rotation.y = 2.4;
+  mug.userData.hit = 'mug';
   desk.add(mug);
 
-  return { desk, folderMat };
+  return { desk, folderMat, mug };
 }
 
 export async function createOps(stage: Stage, { host, projects, claimFlash, onFlick }: Options) {
@@ -319,9 +328,9 @@ export async function createOps(stage: Stage, { host, projects, claimFlash, onFl
   scene.fog = new Fog(0x050605, 2.2, 6);
 
   const m = materials(await roomSurfaces(phone));
-  const { mon, lampMat, front } = buildMonitor(m);
+  const { mon, lampMat, front, keys } = buildMonitor(m);
   scene.add(mon);
-  const { desk, folderMat } = buildDesk(m);
+  const { desk, folderMat, mug } = buildDesk(m);
   scene.add(desk);
 
   // The same concrete wall as the TV room, moonlight through the blind and all.
@@ -346,6 +355,7 @@ export async function createOps(stage: Stage, { host, projects, claimFlash, onFl
   const u = glassMat.uniforms;
   u.uLamp.value = 0.35;
   const glass = new Mesh(glassGeo, glassMat);
+  glass.userData.hit = 'screen';
   glass.position.set(SCR.x, SCR.y, front - 0.01);
   scene.add(glass);
 
@@ -507,6 +517,19 @@ export async function createOps(stage: Stage, { host, projects, claimFlash, onFl
     return n ? Math.min(n - 1, Math.floor(p * n)) : 0;
   }
 
+  // ---- Play: the keys, the screen, the file and the mug, and a lean toward the pointer.
+  // A key press picks a frame by hand; it holds until scrolling moves on to another frame.
+  let manual: { i: number; f: number; base: number } | null = null;
+  const lean = { x: 0, y: 0, tx: 0, ty: 0 };
+  const press = new Map<Object3D, number>();
+  const keyZ = keys[0].position.z;
+  let hovered: string | null = null;
+  const mugSwing = { a: 0, v: 0 };
+  const mugY = mug.rotation.y;
+  const ray = new Raycaster();
+  const ndc = new Vector2();
+  const pickable: Object3D[] = [...keys, glass, mug, desk.children.find((c) => c.userData.hit === 'file')!];
+
   /** Change channel (a new file) or frame (same file) once the picture is ready. */
   function flickTo(i: number, f: number) {
     const s = slots.get(keyOf(i, f));
@@ -597,7 +620,9 @@ export async function createOps(stage: Stage, { host, projects, claimFlash, onFl
     },
     frame(_r, dt, now) {
       const { i, p } = target;
-      const f = frameFor(i, p);
+      const auto = frameFor(i, p);
+      if (manual && (manual.i !== i || manual.base !== auto)) manual = null;
+      const f = manual ? manual.f : auto;
       prefetch(i, f);
       uploads.shift()?.();
       if (!busy && (i !== shown.i || f !== shown.f)) flickTo(i, f);
@@ -625,6 +650,25 @@ export async function createOps(stage: Stage, { host, projects, claimFlash, onFl
       lampMat.color.copy(AMBER).multiplyScalar(1.4 + 0.25 * Math.sin(now * 2.1));
 
       goal();
+      // Lean toward the pointer: a little way round the set and up or down.
+      lean.x += (lean.tx - lean.x) * (1 - Math.exp(-dt * 3));
+      lean.y += (lean.ty - lean.y) * (1 - Math.exp(-dt * 3));
+      goalPos.sub(goalAim).applyAxisAngle(UP, lean.x * 0.14);
+      goalPos.y += lean.y * 0.05 * goalPos.length();
+      goalPos.add(goalAim);
+
+      // Keys go down when pressed and come back; the hovered one sits a touch proud.
+      for (const key of keys) {
+        const d = press.get(key) ?? 0;
+        press.set(key, d * Math.exp(-dt * 9));
+        key.position.z = keyZ - 0.006 * d + (hovered === key.userData.hit ? 0.002 : 0);
+      }
+      // The mug rocks on its base when knocked, and settles.
+      mugSwing.v += (-60 * mugSwing.a - 4 * mugSwing.v) * dt;
+      mugSwing.a += mugSwing.v * dt;
+      mug.rotation.z = mugSwing.a;
+      mug.rotation.y = mugY + mugSwing.a * 0.5;
+
       if (!placed) {
         pos.copy(goalPos);
         aim.copy(goalAim);
@@ -653,6 +697,43 @@ export async function createOps(stage: Stage, { host, projects, claimFlash, onFl
      * Compile the shaders, then put the monitor on the stage. The compile
      * runs in parallel where the browser can, so the page never holds still for it.
      */
+    /** The frame on the tube now (a key press can change it without a scroll). */
+    get frame() {
+      return Math.max(0, shown.f);
+    },
+        /** What is under a point in the monitor's frame (-1..1 each way), if anything. */
+    pick(x: number, y: number): string | null {
+      ray.setFromCamera(ndc.set(x, y), camera);
+      for (const hit of ray.intersectObjects(pickable, true)) {
+        let o: Object3D | null = hit.object;
+        while (o && !o.userData.hit) o = o.parent;
+        if (o) return o.userData.hit as string;
+      }
+      return null;
+    },
+    hover(name: string | null) {
+      hovered = name;
+    },
+    lean(x: number, y: number) {
+      lean.tx = MathUtils.clamp(x, -1, 1);
+      lean.ty = MathUtils.clamp(y, -1, 1);
+    },
+    /** Act on a part: the keys and the screen work the tube; the mug rocks. */
+    press(name: string) {
+      const key = keys.find((k) => k.userData.hit === name);
+      if (key) press.set(key, 1);
+      const i = target.i;
+      const n = projects[i]?.frames.length ?? 0;
+      if ((name === 'prev' || name === 'next' || name === 'screen') && n > 1) {
+        const cur = shown.i === i ? shown.f : frameFor(i, target.p);
+        manual = { i, f: (cur + (name === 'prev' ? -1 : 1) + n) % n, base: frameFor(i, target.p) };
+      } else if (name === 'hold' && !busy && shown.i >= 0) {
+        gsap.fromTo(fx, { roll: 0.0001 }, { roll: 1, duration: 0.9, ease: 'power2.inOut', onComplete: () => void (fx.roll = 0) });
+      } else if (name === 'static' && !busy && claimFlash()) {
+        onFlick?.();
+        gsap.timeline().to(fx, { static: 0.8, duration: 0.05, ease: 'none' }).to(fx, { static: 0, duration: 0.3, ease: 'power2.out' });
+      } else if (name === 'mug') mugSwing.v += 1.4;
+    },
     async warm() {
       folderMat.map = card(0);
       post.compile();

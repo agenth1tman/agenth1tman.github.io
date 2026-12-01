@@ -6,7 +6,7 @@
 // the file's cover that changes with a flick (or a fade).
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { reduced } from './motion/env';
+import { reduced, finePointer } from './motion/env';
 import { flick, claimFlash } from './motion/flick';
 import { prepareDecrypt, scrambleTo } from './motion/decrypt';
 import { hudReadout } from './motion/hud';
@@ -154,7 +154,7 @@ export function initOperations() {
     progress = p;
     // Frames follow the 3D monitor's own pacing; the stills show the cover only.
     const n = projects[i]?.frames.length ?? 0;
-    const f = three && n ? Math.min(n - 1, Math.floor(p * n)) : 0;
+    const f = three && n ? three.frame : 0;
     if (f !== frame) setFrame(f);
     const bar = Math.round(p * 200) / 200;
     if (bar !== lastBar) {
@@ -162,6 +162,60 @@ export function initOperations() {
       lastBar = bar;
     }
     three?.set(i, p);
+  });
+
+  // ---- Playing with the monitor: lean toward the pointer, hover names each
+  // part in the HUD, a click works it (the keys and the screen change frames,
+  // the case file opens the file's page). The index stays the keyboard path.
+  const labels: Record<string, (i: number) => string> = {
+    prev: () => 'Key — previous frame',
+    next: () => 'Key — next frame',
+    hold: () => 'Key — vertical hold',
+    static: () => 'Key — static',
+    screen: () => 'Screen — next frame',
+    file: (i) => `Case file — open ${projects[i]?.code ?? ''}`,
+    mug: () => 'Mug — cold coffee',
+  };
+  let over: string | null = null;
+  const at = (e: PointerEvent) => {
+    const r = host.getBoundingClientRect();
+    return [((e.clientX - r.left) / r.width) * 2 - 1, -(((e.clientY - r.top) / r.height) * 2 - 1)] as const;
+  };
+  const setOver = (name: string | null) => {
+    if (name === over) return;
+    over = name;
+    three?.hover(name);
+    hudReadout(name ? labels[name](current) : null);
+    host.style.cursor = name ? 'pointer' : '';
+    host.dataset.part = name ?? '';
+    if (name && finePointer) sound.play('tick');
+  };
+  host.addEventListener('pointermove', (e) => {
+    if (!three || e.pointerType !== 'mouse') return;
+    const [x, y] = at(e);
+    three.lean(x, y);
+    setOver(three.pick(x, y));
+  });
+  host.addEventListener('pointerleave', () => {
+    three?.lean(0, 0);
+    setOver(null);
+  });
+  host.addEventListener('click', (e) => {
+    if (!three) return;
+    const [x, y] = at(e as PointerEvent);
+    const name = three.pick(x, y);
+    if (!name) return;
+    sound.play('tick');
+    if (name === 'file') {
+      const slug = projects[current]?.slug;
+      if (slug) location.href = `/ops/${slug}`;
+      return;
+    }
+    three.press(name);
+    if (!finePointer) {
+      hudReadout(labels[name](current));
+      window.setTimeout(() => hudReadout(null), 1400);
+    }
   });
 
   // ---- The index: a HUD readout and a tick on hover, like the nav.

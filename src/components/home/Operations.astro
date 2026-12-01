@@ -21,7 +21,7 @@ const monitor = await Promise.all(
         return { s: await at(400), m: await at(720), l: await at(1100), w: src.width, h: src.height, kind };
       }),
     );
-    return { code: d.code, title: d.title, frames };
+    return { code: d.code, title: d.title, slug: p.id, frames };
   }),
 );
 const posters = await Promise.all(featured.map((p) => (p.data.cover ? placeholder(p.data.cover) : undefined)));
