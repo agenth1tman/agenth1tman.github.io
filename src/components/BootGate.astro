@@ -1,7 +1,9 @@
 ---
-// The boot gate (PRD §5.0): a black screen asking about sound before the file
-// opens. The click unlocks audio, which browsers require. It shows only when JS
-// runs, once per browser session, on the home page; src/scripts/boot.ts runs it.
+// The boot gate (PRD §5.0): the film's title card. Letterbox bars, a slate in
+// the top bar, and one question: sound on or off. The click unlocks audio,
+// which browsers require. Then the card dissolves, the room's lamp flickers on
+// in the dark, the bars draw back and the TV powers on (boot.ts, dive.ts).
+// It shows only when JS runs, once per browser session, on the home page.
 import { site } from '../data/site';
 
 const log = [
@@ -12,20 +14,29 @@ const log = [
 ---
 
 <div class="gate" role="dialog" aria-modal="true" aria-labelledby="gate-title" aria-describedby="gate-desc" data-gate>
-  <div class="gate__cover" aria-hidden="true"></div>
-
-  <div class="gate__panel" data-gate-panel>
-    <p class="gate__head hud" aria-hidden="true">
-      <span>Incoming signal</span>
+  <div class="gate__cover" aria-hidden="true" data-gate-cover></div>
+  <div class="gate__bar gate__bar--top" data-gate-bar>
+    <p class="gate__slate hud" aria-hidden="true">
+      <span>File 0001 — Eyes only</span>
       <span>{site.readout}</span>
     </p>
+  </div>
+  <div class="gate__bar gate__bar--bottom" data-gate-bar>
+    <div class="gate__slate">
+      <span class="hud" aria-hidden="true">Reel 01 — Signal</span>
+      <button class="gate__skip label bracket" type="button" data-gate-skip>
+        Skip intro
+        <svg viewBox="0 0 14 14" aria-hidden="true"><path d="M1 7h11M7 2l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.5" /></svg>
+      </button>
+    </div>
+  </div>
 
-    <ol class="gate__log label" role="list" aria-hidden="true" data-gate-log>
+  <div class="gate__panel" data-gate-panel>
+    <ol class="gate__log hud" role="list" aria-hidden="true" data-gate-log>
       {
         log.map(([key, value]) => (
           <li>
             <span class="gate__key">{key}</span>
-            <span class="gate__dots" />
             <span data-gate-value={value}>{value}</span>
           </li>
         ))
@@ -38,19 +49,10 @@ const log = [
     </p>
 
     <div class="gate__choice">
-      <button class="btn gate__btn bracket" type="button" data-gate-choice="on">
-        <span aria-hidden="true">[</span> Sound on <span aria-hidden="true">]</span>
-      </button>
-      <button class="btn gate__btn bracket" type="button" data-gate-choice="off">
-        <span aria-hidden="true">[</span> Sound off <span aria-hidden="true">]</span>
-      </button>
+      <button class="btn gate__btn bracket" type="button" data-gate-choice="on">Sound on</button>
+      <button class="btn gate__btn bracket" type="button" data-gate-choice="off">Sound off</button>
     </div>
     <p class="gate__last label" data-gate-last hidden></p>
-
-    <button class="gate__skip label bracket" type="button" data-gate-skip>
-      Skip intro
-      <svg viewBox="0 0 14 14" aria-hidden="true"><path d="M1 7h11M7 2l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.5" /></svg>
-    </button>
   </div>
 </div>
 
@@ -60,79 +62,107 @@ const log = [
     position: fixed;
     inset: 0;
     z-index: 48; /* over the header and HUD, under the CRT layer */
+    --bar: clamp(44px, 11vh, 120px);
     place-items: center;
-    padding: var(--s-6) var(--gutter);
+    padding: calc(var(--bar) + var(--s-5)) var(--gutter);
     overflow-y: auto;
   }
-  :global(html.is-booting) .gate {
+  :global(html.is-booting) .gate,
+  .gate.is-leaving {
     display: grid;
   }
+  /* The dark of the room before the lamp is on. */
   .gate__cover {
-    position: absolute;
+    position: fixed;
     inset: 0;
     background: var(--ink);
+  }
+  /* Letterbox: true black against the room's ink, with a hairline edge. */
+  .gate__bar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    height: var(--bar);
+    z-index: 2;
+    background: #000;
+    display: flex;
+    padding-inline: var(--gutter);
+    will-change: transform;
+  }
+  .gate__bar--top {
+    top: 0;
+    align-items: center;
+    box-shadow: 0 1px 0 rgb(232 230 223 / 0.06);
+  }
+  .gate__bar--bottom {
+    bottom: 0;
+    align-items: center;
+    box-shadow: 0 -1px 0 rgb(232 230 223 / 0.06);
+  }
+  .gate__slate {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-4);
+    margin: 0;
+    color: var(--bone-dim);
+  }
+  .gate__slate .hud:first-child {
+    color: var(--amber);
   }
 
   .gate__panel {
     position: relative;
-    width: min(100%, 34rem);
+    z-index: 1;
+    width: min(100%, 44rem);
     display: grid;
     gap: var(--s-5);
   }
-  .gate__head {
-    display: flex;
-    justify-content: space-between;
-    gap: var(--s-4);
-    padding-bottom: var(--s-3);
-    border-bottom: 1px solid var(--line);
-  }
   .gate__log {
-    display: grid;
-    gap: var(--s-1);
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-2) var(--s-6);
     color: var(--bone-dim);
+    list-style: none;
+    margin: 0;
+    padding: 0;
   }
   .gate__log li {
     display: flex;
-    align-items: baseline;
     gap: var(--s-2);
-  }
-  .gate__dots {
-    flex: 1;
-    border-bottom: 1px dotted var(--line-strong);
   }
   .gate__log [data-gate-value] {
     color: var(--bone);
   }
   .gate__title {
-    margin-top: var(--s-4);
     font-stretch: var(--wdth-display);
     font-weight: 800;
-    font-size: clamp(2.5rem, 7vw, 4rem);
-    line-height: 0.9;
+    font-size: clamp(3rem, 9vw, 7rem);
+    line-height: 0.86;
+    letter-spacing: -0.01em;
     text-transform: uppercase;
     text-wrap: balance;
   }
   .gate__desc {
     color: var(--bone-dim);
-    max-width: 40ch;
+    max-width: 44ch;
   }
   .gate__choice {
     display: flex;
     flex-wrap: wrap;
     gap: var(--s-3);
-    margin-top: var(--s-3);
+    margin-top: var(--s-2);
   }
   .gate__btn {
-    flex: 1 1 12rem;
-    min-height: 56px;
-    gap: var(--s-2);
+    min-width: 11rem;
+    min-height: 52px;
   }
   .gate__last {
     color: var(--amber);
     margin-top: calc(var(--s-3) * -1);
   }
   .gate__skip {
-    justify-self: start;
     display: inline-flex;
     align-items: center;
     gap: var(--s-2);
@@ -148,6 +178,18 @@ const log = [
   .gate__skip svg {
     width: 14px;
     height: 14px;
+  }
+  @media (max-width: 560px) {
+    .gate {
+      --bar: clamp(44px, 9vh, 72px);
+    }
+    .gate__bar--top .gate__slate > span:last-child {
+      display: none;
+    }
+    .gate__btn {
+      flex: 1;
+      min-width: 0;
+    }
   }
   /* Return visits: the log is skipped. */
   .gate.is-return .gate__log {

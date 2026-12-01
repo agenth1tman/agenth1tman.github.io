@@ -69,7 +69,7 @@ function counter(hud: HTMLElement, sections: Section[], onChange?: (s: Section) 
   // crosses it is current. The interlude is not counted, so it keeps the last.
   const io = new IntersectionObserver(
     (entries) => {
-      for (const e of entries) if (e.isIntersecting) set(e.target.id);
+      for (const e of entries) if (e.isIntersecting) set((e.target as HTMLElement).dataset.hudSection ?? e.target.id);
     },
     { rootMargin: '-42% 0px -57% 0px' },
   );
@@ -77,6 +77,8 @@ function counter(hud: HTMLElement, sections: Section[], onChange?: (s: Section) 
     const el = document.getElementById(s.id);
     if (el) io.observe(el);
   }
+  // Parts of the page that count as a section without being one (the finale is Contact's).
+  for (const el of document.querySelectorAll('[data-hud-section]')) io.observe(el);
 }
 
 export function initHud(onSection?: (s: Section) => void) {

@@ -136,7 +136,6 @@ export function initDive({ gate, returning, onArrive }: Options) {
   const poster = document.querySelector<HTMLElement>('[data-tv-poster]');
   if (!track || !poster || !html.classList.contains('has-dive')) return false;
   const picture = poster.querySelector<HTMLElement>('[data-tv-picture]')!;
-  const line = poster.querySelector<HTMLElement>('[data-tv-line]')!;
   const cue = document.querySelector<HTMLElement>('[data-dive-cue]');
   const cueText = cue?.querySelector<HTMLElement>('[data-dive-cue-text]');
   const header = document.querySelector<HTMLElement>('.site-header');
@@ -162,9 +161,9 @@ export function initDive({ gate, returning, onArrive }: Options) {
   addEventListener('resize', measure);
   document.fonts?.ready.then(measure);
 
-  // ---- The picture's initial state. Behind an open gate the set is off.
+  // ---- The picture's initial state. Behind an open gate the room is dark.
   const gateOpen = html.classList.contains('is-booting');
-  if (gateOpen && !reduced) gsap.set(picture, { scaleY: 0.004, opacity: 0 });
+  if (gateOpen && !reduced) gsap.set(picture, { opacity: 0 });
   poster.classList.add('is-live');
 
   /** Whether the visitor can play with the set right now. */
@@ -337,24 +336,33 @@ export function initDive({ gate, returning, onArrive }: Options) {
   function setOn() {
     powered = true;
     gsap.set(picture, { scaleY: 1, opacity: 1 });
-    if (three) Object.assign(three.tv.state, { line: 1, open: 1, on: 1, static: 0, typed: three.tv.total, cursor: true, led: 1 });
+    if (three) Object.assign(three.tv.state, { line: 1, open: 1, on: 1, static: 0, typed: three.tv.total, cursor: true, led: 1, lamp: 1 });
     look.cue = 1;
   }
 
   /**
-   * The thunk, a scan line, the picture opening out of it with one burst of
-   * static, then the readout typed in. The 3D set does it on its own tube
-   * (tv.ts); the poster does it full screen. Return visits run at 60% time.
+   * The room comes up out of the dark: the lamp flickers on, then the TV's
+   * thunk, a scan line, the picture opening out of it with one burst of
+   * static, and the readout typed in (tv.ts). The poster flickers up the same
+   * way, already lit. Return visits run the power-on at 60% time.
    */
   function powerOn(quick: number) {
     powered = true;
-    if (three && look.canvas > 0) return three.tv.powerOn(quick, showCue);
-    sound.play('power');
+    if (three && look.canvas > 0) {
+      const tv = three.tv;
+      return tv.lightUp(() => tv.powerOn(quick, showCue));
+    }
+    sound.play('lamp');
     gsap
       .timeline({ onComplete: showCue })
-      .fromTo(line, { opacity: 1, scaleX: 0 }, { scaleX: 1, duration: 0.16 * quick, ease: 'power2.in' })
-      .fromTo(picture, { scaleY: 0.004, opacity: 1 }, { scaleY: 1, duration: 0.55 * quick, ease: 'expo.out' }, '>-0.02')
-      .to(line, { opacity: 0, scaleY: 6, duration: 0.25 * quick, ease: 'power1.out' }, '<');
+      .set(picture, { scaleY: 1, opacity: 0 })
+      .to(picture, { opacity: 0.5, duration: 0.04, ease: 'none' })
+      .to(picture, { opacity: 0.04, duration: 0.07, ease: 'none' })
+      .to(picture, { opacity: 0.85, duration: 0.05, ease: 'none' }, '+=0.09')
+      .to(picture, { opacity: 0.1, duration: 0.08, ease: 'none' }, '+=0.05')
+      .to(picture, { opacity: 0.7, duration: 0.05, ease: 'none' }, '+=0.12')
+      .to(picture, { opacity: 1, duration: 0.5, ease: 'power2.out' }, '+=0.04')
+      .add(() => sound.play('power'));
   }
 
   function toPoster(reason: string) {
@@ -389,6 +397,8 @@ export function initDive({ gate, returning, onArrive }: Options) {
     three.tv.sound = (name) => sound.play(name);
     if (import.meta.env.DEV) (window as unknown as { __tv: unknown }).__tv = three.tv; // test hook, dev only
     if (powered) setOn(); // the 3D set joins already on
+    // Behind the open gate the room waits in the dark for the intro.
+    else if (html.classList.contains('is-booting') && !reduced) three.tv.state.lamp = 0;
 
     if (mode === 'probe') {
       probing = true;

@@ -75,6 +75,8 @@ export interface TvState {
   cursor: boolean;
   dive: number;
   led: number;
+  /** The hanging lamp, 0 (off) to 1. Off behind the boot gate; it flickers on first. */
+  lamp: number;
 }
 
 function shadowed<T extends Object3D>(o: T, cast = true, receive = true): T {
@@ -395,13 +397,12 @@ function buildLamp(phone: boolean) {
   const outer = new Mesh(shadeGeo, new MeshStandardMaterial({ color: 0x27322c, roughness: 0.38, metalness: 0.3, side: BackSide }));
   outer.castShadow = true;
   shade.add(outer);
-  const inner = new Mesh(
-    shadeGeo,
-    new MeshStandardMaterial({ color: 0xd9d3c4, roughness: 0.6, emissive: WARM, emissiveIntensity: 0.55 }),
-  );
+  const innerMat = new MeshStandardMaterial({ color: 0xd9d3c4, roughness: 0.6, emissive: WARM, emissiveIntensity: 0.55 });
+  const inner = new Mesh(shadeGeo, innerMat);
   inner.scale.setScalar(0.985);
   shade.add(inner);
-  const bulb = new Mesh(new SphereGeometry(0.042, 24, 16), new MeshBasicMaterial({ color: WARM.clone().multiplyScalar(9) }));
+  const bulbMat = new MeshBasicMaterial({ color: WARM.clone().multiplyScalar(9) });
+  const bulb = new Mesh(new SphereGeometry(0.042, 24, 16), bulbMat);
   bulb.position.y = -0.11;
   shade.add(bulb);
 
@@ -421,9 +422,7 @@ function buildLamp(phone: boolean) {
   const L = LAMP.y - FLOOR_Y;
   const coneGeo = new ConeGeometry(Math.tan(LAMP_ANGLE) * L * 0.92, L, 64, 1, true);
   coneGeo.translate(0, -L / 2, 0);
-  const cone = new Mesh(
-    coneGeo,
-    new ShaderMaterial({
+  const coneMat = new ShaderMaterial({
       uniforms: { uColor: { value: WARM }, uStrength: { value: 0.022 }, uLength: { value: L } },
       transparent: true,
       depthWrite: false,
@@ -451,8 +450,8 @@ function buildLamp(phone: boolean) {
           gl_FragColor = vec4(uColor * a, 1.0);
         }
       `,
-    }),
-  );
+  });
+  const cone = new Mesh(coneGeo, coneMat);
   cone.position.y = -0.11;
   shade.add(cone);
 
@@ -479,6 +478,7 @@ function buildLamp(phone: boolean) {
     uniforms: {
       uTime: { value: 0 },
       uColor: { value: WARM },
+      uLevel: { value: 1 },
       uScale: { value: 1 },
       uApex: { value: new Vector3() },
       uAxis: { value: new Vector3(0, -1, 0) },
@@ -513,18 +513,19 @@ function buildLamp(phone: boolean) {
     `,
     fragmentShader: /* glsl */ `
       uniform vec3 uColor;
+      uniform float uLevel;
       varying float vA;
       void main() {
         if (vA < 0.01) discard;
         float d = length(gl_PointCoord - 0.5);
         float a = smoothstep(0.5, 0.0, d) * vA;
-        gl_FragColor = vec4(uColor * a * 2.3, 1.0);
+        gl_FragColor = vec4(uColor * a * 2.3 * uLevel, 1.0);
       }
     `,
   });
   const dust = new Points(dustGeo, dustMat);
 
-  return { pivot, light, dust, dustMat, shade: outer };
+  return { pivot, light, dust, dustMat, shade: outer, bulbMat, innerMat, coneMat };
 }
 
 export async function createTv(stage: Stage, el: HTMLElement, ops: OpLine[] = []) {
@@ -596,7 +597,9 @@ export async function createTv(stage: Stage, el: HTMLElement, ops: OpLine[] = []
 
   // Starts dark: the power-on brings it up. `dive` is the scroll target; the
   // camera eases toward it each frame so touch scrolling stays smooth.
-  const state: TvState = { channel: 0, roll: 0, line: 0, open: 0, on: 0, static: 0, typed: 0, cursor: false, dive: 0, led: 0 };
+  const state: TvState = { channel: 0, roll: 0, line: 0, open: 0, on: 0, static: 0, typed: 0, cursor: false, dive: 0, led: 0, lamp: 1 };
+  const bulbOn = WARM.clone().multiplyScalar(9);
+  const bulbOff = new Color(0x1a1208);
   const total = picture.total;
 
   // Framing. The wide shot keeps the set in view at any aspect: phones fit its
@@ -673,6 +676,23 @@ export async function createTv(stage: Stage, el: HTMLElement, ops: OpLine[] = []
 
   const folderY = topFolder.position.y;
   const dialScale = (d: Group, k: number) => d.scale.setScalar(1 + 0.06 * k);
+
+  /**
+   * The lamp comes on in the dark: a relay click, the filament catching and
+   * dropping out twice, then holding with a soft settle. About a second.
+   */
+  function lightUp(onDone?: () => void) {
+    sound('lamp');
+    gsap
+      .timeline({ onComplete: () => onDone?.() })
+      .set(state, { lamp: 0 })
+      .to(state, { lamp: 0.55, duration: 0.04, ease: 'none' })
+      .to(state, { lamp: 0.04, duration: 0.07, ease: 'none' })
+      .to(state, { lamp: 0.9, duration: 0.05, ease: 'none' }, '+=0.09')
+      .to(state, { lamp: 0.12, duration: 0.08, ease: 'none' }, '+=0.05')
+      .to(state, { lamp: 0.7, duration: 0.05, ease: 'none' }, '+=0.12')
+      .to(state, { lamp: 1, duration: 0.5, ease: 'power2.out' }, '+=0.04');
+  }
 
   /** The power-on: a scan line, the picture opening out of it, one burst of static, the readout typed in. */
   function powerOn(quick = 1, onDone?: () => void) {
@@ -759,6 +779,15 @@ export async function createTv(stage: Stage, el: HTMLElement, ops: OpLine[] = []
       const blink = state.typed >= total ? Math.floor(now / 0.53) % 2 === 0 : true;
       picture.draw(state.typed, state.cursor && blink, state.channel);
       lamp.dustMat.uniforms.uTime.value = now % 1000;
+      // The lamp's level: its light, bulb, the glow inside the shade, the cone,
+      // the dust it lights and its reflection in the glass.
+      const L = state.lamp;
+      lamp.light.intensity = 16 * L;
+      lamp.bulbMat.color.copy(bulbOff).lerp(bulbOn, L);
+      lamp.innerMat.emissiveIntensity = 0.55 * L;
+      lamp.coneMat.uniforms.uStrength.value = 0.022 * L;
+      lamp.dustMat.uniforms.uLevel.value = L;
+      u.uLamp.value = L;
 
       // The lamp: a faint sway on its cord, plus any swing the visitor gave it.
       const k = 5; // g / cord length
@@ -825,6 +854,7 @@ export async function createTv(stage: Stage, el: HTMLElement, ops: OpLine[] = []
     state,
     total,
     powerOn,
+    lightUp,
     /** Set the voice player (the sound engine lives in the main bundle). */
     set sound(fn: typeof sound) {
       sound = fn;

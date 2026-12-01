@@ -113,6 +113,48 @@ export const voices: Record<string, Voice> = {
     tone(ctx, out, t + 0.17, 'sine', 1050, 1050, 0.05, 0.08);
   },
 
+  /**
+   * The hanging lamp coming on: a relay click, the filament catching with a
+   * buzz that cuts out twice (in time with the flicker in tv.ts), then a low
+   * mains buzz settling under the room hum.
+   */
+  lamp: (kit, out, t) => {
+    const { ctx } = kit;
+    hit(kit, out, t, 'bandpass', 2200, 3, 0.4, 0.018);
+    const buzz = ctx.createOscillator();
+    buzz.type = 'sawtooth';
+    buzz.frequency.value = 100;
+    const lp = filter(ctx, 'lowpass', 700, 0.7);
+    const g = ctx.createGain();
+    // On / off with the filament: catch, drop, catch, drop, hold.
+    const steps: [number, number][] = [[0, 0.05], [0.05, 0.003], [0.2, 0.06], [0.3, 0.004], [0.5, 0.05], [0.6, 0.045], [1.2, 0.012], [1.8, 0.0001]];
+    g.gain.setValueAtTime(0.0001, t);
+    for (const [at, v] of steps) g.gain.linearRampToValueAtTime(v, t + at + 0.008);
+    buzz.connect(lp).connect(g).connect(out);
+    buzz.start(t);
+    buzz.stop(t + 1.9);
+    // A tick each time the filament catches.
+    for (const at of [0.2, 0.5]) hit(kit, out, t + at, 'bandpass', 3000, 4, 0.12, 0.01);
+  },
+
+  /** A glass shard locking into place: a short bright ping with a little grit. */
+  shard: (kit, out, t) => {
+    const f = 2600 + Math.random() * 1400;
+    ping(kit.ctx, out, t, f, f * 1.47, 0.045, 0.16);
+    hit(kit, out, t, 'highpass', 6000, 0.7, 0.05, 0.02);
+  },
+
+  /** The phrase breaking apart: a crack and a spray of glass. */
+  shatter: (kit, out, t) => {
+    const { ctx } = kit;
+    hit(kit, out, t, 'highpass', 2500, 0.6, 0.32, 0.22);
+    tone(ctx, out, t, 'sine', 140, 50, 0.22, 0.25, 0.002);
+    for (let i = 0; i < 7; i++) {
+      const f = 2800 + Math.random() * 3200;
+      ping(ctx, out, t + 0.03 + Math.random() * 0.35, f, f * 1.43, 0.03, 0.12);
+    }
+  },
+
   /** CRT power-on: a relay thunk and a rising whine, kept below 10 kHz. */
   power: (kit, out, t) => {
     const { ctx } = kit;

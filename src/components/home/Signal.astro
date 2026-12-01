@@ -2,6 +2,7 @@
 import { getImage } from 'astro:assets';
 import { site, sectionIndex } from '../../data/site';
 import { getFeatured } from '../../lib/projects';
+import Coords from '../Coords.astro';
 import posterWide from '../../assets/tv/poster-wide.png';
 import posterTall from '../../assets/tv/poster-tall.png';
 
@@ -78,11 +79,11 @@ const [wideAvif, wideWebp, tallAvif, tallWebp] = await Promise.all([
         </div>
       </div>
 
-      <dl class="signal__strip hud" aria-hidden="true">
-        <div><dt>Loc</dt><dd>{site.readout}</dd></div>
-        <div><dt>Focus</dt><dd>CS → AI</dd></div>
-        <div><dt>Active since</dt><dd>2020</dd></div>
-        <div class="signal__file"><dt>File</dt><dd>{sectionIndex('top')} — Signal</dd></div>
+      <dl class="signal__strip hud">
+        <div><dt aria-hidden="true">Loc</dt><dd><Coords /></dd></div>
+        <div aria-hidden="true"><dt>Focus</dt><dd>CS → AI</dd></div>
+        <div aria-hidden="true"><dt>Active since</dt><dd>2020</dd></div>
+        <div class="signal__file" aria-hidden="true"><dt>File</dt><dd>{sectionIndex('top')} — Signal</dd></div>
       </dl>
     </div>
   </div>

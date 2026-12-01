@@ -20,6 +20,9 @@ const LIMIT: Record<string, number> = {
   blip: 80,
   squelch: 300,
   power: 2000,
+  lamp: 2000,
+  shard: 60,
+  shatter: 1500,
   rack: 20000,
   burst: 60000,
 };

@@ -1,5 +1,6 @@
 ---
 import { nav, site } from '../data/site';
+import Coords from './Coords.astro';
 ---
 
 <header class="site-header">
@@ -22,7 +23,7 @@ import { nav, site } from '../data/site';
       </ul>
     </nav>
     <div class="site-header__end">
-      <p class="site-header__readout hud" aria-hidden="true">{site.readout}</p>
+      <Coords class="site-header__readout" />
       <button class="sound bracket" type="button" aria-pressed="false" data-sound-toggle hidden>
         <span class="sound__bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
         <span class="sound__text">Sound<span class="sound__state" aria-hidden="true" data-sound-state> off</span></span>
@@ -90,9 +91,9 @@ import { nav, site } from '../data/site';
     align-items: center;
     gap: var(--s-4);
   }
-  .site-header__readout {
+  .site-header :global(.site-header__readout) {
     min-width: 17ch;
-    text-align: right;
+    justify-content: flex-end;
   }
 
   /* Sound toggle: four level bars, flat when off. */
@@ -149,7 +150,7 @@ import { nav, site } from '../data/site';
   }
 
   @media (max-width: 860px) {
-    .site-header__readout {
+    .site-header :global(.site-header__readout) {
       display: none;
     }
   }

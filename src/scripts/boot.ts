@@ -1,6 +1,8 @@
-// Runs the boot gate: the sound choice, then the intro (the cover lifts on the
-// TV, which powers on: see dive.ts). Shown once per browser session; return
-// visitors get a shorter boot that skips the log and names their last choice.
+// Runs the boot gate, the film's title card: the sound choice, then the card
+// dissolves, the cover lifts on the dark room, the lamp flickers on and the TV
+// powers on (dive.ts), while the letterbox bars draw back. Shown once per
+// browser session; return visitors get a shorter boot that skips the log and
+// names their last choice.
 import { gsap } from 'gsap';
 import { reduced } from './motion/env';
 import { holdScroll } from './motion/scroll';
@@ -77,21 +79,32 @@ export function runBoot(): Promise<BootResult> {
         html.classList.remove('is-booting');
         for (const el of behind()) el.inert = false;
         holdScroll(false);
-        gate.remove();
         resolve(intro ? 'intro' : 'skip');
+      };
+      const leave = () => {
+        done();
+        gate.remove();
       };
 
       if (!intro || reduced) {
-        gsap.to(gate, { opacity: 0, duration: 0.15, ease: 'none', onComplete: done });
+        gsap.to(gate, { opacity: 0, duration: 0.15, ease: 'none', onComplete: leave });
         return;
       }
 
-      // The choice fades, then the cover lifts on the dark room. The TV's
-      // power-on (dive.ts) takes it from there.
+      // The card dissolves upward; the cover lifts on the dark room and the
+      // page is handed over (the lamp and the TV take it from there); the
+      // letterbox bars hold a beat for the lamp, then draw back.
+      const cover = gate.querySelector<HTMLElement>('[data-gate-cover]');
+      const [top, bottom] = gate.querySelectorAll<HTMLElement>('[data-gate-bar]');
+      gate.style.pointerEvents = 'none';
+      gate.classList.add('is-leaving');
       gsap
-        .timeline({ onComplete: done })
-        .to(panel, { opacity: 0, duration: 0.15, ease: 'none' })
-        .to(gate, { opacity: 0, duration: 0.3, ease: 'power1.out' }, 0.1);
+        .timeline({ onComplete: () => gate.remove() })
+        .to(panel, { opacity: 0, y: -14, filter: 'blur(6px)', duration: 0.5, ease: 'power2.in' })
+        .to(cover ?? [], { opacity: 0, duration: 0.45, ease: 'power1.inOut' }, '-=0.15')
+        .add(done)
+        .to(top ?? [], { yPercent: -100, duration: 1.4, ease: 'power3.inOut' }, '+=1.1')
+        .to(bottom ?? [], { yPercent: 100, duration: 1.4, ease: 'power3.inOut' }, '<');
     };
 
     for (const b of choices) {

@@ -1,0 +1,75 @@
+---
+// The location readout, as a button: press it and a voice calls the
+// deployment in (src/scripts/deploy-call.ts). Without JS it is plain text.
+import { site } from '../data/site';
+
+interface Props {
+  class?: string;
+}
+const { class: className } = Astro.props;
+---
+
+<button class:list={['coords hud', className]} type="button" data-deploy aria-label={`${site.readout}: play the deployment call for ${site.city}`}>
+  <span class="coords__ping" aria-hidden="true"></span>
+  <span class="coords__text" data-deploy-text>{site.readout}</span>
+</button>
+
+<style>
+  .coords {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6em;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    letter-spacing: inherit;
+    text-transform: inherit;
+    cursor: pointer;
+  }
+  :global(html:not(.js)) .coords {
+    cursor: default;
+  }
+  .coords__ping {
+    position: relative;
+    width: 6px;
+    height: 6px;
+    flex: none;
+    background: var(--signal);
+  }
+  /* A ring goes out from the pin when the call is made. */
+  .coords__ping::after {
+    content: '';
+    position: absolute;
+    inset: -3px;
+    border: 1px solid var(--signal-hi);
+    opacity: 0;
+    transform: scale(1);
+  }
+  .coords.is-calling .coords__ping::after {
+    animation: coords-ping 0.9s var(--ease-out) 2;
+  }
+  /* Wide enough for the readout and the call, so nothing beside it moves. */
+  .coords__text {
+    display: inline-block;
+    min-width: 17ch;
+    text-align: left;
+  }
+  .coords:hover .coords__text,
+  .coords:focus-visible .coords__text {
+    color: var(--bone);
+  }
+  @keyframes coords-ping {
+    from { opacity: 1; transform: scale(1); }
+    to { opacity: 0; transform: scale(3.2); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .coords.is-calling .coords__ping::after {
+      animation: none;
+      opacity: 1;
+    }
+  }
+</style>

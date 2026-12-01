@@ -17,6 +17,8 @@ import { runBoot, returningVisit } from './boot';
 import { initDive } from './dive';
 import { initOperations } from './operations';
 import { decideStage } from './stage/index';
+import { initDeployCall } from './deploy-call';
+import { initFinale } from './finale';
 
 const $ = <T extends Element = HTMLElement>(sel: string) => document.querySelector<T>(sel);
 const $$ = <T extends Element = HTMLElement>(sel: string) => [...document.querySelectorAll<T>(sel)];
@@ -137,6 +139,7 @@ async function start() {
   initHud();
   soundToggle();
   uiSounds();
+  initDeployCall();
   const gate = runBoot();
   // The TV: power-on after the gate, then the dive into the hero. Arrival can
   // come before the hero is ready (a reload part-way down), so it is queued.
@@ -147,6 +150,7 @@ async function start() {
   if (!dive) decideStage(false);
   void gate.then((r) => r === 'none' && sound.resumeOnGesture());
   initOperations();
+  initFinale();
 
   // Reduced motion keeps the static build (Operations changes file with a fade).
   if (reduced) return;
