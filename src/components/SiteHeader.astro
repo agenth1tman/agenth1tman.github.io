@@ -165,11 +165,12 @@ import { nav, site } from '../data/site';
     .sound {
       justify-content: center;
     }
-  }
-  @media (max-width: 420px) {
+    /* The full row needs about 510px: below that the mark keeps only its dot. */
     .site-header__name {
       display: none;
     }
+  }
+  @media (max-width: 420px) {
     .site-header__link {
       padding-inline: var(--s-2);
     }

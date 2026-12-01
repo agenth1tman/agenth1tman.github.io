@@ -21,6 +21,9 @@ html {
   }
 }
 body {
+  /* Safety net: nothing may widen the page (iOS Safari zooms out to fit it).
+     clip, not hidden, so the sticky header still sticks. */
+  overflow-x: clip;
   min-height: 100svh;
   background: var(--ink);
   color: var(--bone);

@@ -1,6 +1,6 @@
 // Recorded clips (CC0, see public/audio/CREDITS.md). Each clip is one or more
 // segments of a recording, laid end to end with short fades at the joins.
-// They are fetched only once sound is switched on.
+// The audio itself lives in clip-data.ts, loaded only once sound is switched on.
 
 export interface Segment {
   /** Start and end in the recording, in seconds. */
@@ -9,21 +9,19 @@ export interface Segment {
 }
 
 export interface Clip {
-  src: string;
   segments: Segment[];
   gain: number;
 }
 
 export const clips: Record<string, Clip> = {
   /** MP5 magazine seated, then the charging handle pulled and slapped home. */
-  rack: { src: '/audio/mp5-reload.mp3', segments: [{ from: 0.45, to: 1.47 }], gain: 0.95 },
+  rack: { segments: [{ from: 0.45, to: 1.47 }], gain: 0.95 },
   /**
    * Three rounds: the first two shots of a long string, joined to its last shot
    * so the burst ends on the recording's real echo. The join keeps the 88 ms
    * cadence between shots.
    */
   burst: {
-    src: '/audio/mp5-burst.mp3',
     segments: [
       { from: 0.0, to: 0.2 },
       { from: 1.69, to: 2.42 },

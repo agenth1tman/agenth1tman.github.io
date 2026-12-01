@@ -2,7 +2,8 @@
 // ambience). Nothing plays until the visitor turns sound on with a click (the
 // boot gate or the header toggle). The choice is remembered; the audio ducks
 // when the tab is hidden; every voice is rate-limited. Voices with a recorded
-// clip play the clip once it has loaded, and the synthesized voice until then.
+// clip wait for it to load, and fall back to the synthesized voice only if it
+// fails.
 import { voices, hum, type Kit } from './voices';
 import { clips, playClip } from './clips';
 
@@ -40,7 +41,7 @@ class Engine {
   private ui: GainNode | null = null;
   private ambience: GainNode | null = null;
   private stopHum: (() => void) | null = null;
-  private buffers = new Map<string, AudioBuffer>();
+  private buffers = new Map<string, Promise<AudioBuffer | null>>();
   private last = new Map<string, number>();
   private listeners = new Set<(on: boolean) => void>();
   on = false;
@@ -50,6 +51,10 @@ class Engine {
 
   /** Create (or wake) the AudioContext. Call from inside a user gesture. */
   private wake() {
+    // iOS mutes web audio in silent mode unless the session says this is
+    // playback the visitor asked for (Safari 17+). Only ever set after a click.
+    const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
+    if (session) session.type = 'playback';
     if (!this.kit) {
       const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       if (!Ctx) return false;
@@ -70,18 +75,23 @@ class Engine {
       document.addEventListener('visibilitychange', () => this.duck(document.hidden));
       this.load(ctx);
     }
-    if (this.kit.ctx.state === 'suspended') void this.kit.ctx.resume();
+    // 'interrupted' is iOS (a call, another app took the audio).
+    if (this.kit.ctx.state !== 'running') void this.kit.ctx.resume();
     return true;
   }
 
-  /** Fetches the recorded clips in the background. A failed load keeps the synth voice. */
+  /** Decodes the recorded clips in the background. A failed load resolves to null. */
   private load(ctx: AudioContext) {
-    for (const [name, clip] of Object.entries(clips)) {
-      fetch(clip.src)
-        .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject()))
-        .then((data) => ctx.decodeAudioData(data))
-        .then((buffer) => this.buffers.set(name, buffer))
-        .catch(() => {});
+    const data = import('./clip-data').then((m) => m.data);
+    for (const name of Object.keys(clips)) {
+      this.buffers.set(
+        name,
+        data
+          .then((d) => fetch(d[name]))
+          .then((r) => r.arrayBuffer())
+          .then((bytes) => ctx.decodeAudioData(bytes))
+          .catch(() => null),
+      );
     }
   }
 
@@ -145,10 +155,16 @@ class Engine {
     const now = performance.now();
     if (now - (this.last.get(name) ?? -Infinity) < (LIMIT[name] ?? 60)) return;
     this.last.set(name, now);
-    const t = this.kit.ctx.currentTime + delay;
-    const buffer = this.buffers.get(name);
-    if (buffer) playClip(this.kit.ctx, buffer, clips[name], this.ui, t);
-    else voices[name](this.kit, this.ui, t);
+    const { kit, ui } = this;
+    const t = kit.ctx.currentTime + delay;
+    const clip = this.buffers.get(name);
+    if (!clip) return voices[name](kit, ui, t);
+    void clip.then((buffer) => {
+      if (!this.on) return;
+      const at = Math.max(t, kit.ctx.currentTime);
+      if (buffer) playClip(kit.ctx, buffer, clips[name], ui, at);
+      else voices[name](kit, ui, at);
+    });
   }
 }
 

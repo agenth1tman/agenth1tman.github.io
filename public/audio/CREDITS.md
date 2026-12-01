@@ -11,8 +11,9 @@ both released under Creative Commons 0 (public domain). No music is used.
 | `mp5-reload.mp3` | Loadout: chambering a round | [MP5A3 Reload](https://freesound.org/people/oneshotofficial/sounds/616757/) | oneshotofficial | CC0 1.0 | Freesound HQ preview. Played from 0.45s to the end (magazine seated, charging handle pulled and slapped home). |
 | `mp5-burst.mp3` | Loadout: one short burst, first opening per visit | [MP5 submachine gun down the street](https://freesound.org/people/Franki-01234/sounds/201671/) | Franki-01234 | CC0 1.0 | Freesound HQ preview. Three rounds: 0–0.2s joined to 1.69s–end, with 5ms fades at the join. |
 
-The trims happen at playback (`src/scripts/sound/clips.ts`); the files are the
-unedited previews.
+The files live in `src/assets/audio/` and are built into a script chunk that
+loads only when sound is switched on. The trims happen at playback
+(`src/scripts/sound/clips.ts`); the files are the unedited previews.
 
 ## Synthesized
 
@@ -27,7 +28,7 @@ unedited previews.
 | Squelch | Copying the email address | Band-passed noise cut off, then a sine pip |
 | Power-on | Boot gate opening | Falling sine thump, rising sine whine (below 10 kHz), static |
 | Room hum | Ambience while sound is on | 50 Hz mains and harmonics, low-passed noise, slow sway |
-| Rack and burst fallback | Loadout, only until the recordings have loaded | Noise clicks, sine thumps and pings |
+| Rack and burst fallback | Loadout, only if the recordings fail to load | Noise clicks, sine thumps and pings |
 
 Any further recording must be CC0 and listed here: file, source URL, author,
 licence and edits.
