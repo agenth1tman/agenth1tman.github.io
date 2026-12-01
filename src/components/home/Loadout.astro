@@ -4,6 +4,14 @@ import { primary } from '../../data/loadout';
 import { getLoadout } from '../../lib/loadout';
 
 const { lead, grouped, total, projectCount } = await getLoadout();
+
+// The locker room above the lists (src/scripts/locker.ts, stage/lockers.ts):
+// one locker a slot, a tag inside for each item, the last one padlocked.
+const lockers = [
+  { name: 'Primary', items: lead.map((i) => i.name), href: '#slot-primary' },
+  ...grouped.map((g, s) => ({ name: g.slot, items: g.items.map((i) => i.name), href: `#slot-${s}` })),
+  { name: 'Next unlock', items: ['AI'], href: '#objective', locked: true },
+];
 ---
 
 <section id="loadout" class="section loadout" aria-labelledby="loadout-title">
@@ -15,7 +23,14 @@ const { lead, grouped, total, projectCount } = await getLoadout();
       </p>
     </header>
 
-    <ul class="primary" role="list" aria-label="Primary languages">
+    <div class="locker" data-locker data-lockers={JSON.stringify(lockers)} aria-hidden="true">
+      <div class="locker__screen frame" data-locker-host>
+        <span class="frame__marks"></span>
+      </div>
+      <p class="locker__hint hud"><span data-locker-label>Locker room</span><span>Click a locker, or any item below, to look inside</span></p>
+    </div>
+
+    <ul class="primary" id="slot-primary" role="list" aria-label="Primary languages">
       {
         lead.map((item) => (
           <li class="primary__item" data-item={item.name} data-uses={item.used.length}>
@@ -30,8 +45,8 @@ const { lead, grouped, total, projectCount } = await getLoadout();
     <div class="slots">
       {
         grouped.map((g, s) => (
-          <section class="slot" aria-labelledby={`slot-${s}`}>
-            <h3 id={`slot-${s}`} class="slot__name label">
+          <section class="slot" id={`slot-${s}`} aria-labelledby={`slot-${s}-name`}>
+            <h3 id={`slot-${s}-name`} class="slot__name label">
               {g.slot}
               <span class="tabular" aria-hidden="true">
                 {String(g.items.length).padStart(2, '0')}
@@ -68,6 +83,48 @@ const { lead, grouped, total, projectCount } = await getLoadout();
   }
   .loadout__head .lead {
     max-width: 52ch;
+  }
+
+  /* The locker room: only when the 3D stage runs (locker.ts adds is-3d). */
+  .locker {
+    display: none;
+    margin-bottom: var(--s-8);
+  }
+  .locker.is-3d {
+    display: grid;
+    gap: var(--s-3);
+  }
+  .locker__screen {
+    position: relative;
+    aspect-ratio: 16 / 7;
+    background: var(--ink);
+  }
+  .locker__screen .frame__marks {
+    z-index: 2;
+  }
+  .locker__hint {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--s-4);
+    color: var(--bone-dim);
+  }
+  .locker__hint span:first-child {
+    color: var(--amber);
+  }
+  /* With the room on, an item's name opens its locker. */
+  :global(.loadout.has-lockers) :is(.primary__name, .item__name) {
+    cursor: pointer;
+  }
+  :global(.loadout.has-lockers) :is(.primary__name, .item__name):hover {
+    color: var(--signal-hi);
+  }
+  @media (max-width: 760px) {
+    .locker__screen {
+      aspect-ratio: 4 / 3;
+    }
+    .locker__hint span:last-child {
+      display: none;
+    }
   }
 
   .primary {
