@@ -2,6 +2,8 @@
 // contact terminal and /cv.
 export const site = {
   name: 'Umer Shahid',
+  fullName: 'Chaudhry Muhammad Umer Shahid',
+  codename: 'agenth1tman',
   title: 'Umer Shahid, student developer in Lahore',
   description:
     'Student developer in Lahore heading into CS and AI. Projects include Sheaf, an offline PDF workshop; a trading floor 80+ students competed on; and a gold-medal conservation model.',

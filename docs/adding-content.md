@@ -10,21 +10,19 @@ Everything on the site (home page, case studies, `/cv`) is generated from conten
 ```yaml
 ---
 title: Sheaf
-code: OP-06            # OP-xx for featured files, AR-xx for archive rows
-order: 6               # position on the home page (lower = earlier)
-featured: true         # true = mission file on the home page + case study; false = archive row
-page: true             # optional: give an archive project a case study anyway
+code: OP-07            # op code, OP-xx
+order: 7               # position on the home page (lower = earlier)
+featured: true         # true = mission file on the home page + case study; false = hidden (no archive list)
 date: "2026-12"        # "YYYY-MM" or "YYYY", quoted
 dateEnd: present       # optional: "YYYY-MM", "YYYY" or present
 status: ACTIVE         # DEPLOYED | ACTIVE | CONCLUDED
 classification: Desktop software · PDF and image workshop
-role: Solo developer
-team: "Optional. Name teammates and credit their part."
+team: "Only for team projects. Name teammates and credit their part."
 stack: [C#, .NET 10]
 summary: >-
   One paragraph: the problem, what I built, the outcome.
 outcome: One line with the result, numbers if any.
-line: One line for the archive list and the CV.
+line: One line for the CV.
 links:
   github: https://github.com/agenth1tman/<repo>
   download: https://github.com/agenth1tman/<repo>/releases/latest   # optional
@@ -32,6 +30,7 @@ links:
 cover: ../../assets/projects/<slug>/home.png
 coverAlt: What the cover shows, in a sentence.
 coverKind: screen      # screen | figure | map (figure/map get the paper mount and grid)
+grade: none            # none | night (night recolours a light-themed UI into ink and red)
 media:
   - src: ../../assets/projects/<slug>/detail.png
     alt: What this shows.
@@ -51,18 +50,18 @@ What I built and how, with the key decisions.
 The result.
 ```
 
-3. Renumber `order` (and `code` if it should slot between existing files). The Operations count, the archive list, the Loadout links, `NEXT OPERATION` and the CV all update themselves.
-4. If the project shows a new skill, add it or its slug to `src/data/loadout.ts`.
+3. Renumber `order` (and `code` if it should slot between existing files). The Operations count, the Loadout, `NEXT OPERATION` and the CV all update themselves.
+4. The Loadout is built from every project's `stack`, so new tools appear on their own (in Equipment). To file a new tool under a better group, merge spellings (`.NET 10` → `.NET`), or add a skill that isn't in any stack, edit `src/data/loadout.ts`.
 
 ## Add an award or a role
 
-- Awards: `src/content/awards/<slug>.md` with `title`, `placement`, `issuer`, `detail`, `order`, `tier` (`gold` | `silver` | `citation`), and optionally `date`, `figure: {value, suffix, label}`, `project` (a project slug) and `link`. The first award by `order` gets the large medal panel.
+- Awards: `src/content/awards/<slug>.md` with `title`, `placement`, `issuer`, `detail`, `order`, `tier` (`gold` | `silver` | `citation`), and optionally `date`, `figure: {value, suffix, label}`, `project` (a project slug) and `link`. The first award by `order` gets the paper citation with the inked seal.
 - Roles: `src/content/roles/<slug>.md` with `title`, `org`, `order`, `kind` (`main` | `minor` | `volunteer`), and optionally `scale: {value, suffix, label}`, `summary`, `dates`.
 
 ## Academics, identity, roadmap
 
 - Academic record and dossier fields: `src/data/record.ts`.
-- Loadout: `src/data/loadout.ts`.
+- Loadout grouping, aliases and extra skills: `src/data/loadout.ts` (the items themselves come from project stacks).
 - Next objective roadmap: the `steps` list at the top of `src/components/home/Objective.astro`.
 - Name, links, email parts: `src/data/site.ts`.
 

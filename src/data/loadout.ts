@@ -1,35 +1,52 @@
-// Skills, grouped like a loadout. Each item points at the projects where it
-// was used (project slugs from src/content/projects), never a percentage.
-export type LoadoutItem = { name: string; readout: string; used: string[] };
-export type LoadoutSlot = { slot: string; items: LoadoutItem[] };
+// The loadout is built from the `stack` of every project, so it grows when a
+// project is added. This file only says where each item goes and how to name
+// it; anything it doesn't know lands in Equipment, so a new tool never needs
+// a change here (add it to `slotOf` only to file it somewhere better).
 
-export const loadout: LoadoutSlot[] = [
-  {
-    slot: 'Primary',
-    items: [
-      { name: 'C#', readout: 'Desktop apps on .NET, from one-exe tools to a cloud-backed library system.', used: ['sheaf', 'library-management-system', 'housekeeper'] },
-      { name: 'Python', readout: 'Real-time servers, geospatial models and statistics.', used: ['stock-exchange-terminal', 'etosha-protection-simulator', 'is-education-the-way'] },
-    ],
-  },
-  {
-    slot: 'Secondary',
-    items: [
-      { name: 'Web', readout: 'HTML, CSS and JavaScript frontends that run on any phone.', used: ['stock-exchange-terminal'] },
-      { name: 'FastAPI', readout: 'Async APIs and WebSockets for live data.', used: ['stock-exchange-terminal'] },
-    ],
-  },
-  {
-    slot: 'Equipment',
-    items: [
-      { name: 'Git', readout: 'Version control on every project; the public ones are linked here.', used: ['sheaf', 'stock-exchange-terminal', 'library-management-system'] },
-      { name: 'Firestore', readout: 'A shared cloud database across library computers.', used: ['library-management-system'] },
-      { name: 'Excel automation', readout: 'Reports exported straight to spreadsheets.', used: ['library-management-system'] },
-    ],
-  },
-  {
-    slot: 'Intel',
-    items: [
-      { name: 'Maths and modelling', readout: 'Optimisation, satellite data and hypothesis tests.', used: ['etosha-protection-simulator', 'is-education-the-way'] },
-    ],
-  },
+export const slots = ['Languages', 'Platforms and frameworks', 'Data and science', 'Equipment'] as const;
+export type Slot = (typeof slots)[number];
+
+/** Shown large, in this order, with a readout. */
+export const primary: Record<string, string> = {
+  'C#': 'Desktop apps on .NET, from one-exe tools to a cloud-backed library system.',
+  Python: 'Real-time servers, geospatial models and statistics.',
+};
+
+/** Stack names that should merge into one item. */
+export const aliases: Record<string, string> = {
+  '.NET 10': '.NET',
+  '.NET 8': '.NET',
+};
+
+export const slotOf: Record<string, Slot> = {
+  'C#': 'Languages',
+  Python: 'Languages',
+  JavaScript: 'Languages',
+  Java: 'Languages',
+  '.NET': 'Platforms and frameworks',
+  Windows: 'Platforms and frameworks',
+  WinForms: 'Platforms and frameworks',
+  FastAPI: 'Platforms and frameworks',
+  WebSockets: 'Platforms and frameworks',
+  SQLite: 'Data and science',
+  Firestore: 'Data and science',
+  pandas: 'Data and science',
+  statsmodels: 'Data and science',
+  seaborn: 'Data and science',
+  NumPy: 'Data and science',
+  GeoPandas: 'Data and science',
+  Rasterio: 'Data and science',
+  Matplotlib: 'Data and science',
+  'Maths and modelling': 'Data and science',
+};
+
+/**
+ * Skills that don't appear in any stack line. `used` lists project slugs;
+ * 'all' means every project with a GitHub link.
+ */
+export const extras: { name: string; used: string[] | 'all' }[] = [
+  { name: 'Git', used: 'all' },
+  { name: 'Excel automation', used: ['library-management-system'] },
+  { name: 'Maths and modelling', used: ['etosha-protection-simulator', 'is-education-the-way'] },
+  { name: 'Java', used: [] },
 ];

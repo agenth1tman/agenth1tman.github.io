@@ -6,7 +6,6 @@ featured: true
 date: "2026-05"
 status: DEPLOYED
 classification: Desktop software · school operations
-role: Solo developer
 stack: [C#, .NET 8, WinForms, Firestore]
 summary: >-
   A school library needed to track its books from more than one desk. I built a Windows app for the whole
@@ -19,6 +18,7 @@ links:
   download: https://github.com/agenth1tman/Library-Management-System/releases/latest
 cover: ../../assets/projects/library-management-system/library.png
 coverAlt: The library catalogue of 15 sample books, with search-as-you-type, loan status and filters for on the shelf, on loan and overdue.
+grade: night
 media:
   - src: ../../assets/projects/library-management-system/today.png
     alt: The Today screen, listing books that are overdue or due soon.

@@ -6,7 +6,6 @@ featured: true
 date: "2026-05"
 status: CONCLUDED
 classification: Mathematical model · conservation planning
-role: Team leader and programmer
 team: Team ISL. Model designed by Saad (@saadwaslost); I wrote the code and led the team.
 stack: [Python, GeoPandas, Rasterio, NumPy, Matplotlib]
 summary: >-

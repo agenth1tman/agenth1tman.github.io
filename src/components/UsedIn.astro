@@ -1,0 +1,48 @@
+---
+// "Used in" links for one loadout item.
+import type { Item } from '../lib/loadout';
+import { hasPage } from '../lib/projects';
+
+interface Props {
+  item: Item;
+}
+const { item } = Astro.props;
+---
+
+{
+  item.used.length > 0 && (
+    <p class="used label">
+      <span class="dim">Used in </span>
+      {item.used.map((p, i) => (
+        <>
+          {i > 0 && <span class="dim"> / </span>}
+          {hasPage(p) ? (
+            <a class="link" href={`/ops/${p.id}`}>
+              {p.data.title}
+            </a>
+          ) : (
+            <span>{p.data.title}</span>
+          )}
+        </>
+      ))}
+    </p>
+  )
+}
+
+<style>
+  .used {
+    margin-top: var(--s-1);
+    line-height: 1.7;
+  }
+  /* Full 44px targets where fingers are the pointer. */
+  @media (pointer: coarse), (max-width: 760px) {
+    .used {
+      line-height: 1.4;
+    }
+    .used a {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+    }
+  }
+</style>

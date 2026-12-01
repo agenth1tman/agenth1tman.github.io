@@ -6,7 +6,6 @@ featured: true
 date: "2026-10"
 status: CONCLUDED
 classification: Data analysis · census statistics
-role: Team member, analysis and code
 team: "ISL PA Team A: Umer, Saad, Inayah, Hania and Minahil."
 stack: [Python, pandas, statsmodels, seaborn]
 summary: >-

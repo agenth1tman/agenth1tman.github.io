@@ -56,10 +56,6 @@ const links = [
               </div>
             )
           }
-          <div>
-            <dt class="label dim">Role</dt>
-            <dd>{d.role}</dd>
-          </div>
           {
             d.team && (
               <div>
@@ -100,6 +96,7 @@ const links = [
             code="Exhibit 01"
             name={d.title}
             kind={d.coverKind}
+            grade={d.grade}
             sizes="(max-width: 1360px) 100vw, 1360px"
             eager
           />
@@ -125,6 +122,7 @@ const links = [
                 code={`Exhibit ${pad(i + 2)}`}
                 name={d.title}
                 kind={m.kind}
+                grade={d.grade}
                 sizes="(max-width: 900px) 100vw, 50vw"
               />
             ))}

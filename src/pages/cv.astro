@@ -6,12 +6,12 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import Email from '../components/Email.astro';
 import { site } from '../data/site';
 import { academics } from '../data/record';
-import { loadout } from '../data/loadout';
-import { getFeatured, getArchive } from '../lib/projects';
+import { getLoadout } from '../lib/loadout';
+import { getFeatured } from '../lib/projects';
 import { formatRange } from '../lib/format';
 
 const featured = await getFeatured();
-const archive = (await getArchive()).filter((p) => p.data.links.github);
+const { lead, grouped } = await getLoadout();
 const awards = (await getCollection('awards')).sort((a, b) => a.data.order - b.data.order);
 const roles = (await getCollection('roles')).sort((a, b) => a.data.order - b.data.order);
 const mainRoles = roles.filter((r) => r.data.kind === 'main');
@@ -29,7 +29,7 @@ const short = (url: string) => url.replace(/^https?:\/\/(www\.)?/, '').replace(/
     <article class="cv__page">
       <header class="cv__head">
         <div>
-          <h1 class="cv__name">Umer Shahid</h1>
+          <h1 class="cv__name">{site.fullName}</h1>
           <p class="cv__role">Student developer, Lahore, Pakistan. Heading into Computer Science and AI.</p>
         </div>
         <ul class="cv__contact" role="list">
@@ -52,16 +52,14 @@ const short = (url: string) => url.replace(/^https?:\/\/(www\.)?/, '').replace(/
                     <span class="cv__when">{formatRange(p.data.date, p.data.dateEnd)}</span>
                   </h3>
                   <p class="cv__meta">
-                    {p.data.role} · {p.data.stack.join(', ')}
+                    {p.data.team ? 'Team project · ' : ''}
+                    {p.data.stack.join(', ')}
                   </p>
                   <p>{p.data.line}</p>
                   {p.data.links.github && <p class="cv__link">{short(p.data.links.github)}</p>}
                 </div>
               ))
             }
-            <p class="cv__also">
-              Also: {archive.map((p) => `${p.data.title} (${p.data.stack.slice(0, 2).join(', ')})`).join('; ')}.
-            </p>
           </section>
 
           <section>
@@ -102,10 +100,13 @@ const short = (url: string) => url.replace(/^https?:\/\/(www\.)?/, '').replace(/
             {
               awards.map((a) => (
                 <div class="cv__item cv__item--tight">
-                  <h3>{a.data.placement}</h3>
-                  <p class="cv__meta">
+                  <h3>
+                    {a.data.tier !== 'citation' && `${a.data.placement}, `}
                     {a.data.title}
-                    {a.data.placement === 'Gold Medal' && ', team leader'}
+                  </h3>
+                  <p class="cv__meta">
+                    {a.data.issuer}
+                    {a.data.tier === 'gold' && ', team leader'}
                   </p>
                 </div>
               ))
@@ -114,14 +115,14 @@ const short = (url: string) => url.replace(/^https?:\/\/(www\.)?/, '').replace(/
 
           <section>
             <h2>Skills</h2>
+            <p class="cv__skill"><strong>Primary:</strong> {lead.map((i) => i.name).join(', ')}</p>
             {
-              loadout.map((slot) => (
+              grouped.map((g) => (
                 <p class="cv__skill">
-                  <strong>{slot.slot}:</strong> {slot.items.map((i) => i.name).join(', ')}
+                  <strong>{g.slot}:</strong> {g.items.map((i) => i.name).join(', ')}
                 </p>
               ))
             }
-            <p class="cv__skill"><strong>Also:</strong> Java, Unity, GeoPandas, WebSockets</p>
           </section>
         </aside>
       </div>
@@ -185,8 +186,8 @@ const short = (url: string) => url.replace(/^https?:\/\/(www\.)?/, '').replace(/
   .cv__name {
     font-stretch: 62%;
     font-weight: 800;
-    font-size: 30pt;
-    line-height: 0.9;
+    font-size: 25pt;
+    line-height: 0.92;
     text-transform: uppercase;
   }
   .cv__role {

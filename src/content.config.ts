@@ -10,7 +10,7 @@ const projects = defineCollection({
   schema: ({ image }) =>
     z.object({
       title: z.string(),
-      code: z.string().regex(/^OP-\d{2}$|^AR-\d{2}$/), // OP-xx featured, AR-xx archive
+      code: z.string().regex(/^OP-\d{2}$/),
       order: z.number(),
       featured: z.boolean().default(false),
       // Generate an /ops/<slug> case study. Defaults to `featured`.
@@ -19,7 +19,6 @@ const projects = defineCollection({
       dateEnd: z.union([month, z.literal('present')]).optional(),
       status: z.enum(['DEPLOYED', 'ACTIVE', 'CONCLUDED']),
       classification: z.string(),
-      role: z.string(),
       team: z.string().optional(),
       stack: z.array(z.string()),
       summary: z.string(),
@@ -36,6 +35,8 @@ const projects = defineCollection({
       cover: image().optional(),
       coverAlt: z.string().optional(),
       coverKind: z.enum(['screen', 'figure', 'map']).default('screen'),
+      // 'night' recolours light-themed screenshots into the page's ink and red.
+      grade: z.enum(['none', 'night']).default('none'),
       media: z
         .array(z.object({ src: image(), alt: z.string(), kind: z.enum(['screen', 'figure', 'map']).default('screen') }))
         .default([]),

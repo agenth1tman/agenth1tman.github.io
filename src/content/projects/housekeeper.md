@@ -1,13 +1,11 @@
 ---
 title: Housekeeper
-code: AR-01
+code: OP-06
 order: 6
-featured: false
-page: true
+featured: true
 date: "2026-11"
 status: DEPLOYED
 classification: Desktop utility · Windows tray app
-role: Solo developer
 stack: [C#, .NET 10, Windows]
 summary: >-
   A small Windows tray app that cleans the temp folder on a schedule, skipping files that are in use or

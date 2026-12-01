@@ -7,7 +7,6 @@ date: "2026-11"
 dateEnd: present
 status: ACTIVE
 classification: Desktop software · PDF and image workshop
-role: Solo developer
 stack: [C#, .NET 10, Windows]
 summary: >-
   PDF tools either live in a browser that uploads your files or cost a subscription. I built Sheaf, one

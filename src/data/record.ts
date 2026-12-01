@@ -1,7 +1,8 @@
 // The subject file: identity fields and the academic record.
 // Source: context/assets-inbox/achievements.md.
 export const identity = [
-  { field: 'Name', value: 'Umer Shahid' },
+  { field: 'Name', value: 'Chaudhry Muhammad Umer Shahid' },
+  { field: 'Codename', value: 'agenth1tman' },
   { field: 'Location', value: 'Lahore, Pakistan' },
   { field: 'Status', value: 'Student, pre-uni' },
   { field: 'Focus', value: 'CS → AI' },

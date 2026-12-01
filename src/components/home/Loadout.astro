@@ -1,59 +1,61 @@
 ---
-import { getCollection } from 'astro:content';
-import { loadout } from '../../data/loadout';
-import { hasPage } from '../../lib/projects';
+import UsedIn from '../UsedIn.astro';
+import { primary } from '../../data/loadout';
+import { getLoadout } from '../../lib/loadout';
 
-const projects = await getCollection('projects');
-const byId = new Map(projects.map((p) => [p.id, p]));
+const { lead, grouped, total, projectCount } = await getLoadout();
 ---
 
 <section id="loadout" class="section loadout" aria-labelledby="loadout-title">
   <div class="wrap">
     <header class="loadout__head">
       <h2 id="loadout-title" class="h2">Loadout</h2>
-      <p class="lead dim">What I build with, and where each one was used.</p>
+      <p class="lead dim">
+        Pulled from every project file, so it grows with each new one. Currently {total} items across {projectCount} projects.
+      </p>
     </header>
 
-    <div class="loadout__slots">
+    <ul class="primary" role="list" aria-label="Primary languages">
       {
-        loadout.map((slot, s) => (
-          <section class:list={['slot', { 'slot--primary': s === 0 }]} aria-labelledby={`slot-${s}`}>
+        lead.map((item) => (
+          <li class="primary__item">
+            <p class="primary__name">{item.name}</p>
+            <p class="primary__readout dim">{primary[item.name]}</p>
+            <UsedIn item={item} />
+          </li>
+        ))
+      }
+    </ul>
+
+    <div class="slots">
+      {
+        grouped.map((g, s) => (
+          <section class="slot" aria-labelledby={`slot-${s}`}>
             <h3 id={`slot-${s}`} class="slot__name label">
-              <span class="slot__index tabular" aria-hidden="true">
-                {s + 1}
+              {g.slot}
+              <span class="tabular" aria-hidden="true">
+                {String(g.items.length).padStart(2, '0')}
               </span>
-              {slot.slot}
             </h3>
             <ul class="slot__items" role="list">
-              {slot.items.map((item) => (
-                <li class="item">
+              {g.items.map((item) => (
+                <li>
                   <p class="item__name">{item.name}</p>
-                  <p class="item__readout dim">{item.readout}</p>
-                  <p class="item__used label">
-                    <span class="dim">Used in </span>
-                    {item.used.map((id, i) => {
-                      const p = byId.get(id);
-                      if (!p) return null;
-                      return (
-                        <>
-                          {i > 0 && <span class="dim"> / </span>}
-                          {hasPage(p) ? (
-                            <a class="link" href={`/ops/${id}`}>
-                              {p.data.title}
-                            </a>
-                          ) : (
-                            <span>{p.data.title}</span>
-                          )}
-                        </>
-                      );
-                    })}
-                  </p>
+                  <UsedIn item={item} />
                 </li>
               ))}
             </ul>
           </section>
         ))
       }
+
+      <section class="slot" aria-labelledby="slot-next">
+        <h3 id="slot-next" class="slot__name label">Next unlock</h3>
+        <p class="next__name">AI</p>
+        <p class="label">
+          <a class="link next__link" href="#objective">See the next objective</a>
+        </p>
+      </section>
     </div>
   </div>
 </section>
@@ -64,78 +66,79 @@ const byId = new Map(projects.map((p) => [p.id, p]));
     gap: var(--s-5);
     margin-bottom: var(--s-8);
   }
-  .loadout__slots {
+  .loadout__head .lead {
+    max-width: 52ch;
+  }
+
+  .primary {
     display: grid;
-    grid-template-columns: repeat(12, minmax(0, 1fr));
-    gap: var(--s-7) var(--s-5);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--s-5);
     border-top: 1px solid var(--line-strong);
     padding-top: var(--s-6);
   }
-  .slot {
-    grid-column: span 4;
-  }
-  .slot--primary {
-    grid-column: 1 / -1;
-  }
-  .slot__name {
-    display: flex;
-    align-items: center;
-    gap: var(--s-3);
-    color: var(--bone-dim);
-    margin-bottom: var(--s-5);
-  }
-  .slot__index {
-    display: inline-grid;
-    place-items: center;
-    width: 22px;
-    height: 22px;
-    border: 1px solid currentColor;
-    font-size: var(--fs-hud);
-  }
-  .slot__items {
-    display: grid;
-    gap: var(--s-6);
-  }
-  .slot--primary .slot__items {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--s-5);
-  }
-  .item {
+  .primary__item {
     display: grid;
     gap: var(--s-2);
     align-content: start;
   }
-  .item__name {
+  .primary__name {
     font-stretch: var(--wdth-display);
     font-weight: 800;
-    font-size: clamp(2rem, 3.4vw, 3rem);
-    line-height: 0.95;
-    text-transform: uppercase;
-  }
-  .slot--primary .item__name {
     font-size: clamp(4rem, 10vw, 8.5rem);
     line-height: 0.82;
+    text-transform: uppercase;
   }
-  .item__readout {
+  .primary__readout {
     max-width: 40ch;
     font-size: var(--fs-small);
   }
-  .item__used {
-    line-height: 1.4;
+
+  /* Columns balance the slots whatever their length as the loadout grows. */
+  .slots {
+    columns: 3 260px;
+    column-gap: var(--s-6);
+    margin-top: var(--s-8);
   }
-  .item__used a {
+  .slot {
+    break-inside: avoid;
+    margin-bottom: var(--s-7);
+  }
+  .slot__name {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--s-3);
+    padding-bottom: var(--s-3);
+    margin-bottom: var(--s-4);
+    border-bottom: 1px solid var(--line-strong);
+    color: var(--bone-dim);
+  }
+  .slot__items {
+    display: grid;
+    gap: var(--s-4);
+  }
+  .item__name {
+    font-stretch: var(--wdth-display);
+    font-weight: 800;
+    font-size: clamp(1.5rem, 2.2vw, 2rem);
+    line-height: 1;
+    text-transform: uppercase;
+  }
+  .next__name {
+    font-stretch: var(--wdth-display);
+    font-weight: 800;
+    font-size: clamp(4rem, 8vw, 6rem);
+    line-height: 0.82;
+    color: var(--bone-dim);
+  }
+  .next__link {
     display: inline-flex;
     align-items: center;
     min-height: 44px;
   }
 
-  @media (max-width: 900px) {
-    .slot {
-      grid-column: 1 / -1;
-    }
-  }
   @media (max-width: 560px) {
-    .slot--primary .slot__items {
+    .primary {
       grid-template-columns: 1fr;
     }
   }

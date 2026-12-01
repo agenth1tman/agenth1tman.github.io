@@ -6,7 +6,6 @@ featured: true
 date: "2026-07"
 status: DEPLOYED
 classification: Real-time web app · market simulator
-role: Solo developer
 stack: [Python, FastAPI, WebSockets, SQLite, JavaScript]
 summary: >-
   My school needed a trading floor for a three-day inter-school fintech competition. I built a real-time
