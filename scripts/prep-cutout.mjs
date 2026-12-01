@@ -1,4 +1,6 @@
-// Cuts the subject out of the white-background portrait for the manifesto
+// Cuts the subject out of the white-background portrait for the manifesto,
+// and makes a solid black silhouette of the same cut, cropped where the
+// shoulders meet the photo's edges so it is a whole bust with a flat base
 // (context/assets-inbox/my-photos/Photo_WhiteBG.png, kept out of the repo):
 // the white is flooded in from the edges (so whites inside the figure, like
 // the eyes, stay), the edge is softened, and the picture is graded to a cold,
@@ -8,6 +10,7 @@ import sharp from 'sharp';
 
 const SRC = 'context/assets-inbox/my-photos/Photo_WhiteBG.png';
 const OUT = 'src/assets/photos/umer-cutout.png';
+const SIL = 'src/assets/photos/umer-silhouette.png';
 
 const { data, info } = await sharp(SRC).removeAlpha().raw().toBuffer({ resolveWithObject: true });
 const { width: W, height: H } = info;
@@ -114,4 +117,20 @@ for (let y = 0; y < H; y++) {
   }
 }
 await sharp(out, { raw: { width: W, height: H, channels: 4 } }).png({ compressionLevel: 9 }).toFile(OUT);
-console.log(OUT, W, H);
+// The silhouette: the cut's alpha, crisp, in black, down to the first row
+// where the figure reaches both edges of the photo.
+let base = H;
+for (let y = 0; y < H; y++) {
+  if (out[(y * W) * 4 + 3] > 128 && out[(y * W + W - 1) * 4 + 3] > 128) {
+    base = y + 1;
+    break;
+  }
+}
+const sil = Buffer.alloc(W * base * 4);
+for (let i = 0; i < W * base; i++) {
+  const a = out[i * 4 + 3];
+  // Steepen the soft edge to about a pixel, so it reads as a cut-paper shape.
+  sil[i * 4 + 3] = Math.max(0, Math.min(255, (a - 128) * 3 + 128));
+}
+await sharp(sil, { raw: { width: W, height: base, channels: 4 } }).png({ compressionLevel: 9 }).toFile(SIL);
+console.log(OUT, W, H, SIL, W, base);

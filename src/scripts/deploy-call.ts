@@ -1,7 +1,9 @@
 // The location readout calls in the deployment: press the coordinates and the
-// handler says, over the earpiece, "Agent deployed in… Lahore." A rendered
-// clip (src/assets/audio/deployed.wav: Piper's British northern male voice,
-// treated like a comms line; credited in public/audio/CREDITS.md), inlined in
+// handler says, over the earpiece, "Agent deployed in…" and a field voice
+// answers over the radio, "Lahore." A rendered clip
+// (src/assets/audio/deployed.wav: Piper's British northern male voice for the
+// handler, Windows' David voice for the reply, since Piper's voice cannot say
+// "Lahore"; credited in public/audio/CREDITS.md), inlined in
 // a chunk that loads when the pointer or focus first reaches the coordinates. It
 // plays as ordinary media, so a press works with the site's sound off and on
 // a phone in silent mode: the press is the request.

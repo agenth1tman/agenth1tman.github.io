@@ -506,14 +506,47 @@ const posters = await Promise.all(featured.map((p) => (p.data.cover ? placeholde
     .bay__poster {
       inset: 5% 4%;
     }
+    /* The file index rides inside the monitor: a slim strip over the bottom
+       of the screen, on a soft fade, so it costs no row of its own. */
+    .bay {
+      display: grid;
+      grid-template-areas: 'label' 'screen' 'keys';
+    }
+    .bay__label {
+      grid-area: label;
+    }
+    .bay__screen {
+      grid-area: screen;
+    }
+    .bay__keys {
+      grid-area: keys;
+    }
+    .rail {
+      grid-area: screen;
+      align-self: end;
+      z-index: 4;
+      padding: 14px 10px 4px;
+      background: linear-gradient(to bottom, transparent, rgb(0 0 0 / 0.6));
+    }
+    .rail ol {
+      gap: 6px;
+    }
     .rail__name {
       display: none;
     }
+    .rail__code {
+      font-size: 0.5625rem;
+    }
     .rail__link {
-      min-height: 34px;
-      padding-block: 4px;
-      align-content: center;
+      min-height: 30px;
+      gap: 3px;
+      padding-block: 2px;
+      align-content: end;
       justify-items: start;
+      color: rgb(232 230 223 / 0.6);
+    }
+    .rail__bar {
+      background: rgb(232 230 223 / 0.2);
     }
     :global(html.js) .op {
       display: block;

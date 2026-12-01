@@ -24,6 +24,7 @@ import { initMatrix } from './matrix';
 import { initSnapshot } from './snapshot';
 import { initManifesto } from './manifesto';
 import { initCursor } from './motion/cursor';
+import { initMenu } from './motion/menu';
 import { initHeader } from './motion/header';
 import { initTeleport } from './motion/teleport';
 
@@ -140,6 +141,7 @@ async function start() {
   uiSounds();
   initDeployCall();
   initCursor();
+  initMenu();
   const gate = runBoot();
   // The TV: power-on after the gate, then the dive into the hero. Arrival can
   // come before the hero is ready (a reload part-way down), so it is queued.

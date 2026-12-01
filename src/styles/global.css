@@ -647,3 +647,82 @@ html.has-reticle * {
   letter-spacing: 0.14em;
   white-space: nowrap;
 }
+
+/* ---------- The right-click menu (motion/menu.ts) ---------- */
+.ctxmenu {
+  position: fixed;
+  z-index: 69; /* under the reticle */
+  min-width: 14rem;
+  max-width: min(20rem, calc(100vw - 16px));
+  padding: 4px;
+  display: grid;
+  background: var(--ink-2);
+  border: 1px solid var(--line-strong);
+  box-shadow: 0 18px 40px -12px rgb(0 0 0 / 0.7), 0 0 0 1px rgb(0 0 0 / 0.4);
+  font-family: var(--font-mono);
+  font-size: var(--fs-hud, 0.6875rem);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--bone);
+}
+.ctxmenu[hidden] {
+  display: none;
+}
+.ctxmenu__item {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--s-4);
+  min-height: 34px;
+  padding: 0 10px 0 20px;
+  text-align: left;
+  color: inherit;
+  text-transform: inherit;
+  letter-spacing: inherit;
+  outline: none;
+}
+.ctxmenu__item::before {
+  content: '';
+  position: absolute;
+  left: 8px;
+  top: 50%;
+  width: 5px;
+  height: 5px;
+  margin-top: -2.5px;
+  background: var(--signal-hi);
+  opacity: 0;
+}
+.ctxmenu__item > span:first-of-type {
+  flex: 1;
+}
+.ctxmenu__item:focus-visible,
+.ctxmenu__item:focus,
+.ctxmenu__item:hover {
+  background: rgb(232 230 223 / 0.07);
+  color: var(--bone);
+}
+.ctxmenu__item:focus::before,
+.ctxmenu__item:hover::before {
+  opacity: 1;
+}
+.ctxmenu__hint {
+  max-width: 9rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--bone-dim);
+  text-transform: none;
+  letter-spacing: 0.02em;
+}
+.ctxmenu__rule {
+  height: 1px;
+  margin: 4px 6px;
+  background: var(--line);
+}
+/* No long-press save menu or drag-out on pictures. */
+img {
+  -webkit-touch-callout: none;
+  -webkit-user-drag: none;
+  user-select: none;
+}

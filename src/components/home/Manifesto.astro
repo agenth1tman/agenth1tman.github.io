@@ -1,12 +1,19 @@
 ---
-// The manifesto: Umer, cut out of his portrait, held still while a giant word
-// behind him changes with the scroll (BUILDER, SHIPPED, LEADER, STUDENT,
-// NEXT: AI), one true line from his record for each. The ground flips between
-// dark and light on each beat, his portrait printed on both
-// (src/scripts/manifesto.ts). Without JS, and for reduced motion, it is one
-// still frame with every line listed.
+// The manifesto: Umer held still while a giant word behind him changes with
+// the scroll (BUILDER, SHIPPED, LEADER, STUDENT, NEXT: AI), one true line from
+// his record for each. The ground flips on each beat (src/scripts/manifesto.ts).
+// Two looks, switched by LOOK below:
+// - 'silhouette' (current): a solid black bust (scripts/prep-cutout.mjs) on a
+//   deep red ground, flipping to bone; a poster, not a photo.
+// - 'portrait': his cut-out portrait in mono, dissolving at the shoulders, on
+//   ink flipping to bone.
+// Without JS, and for reduced motion, it is one still frame with every line listed.
 import { Picture } from 'astro:assets';
 import portrait from '../../assets/photos/umer-cutout.png';
+import silhouette from '../../assets/photos/umer-silhouette.png';
+
+const LOOK = 'silhouette' as 'silhouette' | 'portrait';
+const sil = LOOK === 'silhouette';
 
 const beats = [
   { word: 'Builder', line: 'I build software people actually use. Since 2020.' },
@@ -17,15 +24,15 @@ const beats = [
 ];
 ---
 
-<section id="manifesto" class="manifesto" aria-labelledby="manifesto-title" data-manifesto>
+<section id="manifesto" class:list={['manifesto', { 'manifesto--sil': sil }]} aria-labelledby="manifesto-title" data-manifesto>
   <div class="manifesto__frame" data-manifesto-frame>
     <span class="manifesto__paper" aria-hidden="true"></span>
     <h2 id="manifesto-title" class="visually-hidden">Umer, in five words</h2>
     <p class="manifesto__word" aria-hidden="true" data-manifesto-word>{beats[0].word}</p>
     <div class="manifesto__who">
       <Picture
-        src={portrait}
-        alt="Umer Shahid in his school blazer and tie."
+        src={sil ? silhouette : portrait}
+        alt={sil ? 'Umer Shahid, in silhouette.' : 'Umer Shahid in his school blazer and tie.'}
         formats={['webp']}
         widths={[420, 640, 827]}
         sizes="(max-width: 760px) 80vw, 44vh"
@@ -293,6 +300,88 @@ const beats = [
     }
     .manifesto__line {
       font-size: var(--fs-small);
+    }
+  }
+  /* ---------- The silhouette look ---------- */
+  /* A poster: deep red ground, the word in bone behind a solid black bust
+     whose flat base sits on the bottom edge. Light beats: bone ground, red word. */
+  .manifesto--sil,
+  .manifesto--sil .manifesto__frame {
+    background: var(--signal-deep);
+  }
+  .manifesto--sil .manifesto__word {
+    color: var(--bone);
+  }
+  .manifesto--sil.is-light .manifesto__word {
+    color: var(--signal);
+  }
+  .manifesto--sil .manifesto__who {
+    height: 80%;
+    aspect-ratio: 827 / 792;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+  .manifesto--sil .manifesto__count {
+    color: rgb(232 230 223 / 0.75);
+  }
+  .manifesto--sil.is-light .manifesto__count {
+    color: var(--signal-deep);
+  }
+  .manifesto--sil .manifesto__scan {
+    background: linear-gradient(to right, transparent, var(--bone), transparent);
+    box-shadow: 0 0 16px rgb(232 230 223 / 0.6);
+  }
+  .manifesto--sil ::selection {
+    background: var(--ink);
+    color: var(--bone);
+  }
+  /* Phones: the whole bust fits the width, standing on the bottom edge; the
+     line sits above the word, on the ground itself (no scrim to grey him out). */
+  @media (max-width: 760px) {
+    .manifesto--sil .manifesto__who,
+    :global(html:not(.js)) .manifesto--sil .manifesto__who {
+      width: 100%;
+      height: auto;
+      max-height: 56%;
+    }
+    .manifesto--sil .manifesto__word {
+      top: 38%;
+    }
+    .manifesto--sil .manifesto__copy {
+      top: calc(var(--header-h) + var(--s-4));
+      bottom: auto;
+      padding: 0 var(--gutter);
+      background: none;
+    }
+    .manifesto--sil.is-light .manifesto__copy {
+      background: none;
+    }
+    /* The stills: everything in order down the page. */
+    :global(html:not(.js)) .manifesto--sil .manifesto__who {
+      max-height: none;
+      margin-top: 58svh;
+    }
+    :global(html:not(.js)) .manifesto--sil .manifesto__word {
+      top: 47svh;
+    }
+    :global(html:not(.js)) .manifesto--sil .manifesto__copy {
+      position: absolute;
+      top: var(--s-5);
+      margin-top: 0;
+    }
+  }
+  @media (max-width: 760px) and (prefers-reduced-motion: reduce) {
+    .manifesto--sil .manifesto__who {
+      max-height: none;
+      margin-top: 58svh;
+    }
+    .manifesto--sil .manifesto__word {
+      top: 47svh;
+    }
+    .manifesto--sil .manifesto__copy {
+      position: absolute;
+      top: var(--s-5);
+      margin-top: 0;
     }
   }
 </style>

@@ -52,7 +52,7 @@ calls the first time the walkie-talkie is switched on with sound on. The trims h
 
 | File | Used for | Made from | Licence |
 |---|---|---|---|
-| `src/assets/audio/deployed.wav` | The location readout's call, "Agent deployed in… Lahore." | Rendered with [Piper](https://github.com/OHF-Voice/piper1-gpl) using the `en_GB-northern_english_male` voice, trained on [OpenSLR 83](http://www.openslr.org/83/) (crowdsourced UK and Ireland English) | The voice's dataset is CC BY-SA 4.0, so this clip is shared under CC BY-SA 4.0. Edits: two phrases joined with a 150 ms beat, an earpiece band (210 Hz–5.6 kHz), light saturation, a small room and a faint line hiss. |
+| `src/assets/audio/deployed.wav` | The location readout's call: the handler says "Agent deployed in…" and a field voice answers "Lahore." | The handler: rendered with [Piper](https://github.com/OHF-Voice/piper1-gpl) using the `en_GB-northern_english_male` voice, trained on [OpenSLR 83](http://www.openslr.org/83/) (crowdsourced UK and Ireland English). The reply: Windows' built-in Microsoft David text-to-speech voice (Piper's voice cannot pronounce "Lahore") | The Piper part's dataset is CC BY-SA 4.0, so this clip is shared under CC BY-SA 4.0. Edits: the reply put through a narrow radio band with drive and squelch, joined after a 260 ms beat; then the whole clip through an earpiece band (210 Hz–5.6 kHz), light saturation, a small room and a faint line hiss. |
 
 Any further recording must be CC0 and listed here: file, source URL, author,
 licence and edits.

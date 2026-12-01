@@ -13,17 +13,21 @@ const TARGETS = 'a[href], button:not(:disabled), [data-magnet], [role="button"],
 const PULL = 0.22;
 const MAX = 7;
 
-/** Whether the ground under a point is light: the first solid background behind it. */
+/**
+ * Whether the ground under a point is light: the first solid, visible
+ * background behind it. Layers faded out (a light ground waiting at opacity 0)
+ * are looked through.
+ */
 function lightAt(x: number, y: number) {
-  let node = document.elementFromPoint(x, y);
-  if (node?.closest('.is-light')) return true;
-  while (node && node !== document.documentElement) {
-    const m = getComputedStyle(node).backgroundColor.match(/[\d.]+/g);
+  for (const node of document.elementsFromPoint(x, y)) {
+    if (node.closest('.reticle')) continue;
+    const css = getComputedStyle(node);
+    if (Number(css.opacity) < 0.5) continue;
+    const m = css.backgroundColor.match(/[\d.]+/g);
     if (m && (m[3] === undefined || Number(m[3]) > 0.5)) {
       const [r, g, b] = m.map(Number);
       return 0.2126 * r + 0.7152 * g + 0.0722 * b > 140;
     }
-    node = node.parentElement;
   }
   return false;
 }
