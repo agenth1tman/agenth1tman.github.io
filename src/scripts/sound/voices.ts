@@ -137,12 +137,6 @@ export const voices: Record<string, Voice> = {
     for (const at of [0.2, 0.5]) hit(kit, out, t + at, 'bandpass', 3000, 4, 0.12, 0.01);
   },
 
-  /** A locker door's latch letting go: a dry metal click and a short ring. */
-  latch: (kit, out, t) => {
-    hit(kit, out, t, 'bandpass', 1700, 5, 0.22, 0.02);
-    ping(kit.ctx, out, t + 0.004, 880, 1290, 0.03, 0.14);
-  },
-
   /** CRT power-on: a relay thunk and a rising whine, kept below 10 kHz. */
   power: (kit, out, t) => {
     const { ctx } = kit;

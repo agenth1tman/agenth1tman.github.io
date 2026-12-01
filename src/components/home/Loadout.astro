@@ -2,16 +2,16 @@
 import UsedIn from '../UsedIn.astro';
 import { primary } from '../../data/loadout';
 import { getLoadout } from '../../lib/loadout';
+import { getFeatured } from '../../lib/projects';
+import { pad } from '../../lib/format';
 
 const { lead, grouped, total, projectCount } = await getLoadout();
 
-// The locker room above the lists (src/scripts/locker.ts, stage/lockers.ts):
-// one locker a slot, a tag inside for each item, the last one padlocked.
-const lockers = [
-  { name: 'Primary', items: lead.map((i) => i.name), href: '#slot-primary' },
-  ...grouped.map((g, s) => ({ name: g.slot, items: g.items.map((i) => i.name), href: `#slot-${s}` })),
-  { name: 'Next unlock', items: ['AI'], href: '#objective', locked: true },
-];
+// The assignment matrix above the lists (src/scripts/matrix.ts): every item
+// down the side, grouped as below, the operations across; a dot where an
+// operation used it.
+const ops = await getFeatured();
+const groups = [{ slot: 'Primary', items: lead }, ...grouped];
 ---
 
 <section id="loadout" class="section loadout" aria-labelledby="loadout-title">
@@ -23,11 +23,65 @@ const lockers = [
       </p>
     </header>
 
-    <div class="locker" data-locker data-lockers={JSON.stringify(lockers)} aria-hidden="true">
-      <div class="locker__screen frame" data-locker-host>
-        <span class="frame__marks"></span>
+    <div class="matrix" data-matrix>
+      <p class="matrix__head hud" aria-hidden="true">
+        <span>Assignment matrix</span>
+        <span>{total} items × {pad(ops.length)} operations</span>
+      </p>
+      <div class="matrix__body">
+      <div class="matrix__scroll">
+        <table class="matrix__table">
+          <caption class="visually-hidden">Which operations used each item</caption>
+          <thead>
+            <tr>
+              <td></td>
+              {
+                ops.map((p, c) => (
+                  <th scope="col" data-col={c}>
+                    <a href={`/ops/${p.id}`} class="matrix__op" title={p.data.title}>
+                      <span class="matrix__code">{p.data.code}</span>
+                      <span class="matrix__num" aria-hidden="true">{pad(c + 1)}</span>
+                      <span class="visually-hidden">{p.data.title}</span>
+                    </a>
+                  </th>
+                ))
+              }
+            </tr>
+          </thead>
+          {
+            groups.map((g) => (
+              <tbody>
+                <tr class="matrix__group">
+                  <th scope="rowgroup" colspan={ops.length + 1}>{g.slot}</th>
+                </tr>
+                {g.items.map((item) => (
+                  <tr data-row={item.name} data-uses={item.used.length}>
+                    <th scope="row">{item.name}</th>
+                    {ops.map((p, c) =>
+                      item.used.some((u) => u.id === p.id) ? (
+                        <td data-col={c} class="is-used">
+                          <a href={`/ops/${p.id}`} class="matrix__dot" aria-label={`${item.name} in ${p.data.title}`} />
+                        </td>
+                      ) : (
+                        <td data-col={c}>
+                          <span class="matrix__dot" aria-hidden="true" />
+                        </td>
+                      ),
+                    )}
+                  </tr>
+                ))}
+              </tbody>
+            ))
+          }
+        </table>
       </div>
-      <p class="locker__hint hud"><span data-locker-label>Locker room</span><span>Click a locker, or any item below, to look inside</span></p>
+      <aside class="matrix__read" aria-hidden="true" data-matrix-read>
+        <p class="matrix__kicker hud" data-read-kicker>Readout</p>
+        <p class="matrix__name is-idle" data-read-name>Point at a row or a column.</p>
+        <p class="matrix__sub dim" data-read-sub>Each red square is an operation that used the item. Click one to open the file.</p>
+        <ul class="matrix__list label" role="list" data-read-list></ul>
+      </aside>
+      </div>
     </div>
 
     <ul class="primary" id="slot-primary" role="list" aria-label="Primary languages">
@@ -85,45 +139,188 @@ const lockers = [
     max-width: 52ch;
   }
 
-  /* The locker room: only when the 3D stage runs (locker.ts adds is-3d). */
-  .locker {
-    display: none;
-    margin-bottom: var(--s-8);
+  /* ---------- The assignment matrix ---------- */
+  .matrix {
+    margin-bottom: var(--s-9);
   }
-  .locker.is-3d {
-    display: grid;
-    gap: var(--s-3);
-  }
-  .locker__screen {
-    position: relative;
-    aspect-ratio: 16 / 7;
-    background: var(--ink);
-  }
-  .locker__screen .frame__marks {
-    z-index: 2;
-  }
-  .locker__hint {
+  .matrix__head {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
     gap: var(--s-4);
+    padding-bottom: var(--s-3);
+    margin-bottom: var(--s-4);
+    border-bottom: 1px solid var(--line-strong);
     color: var(--bone-dim);
   }
-  .locker__hint span:first-child {
+  .matrix__head span:first-child {
     color: var(--amber);
   }
-  /* With the room on, an item's name opens its locker. */
-  :global(.loadout.has-lockers) :is(.primary__name, .item__name) {
-    cursor: pointer;
+  .matrix__scroll {
+    overflow-x: auto;
   }
-  :global(.loadout.has-lockers) :is(.primary__name, .item__name):hover {
+  .matrix__body {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: clamp(32px, 6vw, 112px);
+    align-items: start;
+  }
+  /* The readout beside the matrix: what the crosshair is on (matrix.ts). */
+  .matrix__read {
+    position: sticky;
+    top: calc(var(--header-h) + var(--s-7));
+    display: grid;
+    gap: var(--s-3);
+    padding-top: var(--s-8);
+  }
+  .matrix__kicker {
+    color: var(--amber);
+  }
+  .matrix__name {
+    font-stretch: var(--wdth-display);
+    font-weight: 800;
+    font-size: clamp(3rem, 7vw, 6.5rem);
+    line-height: 0.86;
+    text-transform: uppercase;
+    overflow-wrap: anywhere;
+  }
+  .matrix__name.is-idle {
+    font-size: clamp(1.75rem, 2.6vw, 2.5rem);
+    color: var(--bone-dim);
+  }
+  .matrix__sub {
+    max-width: 40ch;
+  }
+  .matrix__list {
+    display: grid;
+    gap: var(--s-2);
+    list-style: none;
+    margin: var(--s-3) 0 0;
+    padding: 0;
+  }
+  /* Filled by matrix.ts, so outside this file's scoped styles. */
+  .matrix__list :global(li) {
+    display: flex;
+    gap: var(--s-3);
+  }
+  .matrix__list :global(span) {
     color: var(--signal-hi);
   }
-  @media (max-width: 760px) {
-    .locker__screen {
-      aspect-ratio: 4 / 3;
+  .matrix__table {
+    border-collapse: collapse;
+    font-family: var(--font-mono);
+    font-size: var(--fs-label);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .matrix__table th,
+  .matrix__table td {
+    padding: 0;
+    font-weight: 400;
+  }
+  .matrix__table thead th {
+    text-align: center;
+    padding-bottom: var(--s-3);
+  }
+  .matrix__op {
+    display: inline-grid;
+    place-items: center;
+    min-height: 44px;
+    min-width: 44px;
+    color: var(--bone-dim);
+    text-decoration: none;
+    transition: color var(--dur-fast) linear;
+  }
+  .matrix__num {
+    display: none;
+  }
+  .matrix__group th {
+    text-align: left;
+    padding: var(--s-4) 0 var(--s-2);
+    color: var(--bone-dim);
+    font-size: var(--fs-hud);
+    letter-spacing: 0.12em;
+  }
+  tbody tr[data-row] th {
+    text-align: left;
+    padding: 0 var(--s-4) 0 0;
+    height: 30px;
+    white-space: nowrap;
+    color: var(--bone);
+    transition: color var(--dur-fast) linear;
+  }
+  tbody td {
+    text-align: center;
+    height: 30px;
+    width: 76px;
+  }
+  /* Dots: a faint point where an operation didn't use it, a red square where it did. */
+  .matrix__dot {
+    display: inline-block;
+    width: 3px;
+    height: 3px;
+    vertical-align: middle;
+    background: var(--line-strong);
+  }
+  .is-used .matrix__dot {
+    width: 11px;
+    height: 11px;
+    background: var(--signal);
+    box-shadow: 0 0 10px rgb(225 37 27 / 0.45);
+    transition: transform 0.2s var(--ease-out);
+  }
+  .is-used .matrix__dot:hover,
+  .is-used .matrix__dot:focus-visible {
+    transform: scale(1.35);
+  }
+  /* The crosshair: the hovered row and column light up (matrix.ts sets them). */
+  .matrix__table tr.is-row th[scope='row'],
+  .matrix__table th.is-col .matrix__op {
+    color: var(--signal-hi);
+  }
+  .matrix__table tr.is-row td,
+  .matrix__table td.is-col {
+    background: rgb(225 37 27 / 0.07);
+  }
+  .matrix__table tr.is-row td.is-col {
+    background: rgb(225 37 27 / 0.16);
+  }
+  .matrix__table.is-col-on tbody tr:not(.is-on) th[scope='row'] {
+    color: var(--bone-dim);
+  }
+  /* Before the scan, the red dots wait unlit (matrix.ts). */
+  .matrix.is-armed .is-used .matrix__dot {
+    transform: scale(0);
+  }
+  @media (max-width: 1000px) {
+    .matrix__body {
+      grid-template-columns: 1fr;
     }
-    .locker__hint span:last-child {
+    .matrix__read {
       display: none;
+    }
+  }
+  @media (max-width: 760px) {
+    .matrix__code {
+      display: none;
+    }
+    .matrix__num {
+      display: inline;
+    }
+    .matrix__table {
+      width: 100%;
+    }
+    tbody tr[data-row] th {
+      font-size: var(--fs-hud);
+      padding-right: var(--s-2);
+      white-space: normal;
+      line-height: 1.2;
+    }
+    tbody td {
+      width: 13%;
+    }
+    .matrix__op {
+      min-width: 32px;
     }
   }
 
