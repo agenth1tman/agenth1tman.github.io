@@ -21,6 +21,7 @@ import { initDeployCall } from './deploy-call';
 import { initFinale } from './finale';
 import { initInterlude } from './interlude';
 import { initMatrix } from './matrix';
+import { initSnapshot } from './snapshot';
 import { initManifesto } from './manifesto';
 import { initCursor } from './motion/cursor';
 import { initHeader } from './motion/header';
@@ -98,7 +99,7 @@ function soundToggle() {
 function uiSounds() {
   if (finePointer) {
     document.addEventListener('pointerover', (e) => {
-      const sel = '.site-header__link, .btn, .sound, .gate__skip, [data-item], .rail__link';
+      const sel = '.site-header__link, .btn, .sound, [data-item], .rail__link';
       const el = (e.target as Element).closest(sel);
       const from = (e.relatedTarget as Element | null)?.closest(sel);
       if (el && el !== from) sound.play('tick');
@@ -151,6 +152,7 @@ async function start() {
   initOperations();
   initInterlude();
   initMatrix();
+  initSnapshot();
   initManifesto();
   initFinale();
 

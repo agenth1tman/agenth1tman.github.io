@@ -20,10 +20,17 @@ function labelFor(target: HTMLElement) {
   return (target.querySelector('h2, h3')?.textContent ?? target.id).trim();
 }
 
-/** Put `target` at the top of the view at once, and give it focus for keyboard and screen readers. */
+/**
+ * Put `target` at the top of the view at once, and give it focus for keyboard
+ * and screen readers. A whole section lands flush with the top, not below the
+ * page's padding for the bar: sections pad their own tops, and the padding
+ * would leave a strip of the section before showing above it. Anything else
+ * (a file in Operations) keeps the usual offset.
+ */
 function land(target: HTMLElement) {
   dispatchEvent(new Event('header:show'));
-  target.scrollIntoView({ behavior: 'instant' as ScrollBehavior, block: 'start' });
+  if (target.matches('section')) scrollTo({ top: target.getBoundingClientRect().top + scrollY, behavior: 'instant' as ScrollBehavior });
+  else target.scrollIntoView({ behavior: 'instant' as ScrollBehavior, block: 'start' });
   if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1');
   target.focus({ preventScroll: true });
 }

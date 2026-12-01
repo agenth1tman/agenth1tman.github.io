@@ -1,7 +1,7 @@
 // The Loadout's assignment matrix (Loadout.astro): a crosshair follows the
 // pointer, lighting the row and the column under it, and the HUD names the
 // item and how many operations used it (or the operation and what it used).
-// When the matrix first comes into view, its red dots scan on column by column.
+// When the matrix first comes into view, its red dots power up together.
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { reduced } from './motion/env';
@@ -110,33 +110,42 @@ export function initMatrix() {
   });
 
   if (reduced) return;
-  // The scan: column by column, top to bottom within each.
+  // Power-up: every dot at once, like an old halogen lamp on a struggling
+  // generator, timed to the MP5 clip that plays with it: a faint catch as the
+  // magazine seats, a stutter while the handle grinds back, a sag as it is
+  // released, then full glow (with a flare) as it slams home. One CSS
+  // variable on the table drives every dot.
   box.classList.add('is-armed');
-  const dots = [...table.querySelectorAll<HTMLElement>('td.is-used .matrix__dot')].sort((a, b) => {
-    const ca = Number(a.closest<HTMLElement>('td')!.dataset.col);
-    const cb = Number(b.closest<HTMLElement>('td')!.dataset.col);
-    return ca - cb;
-  });
+  const lit = (v: number) => table.style.setProperty('--lit', v.toFixed(3));
+  lit(0);
+  const level = { v: 0 };
+  const set = () => lit(level.v);
   ScrollTrigger.create({
     trigger: box,
     start: 'top 75%',
     once: true,
     onEnter: () => {
       box.classList.remove('is-armed');
-      gsap.fromTo(
-        dots,
-        { scale: 0 },
-        {
-          scale: 1,
-          duration: 0.32,
-          ease: 'back.out(2.4)',
-          stagger: 0.035,
-          clearProps: 'transform',
-        },
-      );
-      // The MP5's charging handle racks as the squares chamber in.
       sound.play('rack');
-      dots.forEach((_d, i) => i % 4 === 0 && gsap.delayedCall(i * 0.035, () => sound.play('type')));
+      // [seconds into the clip, level, ramp]
+      const steps: [number, number, number][] = [
+        [0.25, 0.32, 0.02],
+        [0.29, 0.12, 0.04],
+        [0.33, 0.42, 0.02],
+        [0.4, 0.22, 0.12],
+        [0.58, 0.4, 0.02],
+        [0.62, 0.26, 0.03],
+        [0.66, 0.46, 0.02],
+        [0.69, 0.3, 0.02],
+        [0.71, 0.55, 0.02],
+        [0.74, 0.36, 0.03],
+        [0.82, 0.16, 0.04],
+        [0.87, 1.35, 0.03],
+        [0.9, 1.15, 0.1],
+        [1.0, 1, 0.45],
+      ];
+      const tl = gsap.timeline({ onUpdate: set, onComplete: () => table.style.removeProperty('--lit') });
+      for (const [at, v, ramp] of steps) tl.to(level, { v, duration: ramp, ease: 'none' }, at);
     },
   });
 }

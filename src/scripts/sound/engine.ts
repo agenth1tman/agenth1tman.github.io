@@ -21,6 +21,7 @@ const LIMIT: Record<string, number> = {
   squelch: 300,
   power: 2000,
   lamp: 2000,
+  flash: 3000,
   rack: 20000,
 };
 

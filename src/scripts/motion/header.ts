@@ -15,6 +15,8 @@ export function initHeader() {
   addEventListener('resize', measure);
   document.fonts?.ready.then(measure);
 
+  let lastY = scrollY;
+  const hide = (on: boolean) => root.classList.toggle('header-hidden', on);
   let clear: boolean | null = null;
   const update = () => {
     const next = scrollY < limit;
@@ -27,6 +29,9 @@ export function initHeader() {
     if (!next && !first) {
       void header.offsetWidth;
       root.classList.add('header-in');
+      // Leaving the TV downward, the bar stays out of the way, so the Subject
+      // file's name comes in on a clear top; a scroll up brings it back.
+      if (scrollY > lastY) hide(true);
     }
   };
   update();
@@ -34,10 +39,8 @@ export function initHeader() {
 
   // Out of the way while you read down the page; back the moment you scroll
   // up even a little (or reach the top). Focus inside it brings it back too.
-  let lastY = scrollY;
   let travel = 0;
   let holdUntil = 0;
-  const hide = (on: boolean) => root.classList.toggle('header-hidden', on);
   // A teleport lands with one big jump: keep the bar in view through it.
   addEventListener('header:show', () => {
     holdUntil = performance.now() + 700;

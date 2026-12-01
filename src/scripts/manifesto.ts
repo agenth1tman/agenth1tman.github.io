@@ -55,8 +55,11 @@ export function initManifesto() {
     const to = lines[i];
     scrambleTo(word, (to.dataset.word ?? '').toUpperCase(), { frames: 3 });
     count.textContent = String(i + 1).padStart(2, '0');
+    // A fast scroll passes several beats at once: stop any line still fading
+    // in, or it carries on and two lines show over each other.
+    gsap.killTweensOf(lines);
+    for (const l of lines) if (l !== to) gsap.set(l, { opacity: 0, y: 0 });
     from.classList.remove('is-on');
-    gsap.set(from, { opacity: 0 });
     to.classList.add('is-on');
     gsap.fromTo(to, { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.45, ease: 'power3.out' });
     gsap.fromTo(scan, { top: '0%', opacity: 1 }, { top: '100%', opacity: 0, duration: 0.7, ease: 'power2.inOut' });

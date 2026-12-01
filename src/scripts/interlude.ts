@@ -5,7 +5,7 @@
 // stamped CLEARED. Reduced motion shows it all at once, stamped.
 import { reduced } from './motion/env';
 import { sound } from './sound/engine';
-import { site } from '../data/site';
+import { site, sections } from '../data/site';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
@@ -190,6 +190,28 @@ export function initInterlude() {
     ).observe(dossier);
   const fileTime = () => onFile + (since ? (performance.now() - since) / 1000 : 0);
 
+  // The route: each section the visitor has had in view, in the order they
+  // came to it, and how many times they jumped instead of scrolling (a
+  // teleport announces itself with header:show).
+  const route: string[] = [];
+  const before = sections.filter((x) => x.id !== 'contact');
+  const seenIO = new IntersectionObserver(
+    (entries) => {
+      for (const e of entries) {
+        if (!e.isIntersecting) continue;
+        const label = before.find((x) => x.id === e.target.id)?.label;
+        if (label && !route.includes(label)) route.push(label);
+      }
+    },
+    { threshold: 0.25 },
+  );
+  for (const { id } of before) {
+    const el = document.getElementById(id);
+    if (el) seenIO.observe(el);
+  }
+  let jumps = 0;
+  addEventListener('header:show', () => jumps++);
+
   const zone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
   const lhr = new Intl.DateTimeFormat('en-GB', { timeZone: LAHORE, hour: '2-digit', minute: '2-digit', second: '2-digit' });
   const returning = (() => {
@@ -214,7 +236,12 @@ export function initInterlude() {
       const m = (scrolled / 96) * 0.0254;
       return `${m < 1 ? `${Math.round(m * 100)} cm` : `${m.toFixed(1)} m`} of file scrolled so far.`;
     },
-    interest: () => (fileTime() > 25 ? 'High. You read the file properly.' : fileTime() > 8 ? 'Moderate. You skimmed the file.' : 'Low. You came straight here.'),
+    route: () => {
+      const skipped = before.length - route.length;
+      const path = route.length ? `${route.join(' › ')}.` : 'Straight here.';
+      const how = jumps ? ` Jumped ${jumps === 1 ? 'once' : `${jumps} times`}.` : skipped ? '' : ' Every section, in order.';
+      return `${path}${skipped ? ` ${skipped} skipped.` : ''}${how}`;
+    },
     assessment: () => (sound.on ? 'Listening with sound on. ' : '') + 'Cleared to make contact.',
   };
   const keys = Object.keys(values);

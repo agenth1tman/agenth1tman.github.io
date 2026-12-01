@@ -43,13 +43,6 @@ const [wideAvif, wideWebp, tallAvif, tallWebp] = await Promise.all([
       <span class="tv-poster__tune"></span>
       <span class="tv-poster__bar"></span>
     </div>
-    <div class="dive__pad" aria-label="The set's controls">
-      <button type="button" class="dive__key hud" data-tv-act="channel">Channel</button>
-      <button type="button" class="dive__key hud" data-tv-act="hold">Hold</button>
-      <button type="button" class="dive__key hud" data-tv-act="lamp">Lamp</button>
-      <button type="button" class="dive__key hud" data-tv-act="radio">Radio</button>
-      <button type="button" class="dive__key hud" data-tv-act="file">File</button>
-    </div>
     <p class="dive__cue hud" data-dive-cue>
       <span data-dive-cue-text>Scroll to enter</span>
       <svg viewBox="0 0 14 14" aria-hidden="true"><path d="M7 1v11M2 7l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.5" /></svg>
@@ -199,35 +192,6 @@ const [wideAvif, wideWebp, tallAvif, tallWebp] = await Promise.all([
     pointer-events: none;
     opacity: 0;
     visibility: hidden;
-  }
-  /* Touch screens: big keys for the set's parts while it can be played (dive.ts sets tv-play). */
-  .dive__pad {
-    display: none;
-  }
-  @media (pointer: coarse) {
-    :global(html.tv-play) .dive__pad {
-      position: fixed;
-      left: 50%;
-      bottom: calc(34px + var(--s-5) + 40px);
-      z-index: 41;
-      translate: -50% 0;
-      display: flex;
-      gap: 6px;
-    }
-  }
-  .dive__key {
-    min-height: 44px;
-    min-width: 58px;
-    padding: 0 10px;
-    border: 1px solid rgb(232 230 223 / 0.35);
-    background: rgb(10 11 10 / 0.55);
-    color: var(--bone);
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-  }
-  .dive__key:active {
-    border-color: var(--signal-hi);
-    color: var(--signal-hi);
   }
   .dive__cue.is-live {
     visibility: visible;

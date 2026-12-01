@@ -461,24 +461,47 @@ const posters = await Promise.all(featured.map((p) => (p.data.cover ? placeholde
     :global(html.js) .ops__deck {
       display: block;
     }
+    /* Pinned to the very top, and slid down under the top bar while the bar
+       is in, in step with it, so there is never a gap where the bar was. */
     :global(html.js) .ops__bay {
       position: sticky;
-      top: var(--header-h);
+      top: 0;
+      translate: 0 var(--header-h);
+      transition: translate 0.35s var(--ease-out);
       z-index: 2;
       background: var(--ink);
       box-shadow: 0 1px 0 var(--line), 0 18px 18px -12px var(--ink);
       margin-inline: calc(var(--gutter) * -1);
       padding-inline: var(--gutter);
     }
+    :global(html.js.header-hidden) .ops__bay {
+      translate: 0 0;
+    }
+    /* Compact: a third of the screen at most, so the file under it can be read. */
     .bay {
       position: static;
       height: auto;
-      gap: 14px;
-      padding-block: var(--s-3) 0;
+      gap: 8px;
+      padding-block: var(--s-2) 0;
+    }
+    .bay__label {
+      min-height: 0;
+    }
+    .bay__label span:first-child {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .bay__label span:last-child {
+      flex: none;
     }
     .bay__screen {
-      aspect-ratio: 16 / 10;
+      aspect-ratio: 16 / 9;
       max-height: none;
+    }
+    .bay__key {
+      min-height: 36px;
     }
     .bay__poster {
       inset: 5% 4%;
@@ -487,7 +510,8 @@ const posters = await Promise.all(featured.map((p) => (p.data.cover ? placeholde
       display: none;
     }
     .rail__link {
-      min-height: 44px;
+      min-height: 34px;
+      padding-block: 4px;
       align-content: center;
       justify-items: start;
     }

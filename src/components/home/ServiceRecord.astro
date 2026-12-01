@@ -152,6 +152,54 @@ const minor = roles.filter((r) => r.data.kind !== 'main');
   .cctv__chrome span:nth-child(2) {
     justify-self: end;
   }
+  /* The photo being taken (snapshot.ts): dark while the flash charges, a
+     meter in the middle, then a blink of shutter and the flash's glare. */
+  .cctv.is-armed .cctv__screen :global(picture) {
+    opacity: 0.07;
+  }
+  .cctv__screen :global(.cctv__charge) {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    z-index: 2;
+    display: grid;
+    justify-items: center;
+    gap: var(--s-2);
+    translate: -50% -50%;
+    color: var(--amber);
+    opacity: 0;
+  }
+  .cctv.is-armed .cctv__screen :global(.cctv__charge),
+  .cctv.is-shooting .cctv__screen :global(.cctv__charge) {
+    opacity: 1;
+  }
+  .cctv__screen :global(.cctv__charge-bar) {
+    display: block;
+    width: 7rem;
+    height: 2px;
+    background: rgb(232 230 223 / 0.18);
+  }
+  .cctv__screen :global(.cctv__charge-bar span) {
+    display: block;
+    height: 100%;
+    background: var(--amber);
+    transform-origin: left;
+    transform: scaleX(0);
+  }
+  .cctv__screen :global(.cctv__shutter),
+  .cctv__screen :global(.cctv__glare) {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .cctv__screen :global(.cctv__shutter) {
+    background: #000;
+  }
+  .cctv__screen :global(.cctv__glare) {
+    background: #fff;
+  }
   /* Bottom right, clear of the fixed HUD counter in the bottom-left corner. */
   .cctv__time {
     grid-row: 3;

@@ -262,11 +262,13 @@ const groups = [{ slot: 'Primary', items: lead }, ...grouped];
     vertical-align: middle;
     background: var(--line-strong);
   }
+  /* --lit (matrix.ts) is the power-up level: 0 is dark, 1 is full, above 1 a flare. */
   .is-used .matrix__dot {
     width: 11px;
     height: 11px;
     background: var(--signal);
-    box-shadow: 0 0 10px rgb(225 37 27 / 0.45);
+    opacity: var(--lit, 1);
+    box-shadow: 0 0 calc(10px * var(--lit, 1)) rgb(225 37 27 / calc(0.45 * var(--lit, 1)));
     transition: transform 0.2s var(--ease-out);
   }
   .is-used .matrix__dot:hover,
@@ -288,9 +290,9 @@ const groups = [{ slot: 'Primary', items: lead }, ...grouped];
   .matrix__table.is-col-on tbody tr:not(.is-on) th[scope='row'] {
     color: var(--bone-dim);
   }
-  /* Before the scan, the red dots wait unlit (matrix.ts). */
+  /* Before the power-up, the red dots wait unlit (matrix.ts). */
   .matrix.is-armed .is-used .matrix__dot {
-    transform: scale(0);
+    opacity: 0;
   }
   @media (max-width: 1000px) {
     .matrix__body {

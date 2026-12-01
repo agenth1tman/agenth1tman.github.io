@@ -1,11 +1,17 @@
 ---
 // The boot gate (PRD §5.0): the film's title card. Letterbox bars, a slate in
-// the top bar, and one question: sound on or off. The click unlocks audio,
+// the top bar, and first a loading count while the type, the pictures and the
+// 3D set come in (boot.ts). Then one question: sound on or off. The click unlocks audio,
 // which browsers require. Then the card dissolves, the room's lamp flickers on
 // in the dark, the bars draw back and the TV powers on (boot.ts, dive.ts).
 // It shows only when JS runs, once per browser session, on the home page.
 import { site } from '../data/site';
 
+const tasks = [
+  ['type', 'Type'],
+  ['pictures', 'Pictures'],
+  ['set', '3D set'],
+];
 const log = [
   ['Signal', 'Locked'],
   ['File', site.name],
@@ -24,14 +30,33 @@ const log = [
   <div class="gate__bar gate__bar--bottom" data-gate-bar>
     <div class="gate__slate">
       <span class="hud" aria-hidden="true">Reel 01 — Signal</span>
-      <button class="gate__skip label bracket" type="button" data-gate-skip>
-        Skip intro
-        <svg viewBox="0 0 14 14" aria-hidden="true"><path d="M1 7h11M7 2l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.5" /></svg>
-      </button>
+      <span class="hud" aria-hidden="true" data-gate-reel>Loading</span>
     </div>
   </div>
 
   <div class="gate__panel" data-gate-panel>
+    <div class="gate__load" data-gate-load>
+      <canvas class="gate__globe" aria-hidden="true" data-gate-globe></canvas>
+      <div class="gate__readout">
+      <p class="gate__found" aria-hidden="true" data-gate-found>Locating agent</p>
+      <p class="gate__where hud" aria-hidden="true" data-gate-where>Searching</p>
+      <p class="gate__pct" aria-hidden="true"><span data-gate-pct>000</span><span class="gate__unit">%</span></p>
+      <span class="gate__meter" aria-hidden="true"><span data-gate-meter></span></span>
+      <ol class="gate__tasks hud" role="list" aria-hidden="true">
+        {
+          tasks.map(([id, label]) => (
+            <li data-gate-task={id}>
+              <span>{label}</span>
+              <span data-gate-state>Pending</span>
+            </li>
+          ))
+        }
+      </ol>
+      </div>
+      <p class="visually-hidden" role="status" data-gate-status>Loading the file.</p>
+    </div>
+
+    <div class="gate__card" data-gate-card>
     <ol class="gate__log hud" role="list" aria-hidden="true" data-gate-log>
       {
         log.map(([key, value]) => (
@@ -53,6 +78,7 @@ const log = [
       <button class="btn gate__btn bracket" type="button" data-gate-choice="off">Sound off</button>
     </div>
     <p class="gate__last label" data-gate-last hidden></p>
+    </div>
   </div>
 </div>
 
@@ -117,7 +143,112 @@ const log = [
     z-index: 1;
     width: min(100%, 44rem);
     display: grid;
+  }
+  /* The loader and the card share one place; the card waits hidden. */
+  .gate__load,
+  .gate__card {
+    grid-area: 1 / 1;
+  }
+  .gate__card {
+    display: grid;
     gap: var(--s-5);
+  }
+  .gate.is-loading .gate__card {
+    visibility: hidden;
+  }
+  .gate:not(.is-loading) .gate__load {
+    visibility: hidden;
+  }
+  /* The loader: the globe, and beside it what it is doing and how far along. */
+  .gate__load {
+    align-self: center;
+    display: grid;
+    grid-template-columns: minmax(0, 20rem) minmax(0, 1fr);
+    align-items: center;
+    gap: var(--s-6);
+  }
+  .gate__globe {
+    display: block;
+    width: 100%;
+    aspect-ratio: 1;
+  }
+  .gate__readout {
+    display: grid;
+    gap: var(--s-4);
+  }
+  .gate__found {
+    margin: 0;
+    font-stretch: var(--wdth-display);
+    font-weight: 800;
+    font-size: clamp(2.25rem, 4.6vw, 3.5rem);
+    line-height: 0.9;
+    text-transform: uppercase;
+    color: var(--bone-dim);
+    transition: color 0.4s linear;
+  }
+  .gate__load.is-found .gate__found {
+    color: var(--bone);
+  }
+  .gate__where {
+    margin: calc(var(--s-3) * -1) 0 0;
+    color: var(--bone-dim);
+  }
+  .gate__load.is-found .gate__where {
+    color: var(--signal-hi);
+  }
+  /* The count: the display face, condensed, with tabular steps. */
+  .gate__pct {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.06em;
+    margin: var(--s-2) 0 0;
+    font-stretch: var(--wdth-display);
+    font-weight: 800;
+    font-size: clamp(3.5rem, 8vw, 5.5rem);
+    line-height: 0.8;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.01em;
+  }
+  .gate__unit {
+    font-size: 0.32em;
+    line-height: 1;
+    color: var(--signal);
+  }
+  .gate__meter {
+    position: relative;
+    display: block;
+    height: 2px;
+    background: rgb(232 230 223 / 0.12);
+    overflow: hidden;
+  }
+  .gate__meter span {
+    position: absolute;
+    inset: 0;
+    background: var(--signal);
+    box-shadow: 0 0 12px var(--signal);
+    transform-origin: left;
+    transform: scaleX(0);
+  }
+  .gate__tasks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-2) var(--s-6);
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    color: var(--bone-dim);
+  }
+  .gate__tasks li {
+    display: flex;
+    gap: var(--s-2);
+  }
+  .gate__tasks [data-gate-state] {
+    color: var(--bone-dim);
+    opacity: 0.6;
+  }
+  .gate__tasks .is-ready [data-gate-state] {
+    color: var(--amber);
+    opacity: 1;
   }
   .gate__log {
     display: flex;
@@ -162,22 +293,18 @@ const log = [
     color: var(--amber);
     margin-top: calc(var(--s-3) * -1);
   }
-  .gate__skip {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--s-2);
-    min-height: 44px;
-    color: var(--bone-dim);
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    transition: color var(--dur-fast) linear;
-  }
-  .gate__skip:hover {
-    color: var(--bone);
-  }
-  .gate__skip svg {
-    width: 14px;
-    height: 14px;
+  @media (max-width: 680px) {
+    .gate__load {
+      grid-template-columns: minmax(0, 1fr);
+      justify-items: center;
+      gap: var(--s-4);
+    }
+    .gate__globe {
+      width: min(15rem, 62vw);
+    }
+    .gate__readout {
+      width: 100%;
+    }
   }
   @media (max-width: 560px) {
     .gate {

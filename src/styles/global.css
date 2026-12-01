@@ -568,23 +568,21 @@ html.has-reticle * {
 }
 /* Bone brackets, inverted against whatever is under them, so they read on
    the white interlude and the paper too. */
-.reticle__box {
-  mix-blend-mode: difference;
-}
 .reticle__box i {
   position: absolute;
   width: 7px;
   height: 7px;
   border: 1.5px solid #e8e6df;
-  transition: border-color 0.15s linear;
+  transition: border-color 0.3s linear;
+}
+/* Over a light ground the brackets go to ink. */
+.reticle.on-light .reticle__box i {
+  border-color: #0a0b0a;
 }
 .reticle__box i:nth-child(1) { left: 0; top: 0; border-right: 0; border-bottom: 0; }
 .reticle__box i:nth-child(2) { right: 0; top: 0; border-left: 0; border-bottom: 0; }
 .reticle__box i:nth-child(3) { left: 0; bottom: 0; border-right: 0; border-top: 0; }
 .reticle__box i:nth-child(4) { right: 0; bottom: 0; border-left: 0; border-top: 0; }
-.reticle.is-locked .reticle__box {
-  mix-blend-mode: normal;
-}
 .reticle.is-locked .reticle__box i,
 .reticle.is-part .reticle__box i {
   border-color: var(--signal-hi);

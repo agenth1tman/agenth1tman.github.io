@@ -2,7 +2,8 @@
 // follows the pointer exactly, and corner brackets that trail it. Over
 // anything you can press, the brackets lock round it and the thing itself
 // leans a few pixels toward the pointer (the magnet). Over the 3D sets it
-// says what a drag or a click will do. Touch screens and reduced motion keep
+// says what a drag or a click will do. The brackets are bone on dark grounds
+// and turn ink over light ones (a short fade). Touch screens and reduced motion keep
 // the system cursor; keyboard focus is unchanged.
 import { gsap } from 'gsap';
 import { reduced, finePointer } from './env';
@@ -11,6 +12,21 @@ const TARGETS = 'a[href], button:not(:disabled), [data-magnet], [role="button"],
 // Lean toward the pointer by this share of the offset, up to MAX pixels.
 const PULL = 0.22;
 const MAX = 7;
+
+/** Whether the ground under a point is light: the first solid background behind it. */
+function lightAt(x: number, y: number) {
+  let node = document.elementFromPoint(x, y);
+  if (node?.closest('.is-light')) return true;
+  while (node && node !== document.documentElement) {
+    const m = getComputedStyle(node).backgroundColor.match(/[\d.]+/g);
+    if (m && (m[3] === undefined || Number(m[3]) > 0.5)) {
+      const [r, g, b] = m.map(Number);
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b > 140;
+    }
+    node = node.parentElement;
+  }
+  return false;
+}
 
 export function initCursor() {
   if (!finePointer || reduced) return;
@@ -80,8 +96,15 @@ export function initCursor() {
     target = null;
   });
 
+  // What the brackets sit on: checked a few times a second (the page scrolls under a still pointer too).
+  let lastLook = 0;
   gsap.ticker.add((_t, dtMs) => {
     if (!visible) return;
+    const now = performance.now();
+    if (now - lastLook > 120) {
+      lastLook = now;
+      el.classList.toggle('on-light', lightAt(mouse.x, mouse.y));
+    }
     const k = 1 - Math.pow(1 - 0.28, dtMs / 16.67);
     // Ease every pulled element toward its goal: the target toward the
     // pointer, the rest back to rest.

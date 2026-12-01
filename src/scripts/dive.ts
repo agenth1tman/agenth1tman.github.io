@@ -324,14 +324,6 @@ export function initDive({ gate, returning, onArrive }: Options) {
       }
     }
   }
-  // Phones: the parts are small on screen, so a pad of big buttons works them too.
-  for (const b of document.querySelectorAll<HTMLButtonElement>('[data-tv-act]')) {
-    b.addEventListener('click', () => {
-      if (!playing()) return;
-      sound.play('tick');
-      act(b.dataset.tvAct ?? null);
-    });
-  }
   // A touch that turns into a scroll is cancelled: let the set spring back.
   track.addEventListener('pointercancel', release);
   track.addEventListener('pointerleave', (e) => {

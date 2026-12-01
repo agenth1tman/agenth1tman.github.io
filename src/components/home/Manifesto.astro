@@ -189,16 +189,17 @@ const beats = [
     color: var(--signal-deep);
   }
 
-  /* Scripted: one line at a time, stacked in the same place. */
+  /* Scripted: one line at a time, all stacked in one cell, so the block keeps
+     the height of the longest and the count above it never moves. */
   @media (prefers-reduced-motion: no-preference) {
+    :global(html.js) .manifesto__lines {
+      display: grid;
+    }
     :global(html.js) .manifesto__line {
-      position: absolute;
-      left: 0;
-      bottom: 0;
+      grid-area: 1 / 1;
       opacity: 0;
     }
     :global(html.js) .manifesto__line.is-on {
-      position: relative;
       opacity: 1;
     }
   }

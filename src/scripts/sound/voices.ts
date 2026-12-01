@@ -155,6 +155,36 @@ export const voices: Record<string, Voice> = {
     voices.static(kit, out, t + 0.32);
   },
 
+  /**
+   * An old camera flash: the capacitor charging (a thin whine climbing for
+   * just under a second), then the shutter: a click, the mirror's slap, the
+   * flash firing, the second curtain closing. The shutter lands at 0.95s
+   * (snapshot.ts times the picture to it).
+   */
+  flash: (kit, out, t) => {
+    const { ctx } = kit;
+    const whine = ctx.createOscillator();
+    whine.frequency.setValueAtTime(1500, t);
+    whine.frequency.exponentialRampToValueAtTime(6400, t + 0.9);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.01, t + 0.15);
+    g.gain.exponentialRampToValueAtTime(0.02, t + 0.88);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.94);
+    whine.connect(filter(ctx, 'lowpass', 7000, 0.7)).connect(g).connect(out);
+    whine.start(t);
+    whine.stop(t + 0.96);
+    // The ready pip.
+    tone(ctx, out, t + 0.86, 'sine', 3200, 3200, 0.025, 0.05);
+    const s = t + 0.95;
+    hit(kit, out, s, 'bandpass', 2600, 3, 0.36, 0.012);
+    tone(ctx, out, s + 0.006, 'sine', 150, 60, 0.28, 0.1, 0.002);
+    hit(kit, out, s + 0.008, 'lowpass', 900, 0.8, 0.2, 0.04);
+    hit(kit, out, s + 0.01, 'highpass', 3500, 0.7, 0.14, 0.05);
+    ping(ctx, out, s + 0.012, 4800, 7100, 0.015, 0.12);
+    hit(kit, out, s + 0.07, 'bandpass', 3200, 3, 0.22, 0.01);
+  },
+
   /** Charging handle: pulled back over the slide, released, slams home. */
   rack: (kit, out, t) => {
     const { ctx } = kit;
