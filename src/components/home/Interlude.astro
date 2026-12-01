@@ -1,20 +1,33 @@
 ---
-// Set piece #2 (PRD §5.3): the screen cuts to white and BUILT TO BE USED. hangs
-// in the air as shards of glass that only move while you scroll
-// (src/scripts/interlude.ts, stage/shatter.ts). This markup is the still frame:
-// the no-JS, reduced-motion and weak-device form, and the text the shards print.
+// The interlude: the file turns on the reader. FILE 0002 is a teletype sheet
+// about the visitor, typed out as they scroll: their clock against Lahore's,
+// their terminal, how long they have been reading and how far they have
+// scrolled, then CLEARED. Everything is read in the browser
+// (src/scripts/interlude.ts) and nothing is sent anywhere. Without JS it says so.
 ---
 
-<section id="interlude" class="interlude" aria-label="Interlude" data-interlude>
+<section id="interlude" class="interlude" aria-labelledby="interlude-title" data-interlude>
   <div class="interlude__frame" data-interlude-frame>
     <div class="wrap interlude__wrap">
-      <p class="interlude__phrase" data-interlude-phrase>
-        <span>Built to</span>
-        <span>be <em>used.</em></span>
-      </p>
-      <p class="interlude__caption lead" data-interlude-caption>80+ students traded on one. A school library runs on another.</p>
+      <div class="sheet2">
+        <p class="sheet2__head hud">
+          <span>File 0002</span>
+          <span>Eyes only</span>
+        </p>
+        <h2 id="interlude-title" class="sheet2__title">Subject: <span>you.</span></h2>
+        <dl class="sheet2__rows" data-visitor>
+          <div><dt>Opened</dt><dd data-v="opened">When this file opens in your browser.</dd></div>
+          <div><dt>Your clock</dt><dd data-v="clock">Read from your browser.</dd></div>
+          <div><dt>Terminal</dt><dd data-v="terminal">Read from your browser.</dd></div>
+          <div><dt>On file</dt><dd data-v="time">Counted while you read.</dd></div>
+          <div><dt>Distance</dt><dd data-v="distance">Counted while you scroll.</dd></div>
+          <div><dt>Interest</dt><dd data-v="interest">Counted while you read.</dd></div>
+          <div><dt>Assessment</dt><dd data-v="assessment">Pending.</dd></div>
+        </dl>
+        <p class="sheet2__note hud">Read in your browser. Nothing leaves it.</p>
+        <p class="sheet2__stamp" aria-hidden="true" data-visitor-stamp>Cleared</p>
+      </div>
     </div>
-    <p class="interlude__hint hud" aria-hidden="true" data-interlude-hint>▶ Scroll to run time</p>
   </div>
 </section>
 
@@ -30,20 +43,20 @@
     min-height: 100svh;
     display: flex;
     align-items: center;
-    padding-block: var(--s-10);
+    padding-block: var(--s-9);
     overflow: hidden;
   }
-  /* Scripted, with motion: a scroll track; the frame holds still while the shards play. */
+  /* Scripted, with motion: a scroll track; the sheet holds still while it types. */
   @media (prefers-reduced-motion: no-preference) {
     :global(html.js) .interlude {
-      height: 230svh;
+      height: 240svh;
     }
     :global(html.js) .interlude__frame {
       position: sticky;
       top: 0;
       height: 100svh;
       min-height: 0;
-      padding-block: 0;
+      padding-block: var(--s-6);
     }
   }
   .interlude ::selection {
@@ -51,70 +64,101 @@
     color: var(--flash);
   }
   .interlude__wrap {
-    position: relative;
-    z-index: 1;
-    display: grid;
-    gap: var(--s-7);
     width: 100%;
   }
-  .interlude__phrase {
-    font-family: var(--font-sans);
+  .sheet2 {
+    position: relative;
+    max-width: 62rem;
+  }
+  .sheet2__head {
+    display: flex;
+    justify-content: space-between;
+    padding-bottom: var(--s-3);
+    border-bottom: 2px solid var(--paper-ink);
+    color: var(--paper-dim);
+  }
+  .sheet2__head span:last-child {
+    color: var(--signal-deep);
+  }
+  .sheet2__title {
+    margin: var(--s-5) 0 var(--s-6);
     font-stretch: var(--wdth-display);
     font-weight: 800;
+    font-size: clamp(3.25rem, 9vw, 8rem);
+    line-height: 0.86;
     text-transform: uppercase;
-    font-size: clamp(4.5rem, 17vw, 16rem);
-    line-height: 0.8;
-    letter-spacing: -0.015em;
-    margin-inline: -0.03em;
   }
-  .interlude__phrase span {
-    display: block;
-  }
-  .interlude__phrase span + span {
-    padding-left: 12%;
-  }
-  .interlude__phrase em {
-    font-style: normal;
+  .sheet2__title span {
     color: var(--signal);
   }
-  /* With the shards on, the type is printed on them instead (still read aloud). */
-  .interlude.is-3d .interlude__phrase {
-    color: transparent;
-  }
-  .interlude.is-3d .interlude__phrase em {
-    color: transparent;
-  }
-  .interlude__caption {
-    justify-self: end;
-    max-width: 30ch;
-    font-weight: 500;
-  }
-  .interlude__hint {
-    position: absolute;
-    left: 50%;
-    bottom: var(--s-6);
-    z-index: 1;
-    transform: translateX(-50%);
+  .sheet2__rows {
+    display: grid;
     margin: 0;
+    font-family: var(--font-mono);
+    font-size: clamp(0.875rem, 1.25vw, 1.0625rem);
+    letter-spacing: 0.02em;
+  }
+  .sheet2__rows > div {
+    display: grid;
+    grid-template-columns: 11rem minmax(0, 1fr);
+    gap: var(--s-4);
+    padding-block: 0.6em;
+    border-bottom: 1px dashed rgb(10 11 10 / 0.25);
+  }
+  .sheet2__rows dt {
     color: var(--paper-dim);
-    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+  .sheet2__rows dd {
+    margin: 0;
+    min-height: 1.4em;
+  }
+  /* The typed values: an underline cursor while a line is being typed. */
+  .sheet2__rows dd.is-typing::after {
+    content: '';
+    display: inline-block;
+    width: 0.6em;
+    height: 2px;
+    margin-left: 2px;
+    background: var(--signal);
+    vertical-align: baseline;
+  }
+  .sheet2__note {
+    margin-top: var(--s-4);
+    color: var(--paper-dim);
+  }
+  .sheet2__stamp {
+    position: absolute;
+    right: 2%;
+    bottom: 12%;
+    margin: 0;
+    padding: 0.08em 0.3em;
+    border: 4px double var(--signal);
+    color: var(--signal);
+    font-stretch: var(--wdth-display);
+    font-weight: 800;
+    font-size: clamp(2.5rem, 6vw, 5rem);
+    line-height: 1;
+    text-transform: uppercase;
+    transform: rotate(-8deg);
+    mix-blend-mode: multiply;
     opacity: 0;
   }
-  @media (prefers-reduced-motion: no-preference) {
-    :global(html.js) .interlude__hint {
-      opacity: 1;
+  .sheet2__stamp.is-down {
+    opacity: 0.9;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .sheet2__stamp {
+      opacity: 0.9;
     }
   }
-
   @media (max-width: 760px) {
-    .interlude__phrase {
-      font-size: 25vw;
+    .sheet2__rows > div {
+      grid-template-columns: 1fr;
+      gap: var(--s-1);
     }
-    .interlude__phrase span + span {
-      padding-left: 0;
-    }
-    .interlude__caption {
-      justify-self: start;
+    .sheet2__stamp {
+      bottom: 2%;
     }
   }
 </style>
