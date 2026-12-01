@@ -156,8 +156,18 @@ class Engine {
    */
   loop(name: 'chatter'): (() => void) | null {
     if (!this.on || !this.kit || !this.ui || document.hidden) return null;
-    const loops = { chatter };
-    return loops[name](this.kit, this.ui);
+    void name;
+    return chatter(this.kit, this.ui, this.radioCalls());
+  }
+
+  /** The walkie-talkie's recorded calls, fetched and decoded on first use. */
+  private calls: Promise<AudioBuffer[]> | null = null;
+  private radioCalls() {
+    const ctx = this.kit!.ctx;
+    this.calls ??= import('./radio-data')
+      .then(({ calls }) => Promise.all(calls.map((url) => fetch(url).then((r) => r.arrayBuffer()).then((b) => ctx.decodeAudioData(b)))))
+      .catch(() => [] as AudioBuffer[]);
+    return this.calls;
   }
 
   play(name: VoiceName, delay = 0) {

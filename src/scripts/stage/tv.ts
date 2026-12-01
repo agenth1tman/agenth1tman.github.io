@@ -564,14 +564,16 @@ function buildLamp(phone: boolean) {
 
   // Dust hanging in the room, lit only where the beam falls: as the lamp
   // swings, the glowing motes move with the light and new ones catch it.
-  const count = phone ? 360 : 1000;
+  const count = phone ? 300 : 1100;
   const r = rng(77);
   const pos = new Float32Array(count * 3);
   const seed = new Float32Array(count);
   for (let i = 0; i < count; i++) {
     const h = 0.15 + r() * (L - 0.3);
-    // A wider spread than the beam at rest, so a swing always finds dust.
-    const rad = Math.sqrt(r()) * (Math.tan(LAMP_ANGLE) * h * 0.9 + 0.35);
+    // Most motes sit in the beam at rest; the rest spread wider, so a swing
+    // always finds dust to light.
+    const cone = Math.tan(LAMP_ANGLE) * h * 0.9;
+    const rad = Math.sqrt(r()) * (i % 10 < 7 ? cone : cone + 0.4);
     const a = r() * Math.PI * 2;
     pos.set([LAMP.x + Math.cos(a) * rad, LAMP.y - 0.11 - h, LAMP.z + Math.sin(a) * rad], i * 3);
     seed[i] = r();
@@ -598,8 +600,9 @@ function buildLamp(phone: boolean) {
       varying float vA;
       void main() {
         vec3 p = position;
-        float t = uTime * (0.05 + seed * 0.08) + seed * 40.0;
-        p += vec3(sin(t * 1.3) * 0.05, sin(t * 0.7 + seed * 6.0) * 0.04, cos(t) * 0.05);
+        float t = uTime * (0.08 + seed * 0.12) + seed * 40.0;
+        // Each mote wanders on its own slow loop, and rises a little in the warm air.
+        p += vec3(sin(t * 1.3) * 0.07, sin(t * 0.7 + seed * 6.0) * 0.05 + mod(uTime * 0.012 + seed, 1.0) * 0.12, cos(t) * 0.07);
         vec4 mv = modelViewMatrix * vec4(p, 1.0);
         // uScale turns metres into pixels at 1m: motes are 2-6mm across.
         gl_PointSize = clamp((0.002 + seed * 0.004) * uScale / -mv.z, 1.0, 5.0);
@@ -608,7 +611,7 @@ function buildLamp(phone: boolean) {
         float along = dot(d, uAxis);
         float radial = length(d - along * uAxis);
         float edge = max(along, 0.0) * uTan;
-        float inBeam = step(0.0, along) * smoothstep(edge, edge * 0.55, radial);
+        float inBeam = step(0.0, along) * smoothstep(edge * 1.05, edge * 0.35, radial);
         float fall = 1.0 - clamp(along / 2.4, 0.0, 1.0) * 0.7;
         vA = (0.35 + 0.65 * (sin(t * 2.0 + seed * 9.0) * 0.5 + 0.5)) * fall * inBeam;
         gl_Position = projectionMatrix * mv;
@@ -621,7 +624,7 @@ function buildLamp(phone: boolean) {
         if (vA < 0.01) discard;
         float d = length(gl_PointCoord - 0.5);
         float a = smoothstep(0.5, 0.0, d) * vA;
-        gl_FragColor = vec4(uColor * a * 1.6, 1.0);
+        gl_FragColor = vec4(uColor * a * 2.3, 1.0);
       }
     `,
   });
@@ -864,10 +867,12 @@ export async function createTv(stage: Stage, el: HTMLElement, ops: OpLine[] = []
 
       // The lamp: a faint sway on its cord, plus any swing the visitor gave it.
       const k = 5; // g / cord length
-      swing.vz += (-k * swing.z - 0.35 * swing.vz) * dt;
-      swing.vx += (-k * swing.x - 0.35 * swing.vx) * dt;
-      swing.z += swing.vz * dt;
-      swing.x += swing.vx * dt;
+      swing.vz += (-k * swing.z - 0.5 * swing.vz) * dt;
+      swing.vx += (-k * swing.x - 0.5 * swing.vx) * dt;
+      // A few degrees at most, so the beam stays on the set (it is narrow:
+      // swing it further and the room goes dark).
+      swing.z = MathUtils.clamp(swing.z + swing.vz * dt, -0.06, 0.06);
+      swing.x = MathUtils.clamp(swing.x + swing.vx * dt, -0.03, 0.03);
       lamp.pivot.rotation.z = Math.sin(now * 0.62) * 0.018 + swing.z;
       lamp.pivot.rotation.x = Math.sin(now * 0.41 + 1) * 0.012 + swing.x;
       // The dust is lit by the beam where it is now.
@@ -962,8 +967,8 @@ export async function createTv(stage: Stage, el: HTMLElement, ops: OpLine[] = []
       else if (name === 'hold') roll();
       else if (name === 'lamp') {
         sound('tick');
-        swing.vz += (side >= 0 ? -1 : 1) * 0.22;
-        swing.vx += 0.06;
+        swing.vz = MathUtils.clamp(swing.vz + (side >= 0 ? -1 : 1) * 0.13, -0.15, 0.15);
+        swing.vx = MathUtils.clamp(swing.vx + 0.03, -0.05, 0.05);
       }
     },
     get channel() {

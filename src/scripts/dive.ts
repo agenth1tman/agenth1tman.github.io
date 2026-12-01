@@ -29,6 +29,11 @@ function canWebGL() {
   }
 }
 
+/** Why the page shows the poster instead of the 3D set (on `html[data-stage]`, for debugging). */
+function because(reason: string) {
+  document.documentElement.dataset.stage = reason;
+}
+
 /**
  * The poster is for reduced motion, no WebGL, data saving and weak devices.
  * `probe` means the device looks capable and the frame-rate probe decides.
@@ -36,22 +41,23 @@ function canWebGL() {
  */
 export function chooseMode(): StageMode | 'probe' {
   const forced = new URLSearchParams(location.search).get('stage');
-  if (forced === '3d' || forced === 'poster') return forced;
-  if (reduced) return 'poster';
+  if (forced === '3d' || forced === 'poster') return because(`forced ${forced}`), forced;
+  if (reduced) return because('poster: reduced motion'), 'poster';
   const nav = navigator as Navigator & { connection?: { saveData?: boolean }; deviceMemory?: number };
-  if (nav.connection?.saveData) return 'poster';
-  if ((nav.deviceMemory ?? 8) < 2 || (nav.hardwareConcurrency ?? 8) < 3) return 'poster';
-  if (!canWebGL()) return 'poster';
+  if (nav.connection?.saveData) return because('poster: data saver'), 'poster';
+  if ((nav.deviceMemory ?? 8) < 2 || (nav.hardwareConcurrency ?? 8) < 3) return because('poster: low-end device'), 'poster';
+  if (!canWebGL()) return because('poster: no WebGL (or blocked by an extension)'), 'poster';
+  // Only a pass is remembered: a failed probe or a lost context is retried on
+  // the next page load, so one bad moment never strands the visitor on the poster.
   try {
-    const saved = sessionStorage.getItem(MODE_KEY);
-    if (saved === '3d' || saved === 'poster') return saved;
+    if (sessionStorage.getItem(MODE_KEY) === '3d') return because('3d: passed earlier'), '3d';
   } catch {}
   return 'probe';
 }
 
-function rememberMode(mode: StageMode) {
+function rememberPass() {
   try {
-    sessionStorage.setItem(MODE_KEY, mode);
+    sessionStorage.setItem(MODE_KEY, '3d');
   } catch {}
 }
 
@@ -70,19 +76,35 @@ async function loadTv(track: HTMLElement, ops: OpLine[]) {
   }
 }
 
-/** Frame intervals over `ms`, after a short settle. */
+/**
+ * Frame intervals over `ms` of visible time, after a short settle. Browsers
+ * throttle background tabs to a frame a second or less, so sampling pauses
+ * while the tab is hidden and starts over when it comes back.
+ */
 function sampleFrames(ms: number, settle = 300): Promise<{ median: number; p90: number }> {
   return new Promise((resolve) => {
-    const times: number[] = [];
+    let times: number[] = [];
     let last = 0;
-    const startAt = performance.now() + settle;
+    let startAt = performance.now() + settle;
+    const restart = () => {
+      times = [];
+      last = 0;
+      startAt = performance.now() + settle;
+    };
+    document.addEventListener('visibilitychange', restart);
     const tick = (now: number) => {
+      if (document.hidden) {
+        restart();
+        requestAnimationFrame(tick);
+        return;
+      }
       if (now >= startAt) {
         if (last) times.push(now - last);
         last = now;
       }
       if (now < startAt + ms) requestAnimationFrame(tick);
       else {
+        document.removeEventListener('visibilitychange', restart);
         times.sort((a, b) => a - b);
         const at = (q: number) => times[Math.min(times.length - 1, Math.floor(times.length * q))] ?? 999;
         resolve({ median: at(0.5), p90: at(0.9) });
@@ -334,9 +356,9 @@ export function initDive({ gate, returning, onArrive }: Options) {
       .to(line, { opacity: 0, scaleY: 6, duration: 0.25 * quick, ease: 'power1.out' }, '<');
   }
 
-  function toPoster() {
+  function toPoster(reason: string) {
+    because(`poster: ${reason}`);
     mode = 'poster';
-    rememberMode('poster');
     if (three) {
       look.canvas = 0;
       hover(null);
@@ -349,9 +371,22 @@ export function initDive({ gate, returning, onArrive }: Options) {
 
   // ---- Load the 3D set and decide.
   async function bring3d() {
-    three = await loadTv(track!, ops);
-    if (!three) return toPoster();
-    three.stage.contextLost = toPoster;
+    // If the set isn't ready in 12s (a stalled download or GPU), settle on the
+    // poster instead of tuning in forever.
+    let late = false;
+    const giveUp = window.setTimeout(() => {
+      late = true;
+      if (!three) toPoster('took too long to load');
+    }, 12000);
+    const loaded = await loadTv(track!, ops);
+    clearTimeout(giveUp);
+    if (late) {
+      loaded?.stage.destroy();
+      return;
+    }
+    three = loaded;
+    if (!three) return toPoster('WebGL failed to start');
+    three.stage.contextLost = () => toPoster('graphics context lost');
     three.tv.sound = (name) => sound.play(name);
     if (import.meta.env.DEV) (window as unknown as { __tv: unknown }).__tv = three.tv; // test hook, dev only
     if (powered) setOn(); // the 3D set joins already on
@@ -362,9 +397,10 @@ export function initDive({ gate, returning, onArrive }: Options) {
       probing = false;
       const weak = median > PROBE_MEDIAN_MS || p90 > PROBE_P90_MS;
       html.dataset.stageProbe = `${median.toFixed(1)}/${p90.toFixed(1)}${weak ? ' poster' : ' 3d'}`;
-      if (weak) return toPoster();
+      if (weak) return toPoster(`too slow (${median.toFixed(0)}ms frames)`);
       mode = '3d';
-      rememberMode('3d');
+      because('3d: passed the probe');
+      rememberPass();
     }
     if (!three) return;
     if (powered) setOn(); // the gate may have closed while the probe ran

@@ -1,8 +1,9 @@
 # Audio credits
 
 Most sounds on this site are synthesized in the browser with the Web Audio API
-(`src/scripts/sound/voices.ts`). The Loadout's MP5 sounds are recordings,
-both released under Creative Commons 0 (public domain). No music is used.
+(`src/scripts/sound/voices.ts`). The Loadout's MP5 sounds are recordings
+released under Creative Commons 0, and the walkie-talkie plays real Space
+Shuttle air-to-ground calls from NASA (public domain). No music is used.
 
 ## Recordings
 
@@ -11,8 +12,25 @@ both released under Creative Commons 0 (public domain). No music is used.
 | `mp5-reload.mp3` | Loadout: chambering a round | [MP5A3 Reload](https://freesound.org/people/oneshotofficial/sounds/616757/) | oneshotofficial | CC0 1.0 | Freesound HQ preview. Played from 0.45s to the end (magazine seated, charging handle pulled and slapped home). |
 | `mp5-burst.mp3` | Loadout: one short burst, first opening per visit | [MP5 submachine gun down the street](https://freesound.org/people/Franki-01234/sounds/201671/) | Franki-01234 | CC0 1.0 | Freesound HQ preview. Three rounds: 0–0.2s joined to 1.69s–end, with 5ms fades at the join. |
 
-The files live in `src/assets/audio/` and are built into a script chunk that
-loads only when sound is switched on. The trims happen at playback
+NASA radio calls, all from [NASA Historical Sounds](https://www.nasa.gov/historical-sounds/)
+(Space Shuttle Discovery), NASA, public domain (NASA audio is not copyrighted;
+see NASA's Media Usage Guidelines; no endorsement implied). Used by the
+walkie-talkie on the TV cart. Edits for all six: decoded, high-passed at
+280 Hz, resampled to 8 kHz mono 8-bit, leading and trailing silence trimmed,
+peak-normalised (`radio-*.wav`).
+
+| File | Original |
+|---|---|
+| `radio-houston-discovery.wav` | `639898main_Houston_Discovery.mp3` |
+| `radio-houston-discovery-2.wav` | `639896main_Houston_Discovery_2.mp3` |
+| `radio-how-do-you-read.wav` | `639900main_How_do_you_Read.mp3` |
+| `radio-roger-roll.wav` | `640170main_Roger20Roll.mp3` |
+| `radio-lookin-at-it.wav` | `640165main_Lookin20At20It.mp3` |
+| `radio-vector-transfer.wav` | `640173main_Vector20Transfer.mp3` |
+
+The files live in `src/assets/audio/` and are built into script chunks that
+load only when needed: the MP5 clips once sound is switched on, the radio
+calls the first time the walkie-talkie is switched on with sound on. The trims happen at playback
 (`src/scripts/sound/clips.ts`); the files are the unedited previews.
 
 ## Synthesized
@@ -27,8 +45,8 @@ loads only when sound is switched on. The trims happen at playback
 | Strike | CLASSIFIED struck out | Band-passed noise sweep |
 | Squelch | Copying the email address | Band-passed noise cut off, then a sine pip |
 | Power-on | The TV switching on after the boot gate | Falling sine thump, rising sine whine (below 10 kHz), static |
-| Room hum | Ambience while sound is on | 50 Hz mains and harmonics, low-passed noise, a 100 Hz mains buzz (harmonics to ~1 kHz, so phone and laptop speakers play it) and a faint tube hiss, slow sway |
-| Radio chatter | The walkie-talkie by the TV, while hovered or tapped | Band-passed carrier hiss and squelch pips, and two synthetic voices taking turns: a sawtooth buzz through two formant filters jumping between vowel shapes, through a 300 Hz–3 kHz overdriven "speaker". No words, no recordings |
+| Room hum | Ambience while sound is on | 50 Hz mains and harmonics, low-passed noise, a soft 100 Hz mains buzz kept under ~600 Hz (so phone and laptop speakers play it without ringing), slow sway |
+| Radio | The walkie-talkie by the TV, while hovered or tapped | Band-passed carrier hiss, squelch tails and Quindar tones (2525 Hz in, 2475 Hz out, 250 ms) around the recorded NASA calls above, played through a 300 Hz–3 kHz lightly overdriven "speaker" |
 | Rack and burst fallback | Loadout, only if the recordings fail to load | Noise clicks, sine thumps and pings |
 
 Any further recording must be CC0 and listed here: file, source URL, author,
