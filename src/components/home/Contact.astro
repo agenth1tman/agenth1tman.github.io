@@ -80,6 +80,8 @@ import { site } from '../../data/site';
 </section>
 
 <script>
+  import { sound } from '../../scripts/sound/engine';
+
   const btn = document.querySelector<HTMLButtonElement>('[data-copy]');
   const link = document.querySelector<HTMLAnchorElement>('.contact .email__link');
   const status = document.querySelector<HTMLElement>('[data-copy-status]');
@@ -90,6 +92,7 @@ import { site } from '../../data/site';
     btn.addEventListener('click', async () => {
       try {
         await navigator.clipboard.writeText(link.textContent ?? '');
+        sound.play('squelch');
         if (label) label.textContent = 'Copied';
         if (status) status.textContent = 'Email address copied';
       } catch {

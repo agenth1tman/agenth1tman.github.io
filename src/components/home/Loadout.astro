@@ -18,7 +18,7 @@ const { lead, grouped, total, projectCount } = await getLoadout();
     <ul class="primary" role="list" aria-label="Primary languages">
       {
         lead.map((item) => (
-          <li class="primary__item">
+          <li class="primary__item" data-item={item.name} data-uses={item.used.length}>
             <p class="primary__name">{item.name}</p>
             <p class="primary__readout dim">{primary[item.name]}</p>
             <UsedIn item={item} />
@@ -39,7 +39,7 @@ const { lead, grouped, total, projectCount } = await getLoadout();
             </h3>
             <ul class="slot__items" role="list">
               {g.items.map((item) => (
-                <li>
+                <li data-item={item.name} data-uses={item.used.length}>
                   <p class="item__name">{item.name}</p>
                   <UsedIn item={item} />
                 </li>

@@ -5,6 +5,7 @@
 //   --throttle  CPU slowdown factor (4 ≈ a mid-range Android phone)
 //   --shots     save a viewport screenshot at each section
 //   --hide=sel  hide elements first (bisecting a slowdown)
+//   --gpu       composite on the real GPU (Windows, D3D11) instead of SwiftShader
 import { chromium } from 'playwright';
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -18,7 +19,10 @@ const throttle = Number(flag('throttle')?.split('=')[1] ?? 1);
 const shots = !!flag('shots');
 await mkdir(out, { recursive: true });
 
-const browser = await chromium.launch();
+// Headless Chromium composites on SwiftShader (a software GPU) by default, which
+// makes full-screen layers like the CRT grain look far costlier than they are.
+const gpu = !!flag('gpu');
+const browser = await chromium.launch(gpu ? { args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] } : {});
 const context = await browser.newContext({
   viewport: phone ? { width: 375, height: 812 } : { width: 1440, height: 900 },
   deviceScaleFactor: phone ? 3 : 1,
@@ -124,5 +128,5 @@ const report = await page.evaluate(() => {
     maxFlashesPerSecond: worst,
   };
 });
-console.log(JSON.stringify({ url, phone, reduce, throttle, ...report, errors }, null, 1));
+console.log(JSON.stringify({ url, phone, reduce, throttle, gpu, ...report, errors }, null, 1));
 await browser.close();

@@ -21,7 +21,13 @@ import { nav, site } from '../data/site';
         }
       </ul>
     </nav>
-    <p class="site-header__readout hud" aria-hidden="true">{site.readout}</p>
+    <div class="site-header__end">
+      <p class="site-header__readout hud" aria-hidden="true">{site.readout}</p>
+      <button class="sound bracket" type="button" aria-pressed="false" data-sound-toggle hidden>
+        <span class="sound__bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        <span class="sound__text">Sound<span class="sound__state" aria-hidden="true" data-sound-state> off</span></span>
+      </button>
+    </div>
   </div>
 </header>
 
@@ -79,14 +85,85 @@ import { nav, site } from '../data/site';
   .site-header__link[aria-current='true'] {
     color: var(--signal-hi);
   }
+  .site-header__end {
+    display: flex;
+    align-items: center;
+    gap: var(--s-4);
+  }
   .site-header__readout {
     min-width: 17ch;
     text-align: right;
   }
 
+  /* Sound toggle: four level bars, flat when off. */
+  .sound {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s-2);
+    min-height: 44px;
+    min-width: 44px;
+    padding-inline: var(--s-2);
+    font-family: var(--font-mono);
+    font-size: var(--fs-label);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--bone-dim);
+    transition: color var(--dur-fast) linear;
+  }
+  .sound[hidden] {
+    display: none;
+  }
+  .sound:hover,
+  .sound[aria-pressed='true'] {
+    color: var(--bone);
+  }
+  .sound__bars {
+    display: flex;
+    align-items: flex-end;
+    gap: 2px;
+    height: 12px;
+  }
+  .sound__bars i {
+    width: 2px;
+    height: 12px;
+    background: currentColor;
+    transform-origin: bottom;
+    transform: scaleY(0.17);
+    transition: transform var(--dur-ui) var(--ease-out);
+  }
+  .sound[aria-pressed='true'] .sound__bars i:nth-child(1) { transform: scaleY(0.5); }
+  .sound[aria-pressed='true'] .sound__bars i:nth-child(2) { transform: scaleY(1); }
+  .sound[aria-pressed='true'] .sound__bars i:nth-child(3) { transform: scaleY(0.67); }
+  .sound[aria-pressed='true'] .sound__bars i:nth-child(4) { transform: scaleY(0.83); }
+  .sound[aria-pressed='true'] .sound__bars i:nth-child(2) { transition-delay: 30ms; }
+  .sound[aria-pressed='true'] .sound__bars i:nth-child(3) { transition-delay: 60ms; }
+  .sound[aria-pressed='true'] .sound__bars i:nth-child(4) { transition-delay: 90ms; }
+  .sound__state {
+    display: inline-block;
+    min-width: 4ch;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .sound__bars i {
+      transition: none;
+    }
+  }
+
   @media (max-width: 860px) {
     .site-header__readout {
       display: none;
+    }
+  }
+  @media (max-width: 560px) {
+    .sound__text {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+    }
+    .sound {
+      justify-content: center;
     }
   }
   @media (max-width: 420px) {
@@ -95,6 +172,20 @@ import { nav, site } from '../data/site';
     }
     .site-header__link {
       padding-inline: var(--s-2);
+    }
+  }
+  /* The smallest phones: tighter nav so the sound toggle still fits (targets stay 44px tall). */
+  @media (max-width: 380px) {
+    .site-header__row {
+      gap: var(--s-2);
+    }
+    .site-header__nav {
+      gap: 0;
+    }
+    .site-header__link {
+      font-size: 0.75rem;
+      letter-spacing: 0.03em;
+      padding-inline: var(--s-1);
     }
   }
 </style>

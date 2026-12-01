@@ -1,29 +1,47 @@
-// Page motion wiring. Each section's markup is complete without this file: it
-// only adds motion on top (the static build is the no-JS and reduced-motion form).
+// Page motion and sound wiring. Each section's markup is complete without this
+// file: it only adds motion and sound on top (the static build is the no-JS and
+// reduced-motion form).
+import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { reduced } from './motion/env';
+import { reduced, finePointer } from './motion/env';
 import { initScroll, onScrollTime } from './motion/scroll';
-import { initHud } from './motion/hud';
+import { initHud, hudReadout } from './motion/hud';
 import { initNoise } from './motion/crt';
-import { prepareDecrypt, type Decrypt } from './motion/decrypt';
+import { prepareDecrypt } from './motion/decrypt';
 import { redact } from './motion/redact';
 import { stampDossier, stampSeal } from './motion/stamp';
 import { flick } from './motion/flick';
 import { countUp } from './motion/count';
+import { sound } from './sound/engine';
+import { runBoot } from './boot';
 
 const $ = <T extends Element = HTMLElement>(sel: string) => document.querySelector<T>(sel);
 const $$ = <T extends Element = HTMLElement>(sel: string) => [...document.querySelectorAll<T>(sel)];
 
-/** Headings that decrypt as they enter the view. The hero h1 is held for the boot. */
-function decryptHeadings(): Decrypt | null {
-  const hero = $('.signal__name, .debrief__title');
-  const heroDecrypt = hero ? prepareDecrypt(hero, { frames: 8, maxFrames: 26 }) : null;
+const type = () => sound.play('type');
 
+/** Section headings decrypt as they enter the view. */
+function decryptHeadings() {
   for (const h of $$('main .h2:not(.debrief__title)')) {
-    const d = prepareDecrypt(h);
+    const d = prepareDecrypt(h, { onGlyph: type });
     ScrollTrigger.create({ trigger: h, start: 'top 88%', once: true, onEnter: () => void d.play() });
   }
-  return heroDecrypt;
+}
+
+/** The hero's readout lines and name, held until the boot gate opens. */
+function prepareHero() {
+  const lines = $$('.signal__readout > span').map((el) => prepareDecrypt(el, { frames: 4, maxFrames: 16, onGlyph: type }));
+  const name = $('.signal__name, .debrief__title');
+  const title = name ? prepareDecrypt(name, { frames: 8, maxFrames: 26, onGlyph: type }) : null;
+  return {
+    play() {
+      lines.forEach((d, i) => gsap.delayedCall(i * 0.12, () => void d.play()));
+      if (title) gsap.delayedCall(lines.length ? 0.2 : 0, () => void title.play());
+    },
+    finish() {
+      for (const d of [...lines, title]) d?.finish();
+    },
+  };
 }
 
 /** The CCTV still's clock runs on scroll time: it stops when you stop. */
@@ -34,18 +52,89 @@ function cctvClock() {
   let t = h * 3600 + m * 60 + s;
   const pad = (n: number) => String(Math.floor(n)).padStart(2, '0');
   let last = '';
+  let visible = false;
+  let since = 0;
+  new IntersectionObserver(([e]) => (visible = e.isIntersecting)).observe(el);
   onScrollTime((dt) => {
     t += dt;
+    since += dt;
+    // Redraw only on screen, and at most 12 times a second of scroll time.
+    if (!visible || since < 1 / 12) return;
+    since = 0;
     const text = `${pad(t / 3600)}:${pad((t / 60) % 60)}:${pad(t % 60)}:${pad((t % 1) * 30)}`;
     if (text !== last) el.textContent = last = text;
   });
 }
 
-function start() {
+function soundToggle() {
+  const btn = $<HTMLButtonElement>('[data-sound-toggle]');
+  if (!btn) return;
+  const state = btn.querySelector<HTMLElement>('[data-sound-state]');
+  const show = (on: boolean) => {
+    btn.setAttribute('aria-pressed', String(on));
+    if (state) state.textContent = on ? ' on' : ' off';
+  };
+  show(sound.saved === 'on');
+  btn.hidden = false;
+  btn.addEventListener('click', () => {
+    sound.set(!sound.on);
+    sound.play('blip');
+  });
+  sound.onChange(show);
+}
+
+/** Hover ticks on the controls, and the loadout's tick plus HUD readout. */
+function uiSounds() {
+  if (finePointer) {
+    document.addEventListener('pointerover', (e) => {
+      const el = (e.target as Element).closest('.site-header__link, .btn, .sound, .gate__skip, [data-item]');
+      const from = (e.relatedTarget as Element | null)?.closest('.site-header__link, .btn, .sound, .gate__skip, [data-item]');
+      if (el && el !== from) sound.play('tick');
+    });
+  }
+
+  for (const item of $$('[data-item]')) {
+    const uses = Number(item.dataset.uses);
+    const text = `${item.dataset.item} — ${uses} op${uses === 1 ? '' : 's'}`;
+    const enter = () => hudReadout(text);
+    const leave = () => hudReadout(null);
+    item.addEventListener('pointerenter', enter);
+    item.addEventListener('pointerleave', leave);
+    item.addEventListener('focusin', enter);
+    item.addEventListener('focusout', leave);
+  }
+
+  // Opening the Loadout racks the charging handle; the first time in a visit,
+  // one short burst follows. Both are rate-limited in the engine.
+  const loadout = $('#loadout');
+  if (loadout) {
+    ScrollTrigger.create({
+      trigger: loadout,
+      start: 'top 65%',
+      onEnter: () => {
+        if (!sound.on) return;
+        sound.play('rack');
+        let fired = false;
+        try {
+          fired = sessionStorage.getItem('file.burst') === '1';
+          sessionStorage.setItem('file.burst', '1');
+        } catch {}
+        if (!fired) sound.play('burst', 0.45);
+      },
+    });
+  }
+}
+
+async function start() {
   if (document.body.classList.contains('is-bare')) return;
+  (window as unknown as { __fileBoot: boolean }).__fileBoot = true;
 
   initScroll();
   initHud();
+  soundToggle();
+  uiSounds();
+  const gate = runBoot();
+  void gate.then((r) => r === 'none' && sound.resumeOnGesture());
 
   if (reduced) {
     // Reduced motion keeps the static build; only the channel-change fade remains.
@@ -55,25 +144,31 @@ function start() {
     return;
   }
 
-  const crt = $('.crt');
-  if (crt) initNoise(document.documentElement);
+  initNoise(document.documentElement);
+  const hero = prepareHero();
+  decryptHeadings();
 
-  const hero = decryptHeadings();
-  void hero?.play();
-
-  for (const p of $$('.sheet__bio p')) redact(p);
+  for (const p of $$('.sheet__bio p')) redact(p, { onLine: type });
   const stamps = $('.sheet__stamp');
-  if (stamps) stampDossier(stamps);
+  if (stamps) stampDossier(stamps, { onHit: () => sound.play('stamp'), onStrike: () => sound.play('strike') });
   const seal = $('.citation .seal');
-  if (seal) stampSeal(seal);
+  if (seal) stampSeal(seal, { onHit: () => sound.play('stamp') });
 
   for (const plate of $$('.ops .exhibit__plate')) {
-    const go = () => void flick(plate);
+    const go = () => void flick(plate, { onFlick: () => sound.play('static') });
     ScrollTrigger.create({ trigger: plate, start: 'top 62%', end: 'bottom 38%', onEnter: go, onEnterBack: go });
   }
 
   for (const n of $$('[data-count]')) countUp(n);
   cctvClock();
+
+  // The hero waits for the gate. After a full intro the screen takes a faint
+  // static hit as the picture comes up, then the name decodes.
+  const result = await gate;
+  const screen = $('.signal__screen');
+  if (result === 'intro' && screen) flick(screen, { strength: 0.18 });
+  if (result === 'skip') hero.finish();
+  else hero.play();
 }
 
-start();
+void start();

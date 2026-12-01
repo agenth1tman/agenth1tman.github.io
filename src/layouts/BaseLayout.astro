@@ -5,6 +5,7 @@ import '../styles/global.css';
 import SiteHeader from '../components/SiteHeader.astro';
 import SiteFooter from '../components/SiteFooter.astro';
 import Hud from '../components/Hud.astro';
+import BootGate from '../components/BootGate.astro';
 import { site } from '../data/site';
 
 interface Props {
@@ -14,9 +15,11 @@ interface Props {
   bare?: boolean;
   /** HUD label for pages without the home section counter. */
   hudLabel?: string;
+  /** Show the boot gate (home page only). */
+  boot?: boolean;
 }
 
-const { title, description = site.description, bare = false, hudLabel } = Astro.props;
+const { title, description = site.description, bare = false, hudLabel, boot = false } = Astro.props;
 const pageTitle = title ? `${title} | ${site.name}` : site.title;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 ---
@@ -39,8 +42,19 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
     <meta name="twitter:card" content="summary" />
-    <script is:inline>
-      document.documentElement.classList.add('js');
+    <script is:inline define:vars={{ boot }}>
+      // Runs before first paint so the gate covers the page from the start.
+      // Failsafe: if the page script has not taken over the gate in 8s, drop it.
+      var root = document.documentElement;
+      root.classList.add('js');
+      try {
+        if (boot && !sessionStorage.getItem('file.booted')) {
+          root.classList.add('is-booting');
+          setTimeout(function () {
+            if (!window.__fileBoot) root.classList.remove('is-booting');
+          }, 8000);
+        }
+      } catch (e) {}
     </script>
     <slot name="head" />
   </head>
@@ -58,6 +72,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     {
       !bare && (
         <>
+          {boot && <BootGate />}
           <a class="skip-link" href="#main">Skip to content</a>
           <SiteHeader />
           <Hud label={hudLabel} />

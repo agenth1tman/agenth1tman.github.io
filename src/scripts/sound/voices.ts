@@ -1,0 +1,217 @@
+// Every sound on the site, synthesized with the Web Audio API: no samples, no
+// downloads, nothing to license. Each voice schedules its nodes at `t` on the
+// bus it is given and lets them stop and be collected on their own.
+
+export interface Kit {
+  ctx: AudioContext;
+  /** One second of white noise, shared by every noise voice. */
+  noise: AudioBuffer;
+}
+
+type Voice = (kit: Kit, out: AudioNode, t: number) => void;
+
+/** Gain node with an attack/decay envelope (exponential decay to silence). */
+function env(ctx: AudioContext, t: number, peak: number, attack: number, decay: number) {
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(peak, t + attack);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + attack + decay);
+  return g;
+}
+
+function noise({ ctx, noise }: Kit, t: number, length: number, offset = Math.random() * 0.5) {
+  const src = ctx.createBufferSource();
+  src.buffer = noise;
+  src.start(t, offset, length + 0.05);
+  return src;
+}
+
+function filter(ctx: AudioContext, type: BiquadFilterType, freq: number, q = 1) {
+  const f = ctx.createBiquadFilter();
+  f.type = type;
+  f.frequency.value = freq;
+  f.Q.value = q;
+  return f;
+}
+
+/** A filtered noise hit. */
+function hit(kit: Kit, out: AudioNode, t: number, type: BiquadFilterType, freq: number, q: number, peak: number, decay: number) {
+  const g = env(kit.ctx, t, peak, 0.002, decay);
+  noise(kit, t, decay + 0.01).connect(filter(kit.ctx, type, freq, q)).connect(g).connect(out);
+}
+
+/** A pitched tone, optionally gliding to `to`. */
+function tone(ctx: AudioContext, out: AudioNode, t: number, type: OscillatorType, from: number, to: number, peak: number, decay: number, attack = 0.003) {
+  const o = ctx.createOscillator();
+  o.type = type;
+  o.frequency.setValueAtTime(from, t);
+  if (to !== from) o.frequency.exponentialRampToValueAtTime(to, t + attack + decay);
+  o.connect(env(ctx, t, peak, attack, decay)).connect(out);
+  o.start(t);
+  o.stop(t + attack + decay + 0.02);
+}
+
+/** Two inharmonic partials ringing briefly: a struck bit of steel. */
+function ping(ctx: AudioContext, out: AudioNode, t: number, a: number, b: number, peak: number, decay: number) {
+  tone(ctx, out, t, 'sine', a, a, peak, decay, 0.001);
+  tone(ctx, out, t, 'sine', b, b, peak * 0.6, decay * 0.7, 0.001);
+}
+
+export const voices: Record<string, Voice> = {
+  /** Hover tick. */
+  tick: (kit, out, t) => hit(kit, out, t, 'bandpass', 3400 + Math.random() * 400, 9, 0.5, 0.012),
+
+  /** Confirm blip: two quick steps up. */
+  blip: ({ ctx }, out, t) => {
+    const lp = filter(ctx, 'lowpass', 3800);
+    lp.connect(out);
+    tone(ctx, lp, t, 'square', 1320, 1320, 0.055, 0.05);
+    tone(ctx, lp, t + 0.055, 'square', 1760, 1760, 0.055, 0.07);
+  },
+
+  /** Typing tick for decrypting glyphs: a dry, slightly random click. */
+  type: (kit, out, t) => hit(kit, out, t, 'bandpass', 1900 + Math.random() * 1400, 4, 0.38, 0.008),
+
+  /** Static burst for a channel flick. */
+  static: (kit, out, t) => {
+    const { ctx } = kit;
+    const g = ctx.createGain();
+    // Ragged envelope: static cuts in and out rather than fading.
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(0.09, t + 0.004);
+    g.gain.setValueAtTime(0.05, t + 0.04);
+    g.gain.setValueAtTime(0.08, t + 0.07);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.13);
+    noise(kit, t, 0.14).connect(filter(ctx, 'highpass', 900, 0.5)).connect(filter(ctx, 'lowpass', 7000, 0.5)).connect(g).connect(out);
+  },
+
+  /** Rubber stamp on paper: a soft thump with a papery slap. */
+  stamp: (kit, out, t) => {
+    tone(kit.ctx, out, t, 'sine', 120, 45, 0.34, 0.14, 0.002);
+    hit(kit, out, t, 'lowpass', 1100, 0.7, 0.3, 0.05);
+    hit(kit, out, t + 0.004, 'bandpass', 2600, 1.2, 0.05, 0.03);
+  },
+
+  /** Pen striking a line through a word. */
+  strike: (kit, out, t) => {
+    const { ctx } = kit;
+    const bp = filter(ctx, 'bandpass', 2200, 2.5);
+    bp.frequency.linearRampToValueAtTime(3600, t + 0.22);
+    const g = env(ctx, t, 0.2, 0.03, 0.2);
+    noise(kit, t, 0.25).connect(bp).connect(g).connect(out);
+  },
+
+  /** Radio squelch for copying the email: a hiss that cuts off, then a pip. */
+  squelch: (kit, out, t) => {
+    const { ctx } = kit;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(0.1, t + 0.006);
+    g.gain.setValueAtTime(0.1, t + 0.13);
+    g.gain.linearRampToValueAtTime(0.0001, t + 0.14);
+    noise(kit, t, 0.15).connect(filter(ctx, 'bandpass', 2400, 0.6)).connect(g).connect(out);
+    tone(ctx, out, t + 0.17, 'sine', 1050, 1050, 0.05, 0.08);
+  },
+
+  /** CRT power-on: a relay thunk and a rising whine, kept below 10 kHz. */
+  power: (kit, out, t) => {
+    const { ctx } = kit;
+    tone(ctx, out, t, 'sine', 70, 38, 0.35, 0.35, 0.004);
+    hit(kit, out, t, 'lowpass', 600, 0.8, 0.25, 0.08);
+    const whine = ctx.createOscillator();
+    whine.frequency.setValueAtTime(2200, t + 0.05);
+    whine.frequency.exponentialRampToValueAtTime(7800, t + 0.7);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t + 0.05);
+    g.gain.exponentialRampToValueAtTime(0.012, t + 0.25);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.9);
+    whine.connect(g).connect(out);
+    whine.start(t + 0.05);
+    whine.stop(t + 0.95);
+    voices.static(kit, out, t + 0.32);
+  },
+
+  /** Charging handle: pulled back over the slide, released, slams home. */
+  rack: (kit, out, t) => {
+    const { ctx } = kit;
+    // Pull: catch, then the bolt grinding back.
+    hit(kit, out, t, 'bandpass', 3000, 3, 0.3, 0.012);
+    ping(ctx, out, t, 2900, 4300, 0.035, 0.05);
+    const slide = env(ctx, t + 0.012, 0.07, 0.01, 0.08);
+    const bp = filter(ctx, 'bandpass', 1500, 1.2);
+    bp.frequency.linearRampToValueAtTime(2600, t + 0.1);
+    noise(kit, t + 0.012, 0.1).connect(bp).connect(slide).connect(out);
+    // Release: the bolt runs forward and locks.
+    const home = t + 0.19;
+    hit(kit, out, home, 'bandpass', 1500, 1.5, 0.42, 0.018);
+    tone(ctx, out, home, 'sine', 190, 85, 0.3, 0.07, 0.002);
+    ping(ctx, out, home + 0.002, 2400, 3650, 0.04, 0.09);
+  },
+
+  /** One short, muffled three-round burst. */
+  burst: (kit, out, t) => {
+    const { ctx } = kit;
+    for (let i = 0; i < 3; i++) {
+      const s = t + i * 0.075;
+      const lp = filter(ctx, 'lowpass', 2600, 0.7);
+      lp.frequency.exponentialRampToValueAtTime(500, s + 0.09);
+      noise(kit, s, 0.1).connect(lp).connect(env(ctx, s, 0.16 - i * 0.015, 0.001, 0.09)).connect(out);
+      tone(ctx, out, s, 'sine', 150, 48, 0.19, 0.07, 0.001);
+    }
+    // The last case hitting the floor.
+    ping(ctx, out, t + 0.42, 3900, 5600, 0.012, 0.05);
+  },
+};
+
+/**
+ * The room hum: 50 Hz mains and its harmonics with a little low noise, swaying
+ * slowly. Returns a stop function that fades it out.
+ */
+export function hum(kit: Kit, out: AudioNode) {
+  const { ctx } = kit;
+  const t = ctx.currentTime;
+  const bus = ctx.createGain();
+  bus.gain.setValueAtTime(0.0001, t);
+  bus.gain.exponentialRampToValueAtTime(1, t + 2);
+  bus.connect(out);
+
+  const sway = ctx.createGain();
+  sway.gain.value = 1;
+  const lfo = ctx.createOscillator();
+  lfo.frequency.value = 0.13;
+  const depth = ctx.createGain();
+  depth.gain.value = 0.25;
+  lfo.connect(depth).connect(sway.gain);
+  sway.connect(bus);
+
+  const sources: AudioScheduledSourceNode[] = [lfo];
+  for (const [f, g] of [
+    [50, 0.022],
+    [100, 0.013],
+    [150, 0.0055],
+    [250, 0.0018],
+  ]) {
+    const o = ctx.createOscillator();
+    o.frequency.value = f;
+    const gain = ctx.createGain();
+    gain.gain.value = g;
+    o.connect(gain).connect(sway);
+    sources.push(o);
+  }
+  const n = ctx.createBufferSource();
+  n.buffer = kit.noise;
+  n.loop = true;
+  const ng = ctx.createGain();
+  ng.gain.value = 0.0055;
+  n.connect(filter(ctx, 'lowpass', 320, 0.5)).connect(ng).connect(sway);
+  sources.push(n);
+  for (const s of sources) s.start(t);
+
+  return () => {
+    const now = ctx.currentTime;
+    bus.gain.cancelScheduledValues(now);
+    bus.gain.setValueAtTime(bus.gain.value, now);
+    bus.gain.exponentialRampToValueAtTime(0.0001, now + 0.4);
+    for (const s of sources) s.stop(now + 0.45);
+  };
+}

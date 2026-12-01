@@ -1,0 +1,179 @@
+---
+// The boot gate (PRD §5.0): a black screen asking about sound before the file
+// opens. The click unlocks audio, which browsers require. It shows only when JS
+// runs, once per browser session, on the home page; src/scripts/boot.ts runs it.
+import { site } from '../data/site';
+
+const log = [
+  ['Signal', 'Locked'],
+  ['File', site.name],
+  ['Clearance', 'Visitor'],
+];
+---
+
+<div class="gate" role="dialog" aria-modal="true" aria-labelledby="gate-title" aria-describedby="gate-desc" data-gate>
+  <div class="gate__half gate__half--top" aria-hidden="true"></div>
+  <div class="gate__half gate__half--bottom" aria-hidden="true"></div>
+  <div class="gate__line" aria-hidden="true"></div>
+
+  <div class="gate__panel" data-gate-panel>
+    <p class="gate__head hud" aria-hidden="true">
+      <span>Incoming signal</span>
+      <span>{site.readout}</span>
+    </p>
+
+    <ol class="gate__log label" role="list" aria-hidden="true" data-gate-log>
+      {
+        log.map(([key, value]) => (
+          <li>
+            <span class="gate__key">{key}</span>
+            <span class="gate__dots" />
+            <span data-gate-value={value}>{value}</span>
+          </li>
+        ))
+      }
+    </ol>
+
+    <p id="gate-title" class="gate__title" data-gate-title>This file has sound.</p>
+    <p id="gate-desc" class="gate__desc">
+      Static, typing and a low room hum. Switch it any time from the top of the page.
+    </p>
+
+    <div class="gate__choice">
+      <button class="btn gate__btn bracket" type="button" data-gate-choice="on">
+        <span aria-hidden="true">[</span> Sound on <span aria-hidden="true">]</span>
+      </button>
+      <button class="btn gate__btn bracket" type="button" data-gate-choice="off">
+        <span aria-hidden="true">[</span> Sound off <span aria-hidden="true">]</span>
+      </button>
+    </div>
+    <p class="gate__last label" data-gate-last hidden></p>
+
+    <button class="gate__skip label bracket" type="button" data-gate-skip>
+      Skip intro
+      <svg viewBox="0 0 14 14" aria-hidden="true"><path d="M1 7h11M7 2l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.5" /></svg>
+    </button>
+  </div>
+</div>
+
+<style>
+  .gate {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 48; /* over the header and HUD, under the CRT layer */
+    place-items: center;
+    padding: var(--s-6) var(--gutter);
+    overflow-y: auto;
+  }
+  :global(html.is-booting) .gate {
+    display: grid;
+  }
+  .gate__half {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 50.5%;
+    background: var(--ink);
+  }
+  .gate__half--top {
+    top: 0;
+  }
+  .gate__half--bottom {
+    bottom: 0;
+  }
+  /* The power-on line: a thin bright scan line across the middle of the tube. */
+  .gate__line {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    height: 2px;
+    margin-top: -1px;
+    background: var(--bone);
+    box-shadow: 0 0 12px 2px rgb(232 230 223 / 0.35);
+    opacity: 0;
+    transform: scaleX(0);
+  }
+
+  .gate__panel {
+    position: relative;
+    width: min(100%, 34rem);
+    display: grid;
+    gap: var(--s-5);
+  }
+  .gate__head {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--s-4);
+    padding-bottom: var(--s-3);
+    border-bottom: 1px solid var(--line);
+  }
+  .gate__log {
+    display: grid;
+    gap: var(--s-1);
+    color: var(--bone-dim);
+  }
+  .gate__log li {
+    display: flex;
+    align-items: baseline;
+    gap: var(--s-2);
+  }
+  .gate__dots {
+    flex: 1;
+    border-bottom: 1px dotted var(--line-strong);
+  }
+  .gate__log [data-gate-value] {
+    color: var(--bone);
+  }
+  .gate__title {
+    margin-top: var(--s-4);
+    font-stretch: var(--wdth-display);
+    font-weight: 800;
+    font-size: clamp(2.5rem, 7vw, 4rem);
+    line-height: 0.9;
+    text-transform: uppercase;
+    text-wrap: balance;
+  }
+  .gate__desc {
+    color: var(--bone-dim);
+    max-width: 40ch;
+  }
+  .gate__choice {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-3);
+    margin-top: var(--s-3);
+  }
+  .gate__btn {
+    flex: 1 1 12rem;
+    min-height: 56px;
+    gap: var(--s-2);
+  }
+  .gate__last {
+    color: var(--amber);
+    margin-top: calc(var(--s-3) * -1);
+  }
+  .gate__skip {
+    justify-self: start;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s-2);
+    min-height: 44px;
+    color: var(--bone-dim);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    transition: color var(--dur-fast) linear;
+  }
+  .gate__skip:hover {
+    color: var(--bone);
+  }
+  .gate__skip svg {
+    width: 14px;
+    height: 14px;
+  }
+  /* Return visits: the log is skipped. */
+  .gate.is-return .gate__log {
+    display: none;
+  }
+</style>

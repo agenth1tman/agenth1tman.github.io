@@ -26,19 +26,35 @@ function timecode(el: HTMLElement) {
 
 type Section = { id: string; label: string };
 
+let readoutLabel: ((text: string | null) => void) | null = null;
+
+/** Show a short readout in the HUD label (a hovered loadout item); null restores the section. */
+export function hudReadout(text: string | null) {
+  readoutLabel?.(text);
+}
+
 function counter(hud: HTMLElement, sections: Section[], onChange?: (s: Section) => void) {
   const count = hud.querySelector<HTMLElement>('[data-hud-count]');
   const label = hud.querySelector<HTMLElement>('[data-hud-label]');
   const links = [...document.querySelectorAll<HTMLAnchorElement>('.site-header__link')];
   const total = pad(sections.length);
   let current = '';
+  let overridden = false;
+  readoutLabel = (text) => {
+    if (!label) return;
+    const i = sections.findIndex((s) => s.id === current);
+    overridden = text !== null;
+    const next = text ?? sections[i]?.label ?? '';
+    if (reduced) label.textContent = next;
+    else scrambleTo(label, next, { frames: 3 });
+  };
 
   const set = (id: string) => {
     if (id === current) return;
     current = id;
     const i = sections.findIndex((s) => s.id === id);
     if (count) count.textContent = `${pad(i + 1)} / ${total}`;
-    if (label) {
+    if (label && !overridden) {
       if (reduced) label.textContent = sections[i].label;
       else scrambleTo(label, sections[i].label);
     }

@@ -19,8 +19,11 @@ function overlay(plate: HTMLElement) {
   return fx;
 }
 
-/** Play a flick on a plate. Returns false when skipped by the rate limit. */
-export function flick(plate: HTMLElement, onFlick?: () => void) {
+/**
+ * Play a flick on a plate. `strength` is the peak opacity of the static; keep it
+ * low on large areas. Returns false when skipped by the rate limit.
+ */
+export function flick(plate: HTMLElement, { onFlick, strength = 0.55 }: { onFlick?: () => void; strength?: number } = {}) {
   const media = plate.querySelector('picture, img, video');
   if (reduced) {
     // Reduced motion: a plain 150ms fade instead of static.
@@ -37,10 +40,10 @@ export function flick(plate: HTMLElement, onFlick?: () => void) {
   gsap
     .timeline()
     // A single rise and fall in brightness; the grain and picture jump about underneath it.
-    .fromTo(fx, { opacity: 0.55 }, { opacity: 0, duration: 0.12, ease: 'power1.in' }, 0)
+    .fromTo(fx, { opacity: strength }, { opacity: 0, duration: 0.12, ease: 'power1.in' }, 0)
     .set(grain, { x: -37, y: -21 }, 0)
     .set(grain, { x: -11, y: -53 }, 0.04)
-    .set(grain, { x: -58, y: -8 }, 0.08)
-    .fromTo(media, { x: 7 }, { x: 0, duration: 0.12, ease: 'steps(3)', clearProps: 'transform' }, 0);
+    .set(grain, { x: -58, y: -8 }, 0.08);
+  if (media) gsap.fromTo(media, { x: 7 }, { x: 0, duration: 0.12, ease: 'steps(3)', clearProps: 'transform' });
   return true;
 }
