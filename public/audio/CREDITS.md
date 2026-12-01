@@ -1,8 +1,20 @@
 # Audio credits
 
-Every sound on this site is synthesized in the browser with the Web Audio API
-(`src/scripts/sound/voices.ts`). No recorded samples or music are used, so
-there is nothing to credit or license.
+Most sounds on this site are synthesized in the browser with the Web Audio API
+(`src/scripts/sound/voices.ts`). The Loadout's MP5 sounds are recordings,
+both released under Creative Commons 0 (public domain). No music is used.
+
+## Recordings
+
+| File | Used for | Source | Author | Licence | Edits |
+|---|---|---|---|---|---|
+| `mp5-reload.mp3` | Loadout: chambering a round | [MP5A3 Reload](https://freesound.org/people/oneshotofficial/sounds/616757/) | oneshotofficial | CC0 1.0 | Freesound HQ preview. Played from 0.45s to the end (magazine seated, charging handle pulled and slapped home). |
+| `mp5-burst.mp3` | Loadout: one short burst, first opening per visit | [MP5 submachine gun down the street](https://freesound.org/people/Franki-01234/sounds/201671/) | Franki-01234 | CC0 1.0 | Freesound HQ preview. Three rounds: 0–0.2s joined to 1.69s–end, with 5ms fades at the join. |
+
+The trims happen at playback (`src/scripts/sound/clips.ts`); the files are the
+unedited previews.
+
+## Synthesized
 
 | Sound | Where it plays | How it is made |
 |---|---|---|
@@ -14,9 +26,8 @@ there is nothing to credit or license.
 | Strike | CLASSIFIED struck out | Band-passed noise sweep |
 | Squelch | Copying the email address | Band-passed noise cut off, then a sine pip |
 | Power-on | Boot gate opening | Falling sine thump, rising sine whine (below 10 kHz), static |
-| Charging handle | Loadout opening | Noise clicks and slide, sine thump, inharmonic sine pings |
-| Short burst | Loadout, first opening per visit only | Three low-passed noise hits with sine thumps |
 | Room hum | Ambience while sound is on | 50 Hz mains and harmonics, low-passed noise, slow sway |
+| Rack and burst fallback | Loadout, only until the recordings have loaded | Noise clicks, sine thumps and pings |
 
-If a CC0 recording is added later, list it here: file, source URL, author,
-licence (CC0 only) and any edits.
+Any further recording must be CC0 and listed here: file, source URL, author,
+licence and edits.

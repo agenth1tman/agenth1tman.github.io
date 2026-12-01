@@ -1,8 +1,10 @@
 // The sound engine: one AudioContext, a master gain and two buses (ui and
 // ambience). Nothing plays until the visitor turns sound on with a click (the
 // boot gate or the header toggle). The choice is remembered; the audio ducks
-// when the tab is hidden; every voice is rate-limited.
+// when the tab is hidden; every voice is rate-limited. Voices with a recorded
+// clip play the clip once it has loaded, and the synthesized voice until then.
 import { voices, hum, type Kit } from './voices';
+import { clips, playClip } from './clips';
 
 const KEY = 'file.sound';
 const LEVEL = { master: 0.8, ui: 0.55, ambience: 0.5 };
@@ -38,6 +40,7 @@ class Engine {
   private ui: GainNode | null = null;
   private ambience: GainNode | null = null;
   private stopHum: (() => void) | null = null;
+  private buffers = new Map<string, AudioBuffer>();
   private last = new Map<string, number>();
   private listeners = new Set<(on: boolean) => void>();
   on = false;
@@ -65,9 +68,21 @@ class Engine {
       this.ambience.gain.value = LEVEL.ambience;
       this.ambience.connect(this.master);
       document.addEventListener('visibilitychange', () => this.duck(document.hidden));
+      this.load(ctx);
     }
     if (this.kit.ctx.state === 'suspended') void this.kit.ctx.resume();
     return true;
+  }
+
+  /** Fetches the recorded clips in the background. A failed load keeps the synth voice. */
+  private load(ctx: AudioContext) {
+    for (const [name, clip] of Object.entries(clips)) {
+      fetch(clip.src)
+        .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject()))
+        .then((data) => ctx.decodeAudioData(data))
+        .then((buffer) => this.buffers.set(name, buffer))
+        .catch(() => {});
+    }
   }
 
   private ramp(to: number, seconds: number) {
@@ -130,7 +145,10 @@ class Engine {
     const now = performance.now();
     if (now - (this.last.get(name) ?? -Infinity) < (LIMIT[name] ?? 60)) return;
     this.last.set(name, now);
-    voices[name](this.kit, this.ui, this.kit.ctx.currentTime + delay);
+    const t = this.kit.ctx.currentTime + delay;
+    const buffer = this.buffers.get(name);
+    if (buffer) playClip(this.kit.ctx, buffer, clips[name], this.ui, t);
+    else voices[name](this.kit, this.ui, t);
   }
 }
 

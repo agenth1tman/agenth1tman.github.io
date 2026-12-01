@@ -104,8 +104,8 @@ function uiSounds() {
     item.addEventListener('focusout', leave);
   }
 
-  // Opening the Loadout racks the charging handle; the first time in a visit,
-  // one short burst follows. Both are rate-limited in the engine.
+  // Opening the Loadout chambers a round; the first time in a visit, one short
+  // burst follows once the handle has slapped home. Both are rate-limited in the engine.
   const loadout = $('#loadout');
   if (loadout) {
     ScrollTrigger.create({
@@ -119,7 +119,7 @@ function uiSounds() {
           fired = sessionStorage.getItem('file.burst') === '1';
           sessionStorage.setItem('file.burst', '1');
         } catch {}
-        if (!fired) sound.play('burst', 0.45);
+        if (!fired) sound.play('burst', 1.15);
       },
     });
   }
