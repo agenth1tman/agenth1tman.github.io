@@ -1,15 +1,20 @@
 ---
-// Phase 1 form of set piece #2: the still composed frame that reduced-motion
-// visitors keep. Phase 5 shatters and reassembles this phrase in WebGL.
+// Set piece #2 (PRD §5.3): the screen cuts to white and BUILT TO BE USED. hangs
+// in the air as shards of glass that only move while you scroll
+// (src/scripts/interlude.ts, stage/shatter.ts). This markup is the still frame:
+// the no-JS, reduced-motion and weak-device form, and the text the shards print.
 ---
 
-<section id="interlude" class="interlude" aria-label="Interlude">
-  <div class="wrap interlude__wrap">
-    <p class="interlude__phrase">
-      <span>Built to</span>
-      <span>be <em>used.</em></span>
-    </p>
-    <p class="interlude__caption lead">80+ students traded on one. A school library runs on another.</p>
+<section id="interlude" class="interlude" aria-label="Interlude" data-interlude>
+  <div class="interlude__frame" data-interlude-frame>
+    <div class="wrap interlude__wrap">
+      <p class="interlude__phrase" data-interlude-phrase>
+        <span>Built to</span>
+        <span>be <em>used.</em></span>
+      </p>
+      <p class="interlude__caption lead" data-interlude-caption>80+ students traded on one. A school library runs on another.</p>
+    </div>
+    <p class="interlude__hint hud" aria-hidden="true" data-interlude-hint>▶ Scroll to run time</p>
   </div>
 </section>
 
@@ -17,20 +22,40 @@
   .interlude {
     background: var(--flash);
     color: var(--paper-ink);
+    position: relative;
+    z-index: 51; /* above the CRT layer: the screen "cuts to white" */
+  }
+  .interlude__frame {
+    position: relative;
     min-height: 100svh;
     display: flex;
     align-items: center;
     padding-block: var(--s-10);
-    position: relative;
-    z-index: 51; /* above the CRT layer: the screen "cuts to white" */
+    overflow: hidden;
+  }
+  /* Scripted, with motion: a scroll track; the frame holds still while the shards play. */
+  @media (prefers-reduced-motion: no-preference) {
+    :global(html.js) .interlude {
+      height: 230svh;
+    }
+    :global(html.js) .interlude__frame {
+      position: sticky;
+      top: 0;
+      height: 100svh;
+      min-height: 0;
+      padding-block: 0;
+    }
   }
   .interlude ::selection {
     background: var(--signal-deep);
     color: var(--flash);
   }
   .interlude__wrap {
+    position: relative;
+    z-index: 1;
     display: grid;
     gap: var(--s-7);
+    width: 100%;
   }
   .interlude__phrase {
     font-family: var(--font-sans);
@@ -52,10 +77,33 @@
     font-style: normal;
     color: var(--signal);
   }
+  /* With the shards on, the type is printed on them instead (still read aloud). */
+  .interlude.is-3d .interlude__phrase {
+    color: transparent;
+  }
+  .interlude.is-3d .interlude__phrase em {
+    color: transparent;
+  }
   .interlude__caption {
     justify-self: end;
     max-width: 30ch;
     font-weight: 500;
+  }
+  .interlude__hint {
+    position: absolute;
+    left: 50%;
+    bottom: var(--s-6);
+    z-index: 1;
+    transform: translateX(-50%);
+    margin: 0;
+    color: var(--paper-dim);
+    letter-spacing: 0.14em;
+    opacity: 0;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    :global(html.js) .interlude__hint {
+      opacity: 1;
+    }
   }
 
   @media (max-width: 760px) {

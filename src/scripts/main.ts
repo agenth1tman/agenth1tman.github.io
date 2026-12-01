@@ -19,6 +19,7 @@ import { initOperations } from './operations';
 import { decideStage } from './stage/index';
 import { initDeployCall } from './deploy-call';
 import { initFinale } from './finale';
+import { initInterlude } from './interlude';
 
 const $ = <T extends Element = HTMLElement>(sel: string) => document.querySelector<T>(sel);
 const $$ = <T extends Element = HTMLElement>(sel: string) => [...document.querySelectorAll<T>(sel)];
@@ -150,6 +151,7 @@ async function start() {
   if (!dive) decideStage(false);
   void gate.then((r) => r === 'none' && sound.resumeOnGesture());
   initOperations();
+  initInterlude();
   initFinale();
 
   // Reduced motion keeps the static build (Operations changes file with a fade).
