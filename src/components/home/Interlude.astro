@@ -2,7 +2,8 @@
 // The interlude: the file turns on the reader. FILE 0002 is a teletype sheet
 // about the visitor, typed out as they scroll: their clock against Lahore's,
 // their terminal, how long they have been reading and how far they have
-// scrolled, then CLEARED. Everything is read in the browser
+// scrolled, then CLEARED, beside a fingerprint generated from the browser's
+// own details (unique to each visitor) and a case number. Everything is read in the browser
 // (src/scripts/interlude.ts) and nothing is sent anywhere. Without JS it says so.
 ---
 
@@ -27,6 +28,11 @@
         <p class="sheet2__note hud">Read in your browser. Nothing leaves it.</p>
         <p class="sheet2__stamp" aria-hidden="true" data-visitor-stamp>Cleared</p>
       </div>
+      <figure class="print" aria-hidden="true">
+        <p class="print__head hud"><span>Print</span><span data-v-case>Case 0002</span></p>
+        <canvas class="print__canvas" data-print></canvas>
+        <figcaption class="print__cap hud">Taken from your browser. Yours alone.</figcaption>
+      </figure>
     </div>
   </div>
 </section>
@@ -65,6 +71,39 @@
   }
   .interlude__wrap {
     width: 100%;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 17rem);
+    gap: clamp(32px, 5vw, 96px);
+    align-items: center;
+  }
+  /* The print: an inked card, generated per visitor (interlude.ts). */
+  .print {
+    margin: 0;
+    padding: var(--s-4);
+    border: 1px solid rgb(10 11 10 / 0.3);
+    background: #fbfaf6;
+    box-shadow: 0 1px 0 rgb(10 11 10 / 0.08), 0 18px 30px -18px rgb(10 11 10 / 0.35);
+    transform: rotate(2deg);
+  }
+  .print__head,
+  .print__cap {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--s-3);
+    margin: 0;
+    color: var(--paper-dim);
+  }
+  .print__head span:last-child {
+    color: var(--signal-deep);
+  }
+  .print__canvas {
+    display: block;
+    width: 100%;
+    aspect-ratio: 4 / 5;
+    margin-block: var(--s-3);
+  }
+  :global(html:not(.js)) .print {
+    display: none;
   }
   .sheet2 {
     position: relative;
@@ -152,10 +191,44 @@
       opacity: 0.9;
     }
   }
+  /* Narrow screens: a small print pinned beside the title. */
+  @media (max-width: 900px) {
+    .interlude__wrap {
+      display: block;
+      position: relative;
+    }
+    .print {
+      position: absolute;
+      top: -0.5rem;
+      right: 0;
+      width: 6.5rem;
+      padding: var(--s-2);
+      z-index: 1;
+    }
+    /* Room for it: the head's right-hand label gives way. */
+    .sheet2__head span:last-child {
+      visibility: hidden;
+    }
+    .print__head,
+    .print__cap {
+      display: none;
+    }
+    .print__canvas {
+      margin: 0;
+    }
+  }
   @media (max-width: 760px) {
+    .sheet2__title {
+      font-size: clamp(2.5rem, 12vw, 3.25rem);
+      margin-block: var(--s-6) var(--s-4);
+    }
+    .sheet2__rows {
+      font-size: 0.8125rem;
+    }
     .sheet2__rows > div {
       grid-template-columns: 1fr;
-      gap: var(--s-1);
+      gap: 2px;
+      padding-block: 0.4em;
     }
     .sheet2__stamp {
       bottom: 2%;
