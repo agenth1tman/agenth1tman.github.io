@@ -15,6 +15,8 @@ import { countUp } from './motion/count';
 import { sound } from './sound/engine';
 import { runBoot, returningVisit } from './boot';
 import { initDive } from './dive';
+import { initOperations } from './operations';
+import { decideStage } from './stage/index';
 
 const $ = <T extends Element = HTMLElement>(sel: string) => document.querySelector<T>(sel);
 const $$ = <T extends Element = HTMLElement>(sel: string) => [...document.querySelectorAll<T>(sel)];
@@ -88,8 +90,9 @@ function soundToggle() {
 function uiSounds() {
   if (finePointer) {
     document.addEventListener('pointerover', (e) => {
-      const el = (e.target as Element).closest('.site-header__link, .btn, .sound, .gate__skip, [data-item]');
-      const from = (e.relatedTarget as Element | null)?.closest('.site-header__link, .btn, .sound, .gate__skip, [data-item]');
+      const sel = '.site-header__link, .btn, .sound, .gate__skip, [data-item], .rail__link';
+      const el = (e.target as Element).closest(sel);
+      const from = (e.relatedTarget as Element | null)?.closest(sel);
       if (el && el !== from) sound.play('tick');
     });
   }
@@ -140,15 +143,13 @@ async function start() {
   let arrived = false;
   let onArrive = () => void (arrived = true);
   const dive = initDive({ gate, returning: () => returningVisit, onArrive: () => onArrive() });
+  // No TV, no probe: the other 3D pieces keep their stills.
+  if (!dive) decideStage(false);
   void gate.then((r) => r === 'none' && sound.resumeOnGesture());
+  initOperations();
 
-  if (reduced) {
-    // Reduced motion keeps the static build; only the channel-change fade remains.
-    for (const plate of $$('.ops .exhibit__plate')) {
-      ScrollTrigger.create({ trigger: plate, start: 'top 75%', once: true, onEnter: () => void flick(plate) });
-    }
-    return;
-  }
+  // Reduced motion keeps the static build (Operations changes file with a fade).
+  if (reduced) return;
 
   initNoise(document.documentElement);
   const hero = prepareHero();
@@ -159,11 +160,6 @@ async function start() {
   if (stamps) stampDossier(stamps, { onHit: () => sound.play('stamp'), onStrike: () => sound.play('strike') });
   const seal = $('.citation .seal');
   if (seal) stampSeal(seal, { onHit: () => sound.play('stamp') });
-
-  for (const plate of $$('.ops .exhibit__plate')) {
-    const go = () => void flick(plate, { onFlick: () => sound.play('static') });
-    ScrollTrigger.create({ trigger: plate, start: 'top 62%', end: 'bottom 38%', onEnter: go, onEnterBack: go });
-  }
 
   for (const n of $$('[data-count]')) countUp(n);
   cctvClock();

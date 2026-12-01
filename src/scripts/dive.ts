@@ -9,6 +9,7 @@ import { hudReadout } from './motion/hud';
 import { sound } from './sound/engine';
 import type { BootResult } from './boot';
 import type { OpLine } from './stage/screen';
+import { getStage, decideStage, dropStage } from './stage/index';
 
 export type StageMode = '3d' | 'poster';
 
@@ -61,12 +62,12 @@ function rememberPass() {
   } catch {}
 }
 
-/** Import the stage and build the TV. Resolves null if WebGL fails to start. */
+/** Get the shared stage and build the TV on it. Resolves null if WebGL fails to start. */
 async function loadTv(track: HTMLElement, ops: OpLine[]) {
   try {
-    const [{ Stage }, { createTv }] = await Promise.all([import('./stage/stage'), import('./stage/tv')]);
+    const [stage, { createTv }] = await Promise.all([getStage(), import('./stage/tv')]);
+    if (!stage) return null;
     await document.fonts?.load('66px "Departure Mono"').catch(() => {});
-    const stage = new Stage();
     const tv = await createTv(stage, track, ops);
     await tv.warm();
     return { stage, tv };
@@ -195,7 +196,7 @@ export function initDive({ gate, returning, onArrive }: Options) {
     if (three) {
       three.tv.state.dive = clamp01(p / 0.95);
       three.tv.idle = !probing && canvas <= 0;
-      if (canvas !== last.canvas) three.stage.canvas.style.opacity = String(canvas);
+      three.tv.opacity = canvas;
     }
     if (posterAlpha !== last.poster) {
       poster.style.opacity = String(posterAlpha);
@@ -362,9 +363,10 @@ export function initDive({ gate, returning, onArrive }: Options) {
     if (three) {
       look.canvas = 0;
       hover(null);
-      three.stage.destroy();
       three = null;
     }
+    // Every 3D piece follows the TV's verdict, so they all go to their posters.
+    dropStage();
     track.style.cursor = '';
     if (powered) gsap.set(picture, { scaleY: 1, opacity: 1 });
   }
@@ -380,13 +382,10 @@ export function initDive({ gate, returning, onArrive }: Options) {
     }, 12000);
     const loaded = await loadTv(track!, ops);
     clearTimeout(giveUp);
-    if (late) {
-      loaded?.stage.destroy();
-      return;
-    }
+    if (late) return;
     three = loaded;
     if (!three) return toPoster('WebGL failed to start');
-    three.stage.contextLost = () => toPoster('graphics context lost');
+    three.stage.onLost(() => three && toPoster('graphics context lost'));
     three.tv.sound = (name) => sound.play(name);
     if (import.meta.env.DEV) (window as unknown as { __tv: unknown }).__tv = three.tv; // test hook, dev only
     if (powered) setOn(); // the 3D set joins already on
@@ -403,6 +402,7 @@ export function initDive({ gate, returning, onArrive }: Options) {
       rememberPass();
     }
     if (!three) return;
+    decideStage(true);
     if (powered) setOn(); // the gate may have closed while the probe ran
     // Behind the gate it can simply be there; on screen it fades in over the poster.
     if (html.classList.contains('is-booting')) look.canvas = 1;
@@ -410,6 +410,7 @@ export function initDive({ gate, returning, onArrive }: Options) {
   }
 
   if (mode !== 'poster') void bring3d();
+  else decideStage(false);
 
   void gate.then((result) => {
     measure();

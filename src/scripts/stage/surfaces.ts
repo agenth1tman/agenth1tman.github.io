@@ -34,7 +34,14 @@ async function draw(phone: boolean): Promise<RoomTextures> {
   }
 }
 
-export async function roomSurfaces(phone: boolean) {
+let drawn: ReturnType<typeof make> | null = null;
+
+/** Drawn once per visit; every set piece shares them (and their GPU uploads). */
+export function roomSurfaces(phone: boolean) {
+  return (drawn ??= make(phone));
+}
+
+async function make(phone: boolean) {
   const t = await draw(phone);
   return {
     walnut: surface(t.walnut),

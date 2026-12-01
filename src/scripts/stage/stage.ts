@@ -1,7 +1,11 @@
-// The shared WebGL stage (PRD §3): one fixed canvas, one renderer, one GL
-// context for every 3D set piece. A piece renders only while its region of the
-// page is on screen; with none in view the loop stops and the canvas is hidden,
-// so it costs nothing. Background tabs stop it too. Loaded lazily, after the gate.
+// The shared WebGL stage (PRD §3): one canvas, one renderer, one GL context for
+// every 3D set piece. A piece renders only while its region of the page is on
+// screen; with none in view the loop stops and the canvas is hidden, so it costs
+// nothing. Background tabs stop it too. Loaded lazily (get it from index.ts).
+//
+// The canvas goes where the piece on screen wants it: fixed over the whole view
+// (the TV), or inside a host element (the Operations monitor), where it scrolls
+// with the page on the compositor and never lags behind a touch scroll.
 import { WebGLRenderer, SRGBColorSpace, ACESFilmicToneMapping, Timer } from 'three';
 
 export interface Piece {
@@ -12,6 +16,10 @@ export interface Piece {
   resize(width: number, height: number): void;
   /** True while there is nothing to draw (say, faded out); the loop skips it. */
   idle?: boolean;
+  /** Where the canvas sits while this piece draws: fills this element. Unset = fixed over the view. */
+  host?: HTMLElement;
+  /** The canvas's opacity while this piece draws (default 1). */
+  opacity?: number;
 }
 
 const PHONE = matchMedia('(max-width: 760px), (pointer: coarse)').matches;
@@ -25,7 +33,10 @@ export class Stage {
   private raf = 0;
   private timer = new Timer();
   private lost = false;
-  private onLost: (() => void) | null = null;
+  private lostFns = new Set<() => void>();
+  private active: Piece | null = null;
+  private sized = new WeakMap<Piece, string>();
+  private shownOpacity = -1;
   width = 0;
   height = 0;
 
@@ -52,25 +63,35 @@ export class Stage {
     this.renderer.toneMapping = ACESFilmicToneMapping;
     this.renderer.setClearColor(0x0a0b0a, 1);
     // Phones cap at 1.5 (PRD §3); desktops at 2.
+    // Phones cap at 1.5 (PRD §3); desktops at 2.
     this.renderer.setPixelRatio(Math.min(devicePixelRatio || 1, PHONE ? 1.5 : 2));
 
     canvas.addEventListener('webglcontextlost', (e) => {
       e.preventDefault();
       this.lost = true;
       this.stop();
-      this.onLost?.();
+      this.gone();
     });
 
     this.resize();
-    // The canvas is sized to the large viewport (CSS 100lvh), so phone toolbars
-    // sliding in and out do not reallocate the drawing buffer while scrolling.
+    // Over the view, the canvas is sized to the large viewport (CSS 100lvh), so
+    // phone toolbars sliding in and out do not reallocate the drawing buffer.
     new ResizeObserver(() => this.resize()).observe(canvas);
     document.addEventListener('visibilitychange', () => this.wake());
   }
 
-  /** Called once if the GL context is lost; the page falls back to the poster. */
-  set contextLost(fn: () => void) {
-    this.onLost = fn;
+  /**
+   * Called once if the GL context is lost or the stage is destroyed: every
+   * piece falls back to its poster.
+   */
+  onLost(fn: () => void) {
+    this.lostFns.add(fn);
+  }
+
+  private gone() {
+    const fns = [...this.lostFns];
+    this.lostFns.clear();
+    for (const fn of fns) fn();
   }
 
   get isLost() {
@@ -79,7 +100,7 @@ export class Stage {
 
   add(piece: Piece) {
     this.pieces.push(piece);
-    piece.resize(this.width, this.height);
+    if (!piece.host) this.fit(piece);
     new IntersectionObserver(([e]) => {
       if (e.isIntersecting) this.inView.add(piece);
       else this.inView.delete(piece);
@@ -87,19 +108,45 @@ export class Stage {
     }).observe(piece.el);
   }
 
+  /** Move the canvas to where `piece` draws, and size both to it. */
+  private mount(piece: Piece) {
+    this.active = piece;
+    const parent = piece.host ?? document.body;
+    if (this.canvas.parentElement !== parent) {
+      // Hosted, it goes first, so the host's own overlays sit above it.
+      if (piece.host) parent.prepend(this.canvas);
+      else parent.append(this.canvas);
+      this.canvas.classList.toggle('stage--hosted', !!piece.host);
+    }
+    this.shownOpacity = piece.opacity ?? 1;
+    this.canvas.style.opacity = String(this.shownOpacity);
+    this.resize();
+  }
+
   private resize() {
     const w = this.canvas.clientWidth || innerWidth;
     const h = this.canvas.clientHeight || innerHeight;
-    if (w === this.width && h === this.height) return;
-    this.width = w;
-    this.height = h;
-    this.renderer.setSize(w, h, false);
-    for (const p of this.pieces) p.resize(w, h);
+    if (w !== this.width || h !== this.height) {
+      this.width = w;
+      this.height = h;
+      this.renderer.setSize(w, h, false);
+    }
+    // Only the piece on screen is resized; the others catch up when they return.
+    if (this.active) this.fit(this.active);
+  }
+
+  private fit(piece: Piece) {
+    const size = `${this.width}x${this.height}`;
+    if (this.sized.get(piece) === size) return;
+    this.sized.set(piece, size);
+    piece.resize(this.width, this.height);
   }
 
   /** Start or stop the loop to match what is on screen. */
   wake() {
-    const run = !this.lost && !document.hidden && [...this.inView].some((p) => !p.idle);
+    const next = [...this.inView].find((p) => !p.idle);
+    const run = !this.lost && !document.hidden && !!next;
+    if (run && next !== this.active) this.mount(next!);
     this.canvas.classList.toggle('is-live', run);
     if (run && !this.raf) {
       this.timer.reset();
@@ -126,8 +173,8 @@ export class Stage {
   /** Free the GPU and remove the canvas (the probe chose the poster). */
   destroy() {
     const lost = this.lost;
-    this.onLost = null;
     this.lost = true;
+    this.gone();
     this.stop();
     this.renderer.dispose();
     if (!lost) this.renderer.forceContextLoss();
@@ -144,6 +191,11 @@ export class Stage {
     this.timer.update(now);
     // Clamp: a long stall (tab switch, GC) should not jump the animation.
     const dt = Math.min(this.timer.getDelta(), 1 / 20);
-    for (const p of this.inView) if (!p.idle) p.frame(this.renderer, dt, now / 1000);
+    // One piece draws at a time: the canvas is where it is.
+    const p = this.active;
+    if (!p || p.idle || !this.inView.has(p)) return void this.wake();
+    const opacity = p.opacity ?? 1;
+    if (opacity !== this.shownOpacity) this.canvas.style.opacity = String((this.shownOpacity = opacity));
+    p.frame(this.renderer, dt, now / 1000);
   };
 }

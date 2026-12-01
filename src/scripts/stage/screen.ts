@@ -2,7 +2,7 @@
 // and the tube itself as a shader: HDR phosphor (the lens bloom picks it up),
 // scanlines, the shadow mask, ghosting, curvature, the power-on line, static,
 // and the dusty glass with the lamp reflected in it.
-import { CanvasTexture, ShaderMaterial, LinearFilter, SRGBColorSpace } from 'three';
+import { CanvasTexture, ShaderMaterial, LinearFilter, SRGBColorSpace, Vector3, Vector4, type Texture } from 'three';
 
 const W = 1024;
 const H = 768;
@@ -140,11 +140,25 @@ export class ScreenPicture {
   }
 }
 
-/** The glass. Unlit: the tube makes its own light. Output is linear HDR. */
-export function screenMaterial(picture: CanvasTexture, size: { w: number; h: number; r: number; bow: number }) {
+/**
+ * The glass. Unlit: the tube makes its own light. Output is linear HDR.
+ *
+ * `media` turns it into a monitor (the Operations CRT): the tube shows an image
+ * (`uMedia`, placed by `uFit`: scale xy and offset zw from the screen's UV),
+ * with `picture` drawn over it as transparent chrome (the readouts). It shows
+ * screenshots people should read, so it is gentler: less gain, spread and mask.
+ */
+export function screenMaterial(picture: CanvasTexture, size: { w: number; h: number; r: number; bow: number }, { media = false } = {}) {
   return new ShaderMaterial({
+    defines: media ? { MEDIA: 1 } : {},
     uniforms: {
       uPicture: { value: picture },
+      uMedia: { value: null as Texture | null },
+      uFit: { value: new Vector4(1, 1, 0, 0) },
+      uCrop: { value: new Vector3(1, 0, 0) }, // zoom and pan within the fitted image
+      uGain: { value: media ? 0.78 : 2.0 }, // phosphor brightness in HDR: how much the bloom catches
+      uSpread: { value: media ? 0.05 : 0.12 }, // phosphor bleed into the neighbouring pixels
+      uMask: { value: media ? 0.14 : 0.35 }, // the shadow mask's strength at rest
       uSize: { value: [size.w, size.h] },
       uShape: { value: [size.r, size.bow] },
       uTime: { value: 0 },
@@ -171,7 +185,7 @@ export function screenMaterial(picture: CanvasTexture, size: { w: number; h: num
     fragmentShader: /* glsl */ `
       uniform sampler2D uPicture;
       uniform vec2 uSize, uShape;
-      uniform float uTime, uLine, uOpen, uOn, uStatic, uDive, uLamp, uRoll;
+      uniform float uTime, uLine, uOpen, uOn, uStatic, uDive, uLamp, uRoll, uGain, uSpread, uMask;
       varying vec2 vUv;
       varying vec3 vNormal;
       varying vec3 vView;
@@ -192,15 +206,39 @@ export function screenMaterial(picture: CanvasTexture, size: { w: number; h: num
         return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
       }
 
+      #ifdef MEDIA
+      uniform sampler2D uMedia;
+      uniform vec4 uFit;
+      uniform vec3 uCrop;
+      // The image where the fit puts it (black round it), and the chrome on top.
+      vec3 src(vec2 uv) {
+        vec2 m = (uv - 0.5) * uFit.xy + 0.5 + uFit.zw;
+        vec3 c = vec3(0.0);
+        if (m.x > 0.0 && m.x < 1.0 && m.y > 0.0 && m.y < 1.0) c = texture2D(uMedia, (m - 0.5) / uCrop.x + 0.5 + uCrop.yz).rgb;
+        vec4 o = texture2D(uPicture, uv);
+        return mix(c, o.rgb, o.a);
+      }
+      #else
+      vec3 src(vec2 uv) { return texture2D(uPicture, uv).rgb; }
+      #endif
+
+      #ifdef MEDIA
+      const float GHOST = 0.06;
+      const float HAZE = 0.35;
+      #else
+      const float GHOST = 0.14;
+      const float HAZE = 1.0;
+      #endif
+
       vec3 picture(vec2 uv) {
         vec2 px = 1.0 / vec2(1024.0, 768.0);
-        vec3 c = texture2D(uPicture, uv).rgb;
+        vec3 c = src(uv);
         // Ghost: a faint echo to the right, like a long cable run.
-        c += texture2D(uPicture, uv - vec2(9.0, 0.0) * px).rgb * 0.14;
+        c += src(uv - vec2(9.0, 0.0) * px) * GHOST;
         // Phosphor spread.
-        vec3 b = texture2D(uPicture, uv + vec2(2.5, 0.0) * px).rgb + texture2D(uPicture, uv - vec2(2.5, 0.0) * px).rgb
-               + texture2D(uPicture, uv + vec2(0.0, 2.5) * px).rgb + texture2D(uPicture, uv - vec2(0.0, 2.5) * px).rgb;
-        return c + b * 0.12;
+        vec3 b = src(uv + vec2(2.5, 0.0) * px) + src(uv - vec2(2.5, 0.0) * px)
+               + src(uv + vec2(0.0, 2.5) * px) + src(uv - vec2(0.0, 2.5) * px);
+        return c + b * uSpread;
       }
 
       void main() {
@@ -230,15 +268,23 @@ export function screenMaterial(picture: CanvasTexture, size: { w: number; h: num
 
         vec3 col = vec3(0.0);
         if (sUv.y > 0.0 && sUv.y < 1.0) col = picture(vec2(sUv.x + jit, uRoll > 0.0 ? ry : sUv.y)) * blank;
-        col = pow(max(col, 0.0), vec3(1.15)) * 2.0;            // phosphor in HDR: the bloom catches it
+        col = pow(max(col, 0.0), vec3(1.15)) * uGain;          // phosphor in HDR: the bloom catches it
         col += vec3(0.010, 0.014, 0.013) * (1.0 + bar * 0.6);   // the raster's own glow
 
         // Scanlines, and up close the shadow mask's red, green and blue stripes.
         float scan = 0.72 + 0.28 * sin(sUv.y * 260.0 * 6.2832);
-        col *= scan;
         float stripe = mod(floor(vUv.x * 1024.0 * mix(1.0, 0.5, uDive)), 3.0);
         vec3 mask = vec3(stripe == 0.0 ? 1.0 : 0.62, stripe == 1.0 ? 1.0 : 0.62, stripe == 2.0 ? 1.0 : 0.62);
-        col *= mix(vec3(1.0), mask, 0.35 + 0.5 * uDive);
+        float maskK = uMask + 0.5 * uDive;
+        #ifdef MEDIA
+        // A small monitor has fewer pixels than the tube has lines: fade the
+        // lines and the mask to their average before they turn to moiré.
+        float fine = smoothstep(0.75, 0.35, fwidth(sUv.y * 260.0));
+        scan = mix(0.86, scan, fine);
+        maskK *= smoothstep(0.9, 0.4, fwidth(vUv.x * 1024.0));
+        #endif
+        col *= scan;
+        col *= mix(vec3(1.0), mask, maskK);
         col *= 0.975 + 0.025 * sin(uTime * 59.0);   // flicker: a few percent, never a flash
 
         // The line is white-hot while it is thin.
@@ -264,7 +310,7 @@ export function screenMaterial(picture: CanvasTexture, size: { w: number; h: num
         float lamp = exp(-dot(lp * vec2(1.0, 1.6), lp * vec2(1.0, 1.6)) * 80.0) * 0.22
                    + exp(-dot(lp, lp) * 6.0) * 0.05;
         glass += vec3(1.0, 0.82, 0.6) * lamp * uLamp * (0.7 + 0.6 * smudge) * (1.0 - 0.8 * uDive);
-        glass += vec3(0.05) * dust * (0.4 + uLamp * 0.6);
+        glass += vec3(0.05) * dust * (0.4 + uLamp * 0.6) * HAZE;
         col += glass;
 
         // Dark rim where the glass meets the bezel.

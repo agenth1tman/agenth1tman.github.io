@@ -456,6 +456,15 @@ html:not(.js) .crt__roll {
 .tv-poster.is-live {
   visibility: visible;
 }
+/* Inside a set piece's own frame (the Operations monitor): fills it and
+   scrolls with it. */
+.stage.stage--hosted {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+}
 
 /* ---------- Motion utilities (JS adds these classes and layers) ---------- */
 html.is-held {

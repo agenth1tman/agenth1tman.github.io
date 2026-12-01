@@ -1,6 +1,7 @@
 ---
 import { Picture } from 'astro:assets';
 import type { ImageMetadata } from 'astro';
+import { placeholder } from '../lib/placeholder';
 
 interface Props {
   src: ImageMetadata;
@@ -11,30 +12,30 @@ interface Props {
   name: string;
   /** figure and map get the "classified intel" paper mount and grid. */
   kind?: 'screen' | 'figure' | 'map';
-  /** 'night' recolours a light UI into ink and red. */
-  grade?: 'none' | 'night';
   sizes?: string;
   eager?: boolean;
 }
 
-const { src, alt, code, name, kind = 'screen', grade = 'none', sizes = '(max-width: 900px) 100vw, 60vw', eager = false } = Astro.props;
+const { src, alt, code, name, kind = 'screen', sizes = '(max-width: 900px) 100vw, 60vw', eager = false } = Astro.props;
+const ph = await placeholder(src);
 ---
 
-<figure class:list={['exhibit frame', `exhibit--${kind}`, { 'exhibit--night': grade === 'night' }]}>
+<figure class:list={['exhibit frame', `exhibit--${kind}`]}>
   <div class="frame__label hud" aria-hidden="true">
     <span>{code} — {name}</span>
     <span>{kind === 'screen' ? 'Capture' : kind === 'map' ? 'Map' : 'Figure'}</span>
   </div>
-  <div class="exhibit__plate">
+  <div class="exhibit__plate" style={ph ? `--ph: url(${ph})` : undefined}>
     <span class="frame__marks" aria-hidden="true"></span>
     <Picture
       src={src}
       alt={alt}
       formats={['avif', 'webp']}
-      widths={[480, 800, 1200, 1600].filter((w) => w <= src.width)}
+      widths={[360, 560, 800, 1200, 1600].filter((w) => w <= src.width)}
       sizes={sizes}
       loading={eager ? 'eager' : 'lazy'}
       decoding="async"
+      fetchpriority={eager ? 'high' : undefined}
     />
   </div>
 </figure>
@@ -47,7 +48,18 @@ const { src, alt, code, name, kind = 'screen', grade = 'none', sizes = '(max-wid
     position: relative;
     background: var(--ink-3);
   }
+  /* The blurred stand-in, under a screenshot until it arrives. */
+  .exhibit--screen .exhibit__plate::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--ph, none) center / cover no-repeat;
+    filter: blur(14px);
+    clip-path: inset(0);
+    pointer-events: none;
+  }
   .exhibit__plate :global(img) {
+    position: relative;
     width: 100%;
     height: auto;
   }
@@ -71,17 +83,5 @@ const { src, alt, code, name, kind = 'screen', grade = 'none', sizes = '(max-wid
     position: relative;
     background: #fff;
     box-shadow: 0 0 0 1px rgb(10 11 10 / 0.25);
-  }
-  /* Night grade: invert to a dark UI, then multiply with red so light becomes signal and dark stays ink. */
-  .exhibit--night .exhibit__plate :global(img) {
-    filter: grayscale(1) invert(1) contrast(1.2) brightness(0.95);
-  }
-  .exhibit--night .exhibit__plate::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: #ff8a7f;
-    mix-blend-mode: multiply;
-    pointer-events: none;
   }
 </style>

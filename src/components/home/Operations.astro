@@ -1,9 +1,30 @@
 ---
+import { Picture, getImage } from 'astro:assets';
 import Exhibit from '../Exhibit.astro';
 import { getFeatured } from '../../lib/projects';
 import { formatRange, pad } from '../../lib/format';
+import { placeholder } from '../../lib/placeholder';
 
 const featured = await getFeatured();
+
+// What the monitor shows for each file (operations.ts, stage/ops.ts): up to
+// three frames, the cover first, each as a small WebP for the first paint and
+// larger ones once it is on screen.
+const FRAMES = 3;
+const monitor = await Promise.all(
+  featured.map(async (p) => {
+    const d = p.data;
+    const list = [...(d.cover ? [{ src: d.cover, kind: d.coverKind }] : []), ...d.media].slice(0, FRAMES);
+    const frames = await Promise.all(
+      list.map(async ({ src, kind }) => {
+        const at = async (width: number) => (await getImage({ src, width: Math.min(width, src.width), format: 'webp', quality: 74 })).src;
+        return { s: await at(400), m: await at(720), l: await at(1100), w: src.width, h: src.height, kind };
+      }),
+    );
+    return { code: d.code, title: d.title, frames };
+  }),
+);
+const posters = await Promise.all(featured.map((p) => (p.data.cover ? placeholder(p.data.cover) : undefined)));
 ---
 
 <section id="operations" class="section ops" aria-labelledby="ops-title">
@@ -18,73 +39,121 @@ const featured = await getFeatured();
       </p>
     </header>
 
-    <ol class="ops__list" role="list">
-      {
-        featured.map((p, i) => {
-          const d = p.data;
-          return (
-            <li class="op" id={`op-${p.id}`}>
-              <article class="op__grid" aria-labelledby={`op-${p.id}-title`}>
-                <div class="op__data">
-                  <div class="op__top">
-                    <span class="op__code" aria-hidden="true">
-                      {d.code}
-                    </span>
-                    <span class:list={['status', `status--${d.status.toLowerCase()}`]}>{d.status}</span>
-                  </div>
-                  <h3 id={`op-${p.id}-title`} class="h3 op__title">
-                    <span class="visually-hidden">{d.code}: </span>
-                    {d.title}
-                  </h3>
-                  <p class="op__class label dim">{d.classification}</p>
-
-                  <dl class="op__meta">
-                    <div>
-                      <dt class="label dim">Date</dt>
-                      <dd>{formatRange(d.date, d.dateEnd)}</dd>
+    <div class="ops__deck" data-ops-deck data-ops-frames={JSON.stringify(monitor)}>
+      <!-- The monitor and the index. Scripted only: without JS each file shows its own exhibit. -->
+      <div class="ops__bay" data-ops-bay>
+        <div class="bay">
+          <div class="bay__label hud" aria-hidden="true">
+            <span data-bay-name>{featured[0] && `Exhibit 01 — ${featured[0].data.title}`}</span>
+            <span data-bay-frame>Frame 01</span>
+          </div>
+          <div class="bay__screen frame" data-ops-host aria-hidden="true">
+            <span class="frame__marks"></span>
+            <div class="bay__posters">
+              {
+                featured.map((p, i) =>
+                  p.data.cover ? (
+                    <div class:list={['bay__poster', { 'is-current': i === 0 }]} data-poster={i} style={posters[i] ? `--ph: url(${posters[i]})` : undefined}>
+                      <Picture
+                        src={p.data.cover}
+                        alt=""
+                        formats={['avif', 'webp']}
+                        widths={[360, 560, 800, 1100].filter((w) => w <= p.data.cover!.width)}
+                        sizes="(max-width: 899px) 92vw, 50vw"
+                        loading="lazy"
+                        decoding="async"
+                      />
                     </div>
-                    {d.team && (
-                      <div class="op__meta-wide">
-                        <dt class="label dim">Team</dt>
-                        <dd>{d.team}</dd>
+                  ) : null,
+                )
+              }
+            </div>
+          </div>
+          <nav class="rail" aria-label="Operations index">
+            <ol role="list">
+              {
+                featured.map((p, i) => (
+                  <li>
+                    <a class="rail__link" href={`#op-${p.id}`} data-rail={i} aria-current={i === 0 ? 'true' : undefined}>
+                      <span class="rail__code hud">{pad(i + 1)}</span>
+                      <span class="rail__name">{p.data.title}</span>
+                      <span class="rail__bar" aria-hidden="true"><i></i></span>
+                    </a>
+                  </li>
+                ))
+              }
+            </ol>
+          </nav>
+        </div>
+      </div>
+
+      <ol class="ops__list" role="list">
+        {
+          featured.map((p, i) => {
+            const d = p.data;
+            return (
+              <li class:list={['op', { 'is-current': i === 0 }]} id={`op-${p.id}`} data-op={i}>
+                <article class="op__grid" aria-labelledby={`op-${p.id}-title`}>
+                  <div class="op__data">
+                    <div class="op__top">
+                      <span class="op__code" aria-hidden="true">
+                        {d.code}
+                      </span>
+                      <span class:list={['status', `status--${d.status.toLowerCase()}`]}>{d.status}</span>
+                    </div>
+                    <h3 id={`op-${p.id}-title`} class="h3 op__title">
+                      <span class="visually-hidden">{d.code}: </span>
+                      {d.title}
+                    </h3>
+                    <p class="op__class label dim">{d.classification}</p>
+
+                    <dl class="op__meta">
+                      <div>
+                        <dt class="label dim">Date</dt>
+                        <dd>{formatRange(d.date, d.dateEnd)}</dd>
                       </div>
-                    )}
-                    <div class="op__meta-wide">
-                      <dt class="label dim">Stack</dt>
-                      <dd>{d.stack.join(' · ')}</dd>
-                    </div>
-                  </dl>
+                      {d.team && (
+                        <div class="op__meta-wide">
+                          <dt class="label dim">Team</dt>
+                          <dd>{d.team}</dd>
+                        </div>
+                      )}
+                      <div class="op__meta-wide">
+                        <dt class="label dim">Stack</dt>
+                        <dd>{d.stack.join(' · ')}</dd>
+                      </div>
+                    </dl>
 
-                  <p class="op__brief">{d.summary}</p>
+                    <p class="op__brief">{d.summary}</p>
+                    {d.cover && d.coverAlt && <p class="op__alt">Exhibit: {d.coverAlt}</p>}
 
-                  <a class="btn btn--primary bracket op__open" href={`/ops/${p.id}`} aria-label={`Open file: ${d.title}`}>
-                    Open file
-                    <svg viewBox="0 0 14 14" aria-hidden="true">
-                      <path d="M1 7h11M7 2l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.5" />
-                    </svg>
-                  </a>
-                </div>
-
-                {d.cover && (
-                  <div class="op__media">
-                    <Exhibit
-                      src={d.cover}
-                      alt={d.coverAlt ?? ''}
-                      code={`Exhibit ${pad(i + 1)}`}
-                      name={d.title}
-                      kind={d.coverKind}
-                      grade={d.grade}
-                      sizes="(max-width: 900px) 100vw, 58vw"
-                    />
+                    <a class="btn btn--primary bracket op__open" href={`/ops/${p.id}`} aria-label={`Open file: ${d.title}`}>
+                      Open file
+                      <svg viewBox="0 0 14 14" aria-hidden="true">
+                        <path d="M1 7h11M7 2l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.5" />
+                      </svg>
+                    </a>
                   </div>
-                )}
-              </article>
-            </li>
-          );
-        })
-      }
-    </ol>
 
+                  {d.cover && (
+                    <div class="op__media">
+                      <Exhibit
+                        src={d.cover}
+                        alt={d.coverAlt ?? ''}
+                        code={`Exhibit ${pad(i + 1)}`}
+                        name={d.title}
+                        kind={d.coverKind}
+                        sizes="(max-width: 900px) 100vw, 58vw"
+                      />
+                    </div>
+                  )}
+                </article>
+              </li>
+            );
+          })
+        }
+      </ol>
+    </div>
   </div>
 </section>
 
@@ -104,6 +173,10 @@ const featured = await getFeatured();
     grid-column: 1 / -1;
   }
 
+  /* ---------- Without JS: the files in a column, each with its exhibit ---------- */
+  .ops__bay {
+    display: none;
+  }
   .op {
     border-top: 1px solid var(--line-strong);
     padding-block: var(--s-7) var(--s-9);
@@ -154,6 +227,9 @@ const featured = await getFeatured();
     max-width: 52ch;
     margin-bottom: var(--s-6);
   }
+  .op__alt {
+    display: none;
+  }
   .op__media {
     padding-top: var(--s-2);
   }
@@ -172,6 +248,232 @@ const featured = await getFeatured();
     }
     .op__open {
       width: 100%;
+    }
+  }
+
+  /* ---------- Scripted: one file at a time beside the monitor ---------- */
+  :global(html.js) .ops__deck {
+    --bay-top: var(--header-h);
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: clamp(32px, 5vw, 80px);
+  }
+  :global(html.js) .ops__bay {
+    display: block;
+    grid-column: 2;
+    grid-row: 1;
+  }
+  :global(html.js) .ops__list {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  :global(html.js) .op__media {
+    display: none;
+  }
+  :global(html.js) .op__alt {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
+  :global(html.js) .op__grid {
+    display: block;
+  }
+  /* Each file holds the view on its own; the ones you are not reading recede. */
+  :global(html.js) .op {
+    display: flex;
+    align-items: center;
+    min-height: calc(100svh - var(--header-h));
+    padding-block: var(--s-8);
+    border-top: 0;
+    /* The page already pads anchor jumps below the header; land the file flush under it. */
+    scroll-margin-top: calc(var(--s-4) * -1);
+    opacity: 0.4;
+    transition: opacity 0.45s var(--ease-out, ease-out);
+  }
+  :global(html.js) .op.is-current,
+  :global(html.js) .op:focus-within {
+    opacity: 1;
+  }
+  :global(html.js) .op__grid {
+    width: 100%;
+  }
+
+  .bay {
+    position: sticky;
+    top: var(--bay-top);
+    height: calc(100svh - var(--bay-top));
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: var(--s-4);
+    padding-block: var(--s-5);
+  }
+  .bay__label {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--s-4);
+    color: var(--bone-dim);
+    min-height: 1.4em;
+  }
+  .bay__screen {
+    position: relative;
+    aspect-ratio: 4 / 3;
+    background: var(--ink);
+    /* Never taller than the room left for it. */
+    max-height: calc(100svh - var(--bay-top) - 190px);
+    width: 100%;
+    margin-inline: auto;
+  }
+  .bay__screen .frame__marks {
+    z-index: 3;
+  }
+  /* The poster: the file's cover on a dark tube, shown until the 3D monitor is
+     in, and as the whole thing for reduced motion and weak devices. */
+  .bay__posters {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    transition: opacity 0.4s ease-out, visibility 0s 0.4s;
+  }
+  .bay__poster {
+    position: absolute;
+    inset: 7% 6%;
+    display: none;
+    border-radius: 3% / 4%;
+    overflow: hidden;
+    background: var(--ink-3) var(--ph, none) center / contain no-repeat;
+    box-shadow: 0 0 0 1px var(--line);
+  }
+  .bay__poster.is-current,
+  .bay__poster.is-next {
+    display: block;
+  }
+  .bay__poster.is-next {
+    opacity: 0;
+  }
+  .bay__poster :global(picture),
+  .bay__poster :global(img) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+  /* Scanlines and the tube's dark corners over the still. */
+  .bay__poster::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 80% 75% at 50% 50%, transparent 60%, rgb(0 0 0 / 0.55) 100%),
+      repeating-linear-gradient(to bottom, rgb(0 0 0 / 0) 0 2px, rgb(0 0 0 / 0.18) 2px 3px);
+    pointer-events: none;
+  }
+  .bay.is-3d .bay__posters {
+    opacity: 0;
+    visibility: hidden;
+  }
+
+  .rail ol {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: var(--s-2);
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .rail__link {
+    display: grid;
+    gap: 6px;
+    padding-block: var(--s-2);
+    color: var(--bone-dim);
+    text-decoration: none;
+    min-width: 0;
+  }
+  .rail__name {
+    font-size: var(--fs-small);
+    line-height: 1.25;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .rail__bar {
+    position: relative;
+    height: 2px;
+    background: var(--line);
+    overflow: hidden;
+  }
+  .rail__bar i {
+    position: absolute;
+    inset: 0;
+    background: var(--signal);
+    transform: scaleX(0);
+    transform-origin: left center;
+    /* Filled every frame while you scroll: its own layer, so it never repaints. */
+    will-change: transform;
+  }
+  .rail__link[aria-current='true'] {
+    color: var(--bone);
+  }
+  .rail__link:hover {
+    color: var(--bone);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :global(html.js) .op {
+      transition-duration: 0.15s;
+    }
+    .bay__posters {
+      transition-duration: 0.15s, 0s;
+    }
+  }
+
+  /* Phones and narrow windows: the monitor rides at the top while the files scroll under it. */
+  @media (max-width: 899px) {
+    :global(html.js) .ops__deck {
+      display: block;
+    }
+    :global(html.js) .ops__bay {
+      position: sticky;
+      top: var(--header-h);
+      z-index: 2;
+      background: var(--ink);
+      box-shadow: 0 1px 0 var(--line), 0 18px 18px -12px var(--ink);
+      margin-inline: calc(var(--gutter) * -1);
+      padding-inline: var(--gutter);
+    }
+    .bay {
+      position: static;
+      height: auto;
+      gap: 14px;
+      padding-block: var(--s-3) 0;
+    }
+    .bay__screen {
+      aspect-ratio: 16 / 10;
+      max-height: none;
+    }
+    .bay__poster {
+      inset: 5% 4%;
+    }
+    .rail__name {
+      display: none;
+    }
+    .rail__link {
+      min-height: 44px;
+      align-content: center;
+      justify-items: start;
+    }
+    :global(html.js) .op {
+      display: block;
+      min-height: 0;
+      padding-block: var(--s-8) var(--s-7);
+      border-top: 1px solid var(--line);
+      scroll-margin-top: calc(var(--bay-h, 0px) - var(--s-4));
+    }
+    :global(html.js) .op:first-child {
+      border-top: 0;
     }
   }
 </style>

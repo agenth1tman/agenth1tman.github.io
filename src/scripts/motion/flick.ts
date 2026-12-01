@@ -7,6 +7,18 @@ import { reduced } from './env';
 const COOLDOWN_MS = 500;
 let last = -Infinity;
 
+/**
+ * Take the next flash slot, if there is one. Everything that flashes (these
+ * flicks, the Operations monitor's channel changes) shares it, so together
+ * they stay at two a second at most.
+ */
+export function claimFlash() {
+  const now = performance.now();
+  if (now - last < COOLDOWN_MS) return false;
+  last = now;
+  return true;
+}
+
 function overlay(plate: HTMLElement) {
   let fx = plate.querySelector<HTMLElement>(':scope > .flick');
   if (!fx) {
@@ -30,9 +42,7 @@ export function flick(plate: HTMLElement, { onFlick, strength = 0.55 }: { onFlic
     if (media) gsap.fromTo(media, { opacity: 0 }, { opacity: 1, duration: 0.15, ease: 'none' });
     return true;
   }
-  const now = performance.now();
-  if (now - last < COOLDOWN_MS) return false;
-  last = now;
+  if (!claimFlash()) return false;
 
   const fx = overlay(plate);
   const grain = fx.firstElementChild!;

@@ -179,6 +179,19 @@ export class Post {
     this.pass(this.blurMat, a);
   }
 
+  /**
+   * Compile a scene's materials for the lens's HDR target, which needs other
+   * variants than the screen (no tone mapping). Resolves once they are linked.
+   */
+  compileScene(scene: Scene, camera: Camera) {
+    const r = this.renderer;
+    const prev = r.getRenderTarget();
+    r.setRenderTarget(this.target);
+    const done = r.compileAsync(scene, camera);
+    r.setRenderTarget(prev);
+    return done;
+  }
+
   /** Start compiling the lens passes ahead of their first use. */
   compile() {
     for (const mat of [this.brightMat, this.blurMat, this.composite]) {

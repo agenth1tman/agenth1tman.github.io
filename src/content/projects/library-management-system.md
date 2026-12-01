@@ -18,7 +18,6 @@ links:
   download: https://github.com/agenth1tman/Library-Management-System/releases/latest
 cover: ../../assets/projects/library-management-system/library.png
 coverAlt: The library catalogue of 15 sample books, with search-as-you-type, loan status and filters for on the shelf, on loan and overdue.
-grade: night
 media:
   - src: ../../assets/projects/library-management-system/today.png
     alt: The Today screen, listing books that are overdue or due soon.
