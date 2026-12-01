@@ -37,6 +37,7 @@ import {
   MixOperation,
   SRGBColorSpace,
   MathUtils,
+  Raycaster,
   PCFShadowMap,
   AdditiveBlending,
   BackSide,
@@ -44,8 +45,9 @@ import {
   type Object3D,
   type WebGLRenderer,
 } from 'three';
+import { gsap } from 'gsap';
 import type { Piece, Stage } from './stage';
-import { ScreenPicture, screenMaterial } from './screen';
+import { ScreenPicture, screenMaterial, CHANNELS, type OpLine } from './screen';
 import { Post } from './post';
 import { rng } from './textures';
 import { roomSurfaces, folderCard } from './surfaces';
@@ -63,8 +65,10 @@ const LAMP_ANGLE = 0.44;
 const WARM = new Color(1, 0.79, 0.55);
 const PHOSPHOR = 0xcfe1de;
 
-/** The state the power-on and the dive drive. */
+/** The state the power-on, the dive and the visitor's play drive. */
 export interface TvState {
+  channel: number;
+  roll: number;
   line: number;
   open: number;
   on: number;
@@ -208,6 +212,7 @@ type Mats = ReturnType<typeof materials>;
 
 function buildSet(m: Mats) {
   const tv = new Group();
+  const dials: Group[] = [];
 
   // The cabinet: walnut, rounded at the front corners, edges eased.
   const body = tvPath(new Shape(), 0, 0, CAB.w - 0.04, CAB.h - 0.04, 0.05);
@@ -260,6 +265,7 @@ function buildSet(m: Mats) {
     [0.02, 1.1],
   ] as const) {
     const dial = new Group();
+    dials.push(dial);
     dial.add(new Mesh(skirtGeo, m.chrome));
     const knob = new Mesh(knobGeo, m.bakelite);
     knob.position.z = 0.01;
@@ -286,14 +292,22 @@ function buildSet(m: Mats) {
     tv.add(bar);
   }
 
+  // The power button and its lamp.
+  const power = new Group();
+  const button = new Mesh(new CylinderGeometry(0.016, 0.017, 0.014, 32), m.bakelite);
+  button.rotation.x = Math.PI / 2;
+  button.position.set(-0.03, 0, 0.007);
+  power.add(button);
   const ledMat = new MeshBasicMaterial({ color: 0x1a0503 });
   const led = new Mesh(new SphereGeometry(0.006, 20, 10), ledMat);
-  led.position.set(0.372, -0.31, PLATE);
-  tv.add(led);
+  led.position.set(0.028, 0, 0.001);
+  power.add(led);
   const bezel = new Mesh(new CylinderGeometry(0.013, 0.013, 0.004, 32), m.chrome);
   bezel.rotation.x = Math.PI / 2;
-  bezel.position.set(0.372, -0.31, PLATE - 0.001);
-  tv.add(bezel);
+  bezel.position.set(0.028, 0, 0);
+  power.add(bezel);
+  power.position.set(0.372, -0.31, PLATE);
+  tv.add(power);
 
   // The tube's housing tapering away behind: the part that says "CRT".
   const back = new CylinderGeometry(0.6, 1, 1, 4, 1);
@@ -345,7 +359,7 @@ function buildSet(m: Mats) {
   }
 
   shadowed(tv);
-  return { tv, ledMat, front: FRONT };
+  return { tv, ledMat, front: FRONT, dials, power, button };
 }
 
 /** A school AV cart: steel trays with a lip, tube legs, casters. */
@@ -395,6 +409,7 @@ function buildCart(m: Mats) {
     }
 
   // Case files on the lower shelf. The top one is stamped.
+  let topFolder!: Mesh;
   const r = rng(4);
   const folders = [
     ['FILE 0001', true],
@@ -408,6 +423,7 @@ function buildCart(m: Mats) {
     f.position.set(-0.22 + (r() - 0.5) * 0.04, SHELF + 0.016 + n * 0.013, zc + (r() - 0.5) * 0.05);
     f.rotation.y = (r() - 0.5) * 0.2;
     cart.add(f);
+    if (stamp) topFolder = f;
   });
 
   // The set's power cable, off the back of the cart and across the floor.
@@ -421,7 +437,7 @@ function buildCart(m: Mats) {
   ]);
   cart.add(new Mesh(new TubeGeometry(cable, 80, 0.008, 8), m.rubber));
 
-  return shadowed(cart);
+  return { cart: shadowed(cart), topFolder };
 }
 
 /** The hanging lamp: cord, enamel shade, bare bulb, its cone of light and dust. */
@@ -562,10 +578,10 @@ function buildLamp(phone: boolean) {
   });
   const dust = new Points(dustGeo, dustMat);
 
-  return { pivot, light, dust, dustMat };
+  return { pivot, light, dust, dustMat, shade: outer };
 }
 
-export async function createTv(stage: Stage, el: HTMLElement) {
+export async function createTv(stage: Stage, el: HTMLElement, ops: OpLine[] = []) {
   const { renderer, phone } = stage;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFShadowMap;
@@ -575,9 +591,10 @@ export async function createTv(stage: Stage, el: HTMLElement) {
   scene.fog = new Fog(0x050605, 5, 12);
 
   const m = materials(await roomSurfaces(phone));
-  const { tv, ledMat, front } = buildSet(m);
+  const { tv, ledMat, front, dials, power, button } = buildSet(m);
   scene.add(tv);
-  scene.add(buildCart(m));
+  const { cart, topFolder } = buildCart(m);
+  scene.add(cart);
   const lamp = buildLamp(phone);
   scene.add(lamp.pivot, lamp.dust);
 
@@ -592,7 +609,7 @@ export async function createTv(stage: Stage, el: HTMLElement) {
     gp.setZ(i, 0.042 * (1 - u * u) * (1 - v * v));
   }
   glassGeo.computeVertexNormals();
-  const picture = new ScreenPicture();
+  const picture = new ScreenPicture(ops);
   const glassMat = screenMaterial(picture.texture, { w: gw, h: gh, r: HOLE.r, bow: HOLE.bow });
   const glass = new Mesh(glassGeo, glassMat);
   glass.position.set(HOLE.x, HOLE.y, front - 0.012);
@@ -631,9 +648,9 @@ export async function createTv(stage: Stage, el: HTMLElement) {
   const camera = new PerspectiveCamera(30, 1, 0.01, 40);
   const post = new Post(renderer, { samples: 4 });
 
-  // Starts dark: the power-on (dive.ts) brings it up. `dive` is the scroll
-  // target; the camera eases toward it each frame so touch scrolling stays smooth.
-  const state: TvState = { line: 0, open: 0, on: 0, static: 0, typed: 0, cursor: false, dive: 0, led: 0 };
+  // Starts dark: the power-on brings it up. `dive` is the scroll target; the
+  // camera eases toward it each frame so touch scrolling stays smooth.
+  const state: TvState = { channel: 0, roll: 0, line: 0, open: 0, on: 0, static: 0, typed: 0, cursor: false, dive: 0, led: 0 };
   const total = picture.total;
 
   // Framing. The wide shot keeps the set in view at any aspect: phones fit its
@@ -650,6 +667,7 @@ export async function createTv(stage: Stage, el: HTMLElement) {
   const lookEnd = new Vector3(HOLE.x, HOLE.y, -2);
   const pos = new Vector3();
   const aim = new Vector3();
+  const up = new Vector3(0, 1, 0);
   let fill = 0.8; // camera distance from the glass at which the picture fills the view
   let aspect = 1;
   let dive = 0;
@@ -680,6 +698,99 @@ export async function createTv(stage: Stage, el: HTMLElement) {
   const ledOn = new Color(0xff2a1c).multiplyScalar(1.8);
   const ledOff = new Color(0x1a0503);
 
+  // ---- Play: what the visitor can touch.
+  // The camera leans toward the pointer (or the phone's tilt) and can be
+  // dragged round the set a little; it springs back on release.
+  const lean = { x: 0, y: 0, tx: 0, ty: 0 };
+  const orbit = { yaw: 0, target: 0 };
+  // The lamp is a pendulum: a push sets it swinging, and it settles.
+  const swing = { z: 0, x: 0, vz: 0, vx: 0 };
+  const targets = { channel: dials[0], hold: dials[1], power, lamp: lamp.shade, file: topFolder, screen: glass };
+  type Target = keyof typeof targets;
+  for (const [name, o] of Object.entries(targets)) o.userData.hit = name;
+  const pickable = Object.values(targets);
+  const ray = new Raycaster();
+  const ndc = new Vector2();
+  const lift = new Map<Target, number>();
+  let hovered: Target | null = null;
+  let lastChannel = -Infinity;
+  let busy = false; // a power change is running
+  let sound: (name: 'tick' | 'static' | 'power' | 'type' | 'blip') => void = () => {};
+
+  const folderY = topFolder.position.y;
+  const dialScale = (d: Group, k: number) => d.scale.setScalar(1 + 0.06 * k);
+
+  /** The power-on: a scan line, the picture opening out of it, one burst of static, the readout typed in. */
+  function powerOn(quick = 1, onDone?: () => void) {
+    busy = true;
+    sound('power');
+    let typed = state.channel === 0 ? 0 : total;
+    Object.assign(state, { on: 1, led: 1, cursor: true, typed });
+    const tl = gsap
+      .timeline({
+        onComplete: () => {
+          busy = false;
+          onDone?.();
+        },
+      })
+      .fromTo(state, { line: 0, open: 0 }, { line: 1, duration: 0.16 * quick, ease: 'power2.in' })
+      .to(state, { open: 1, duration: 0.55 * quick, ease: 'expo.out' }, '>-0.02')
+      .fromTo(state, { static: 0.85 }, { static: 0, duration: 0.35, ease: 'power1.in', onStart: () => sound('static') }, '<');
+    if (state.channel === 0)
+      tl.to(
+        state,
+        {
+          typed: total,
+          duration: total * 0.028,
+          ease: 'none',
+          onUpdate: () => {
+            if (Math.floor(state.typed) > typed) {
+              typed = Math.floor(state.typed);
+              sound('type');
+            }
+          },
+        },
+        `<${0.4 * quick}`,
+      );
+  }
+
+  /** Switched off: the picture collapses to a line, the line to a dot, and the dot fades. */
+  function powerOff() {
+    busy = true;
+    sound('blip');
+    gsap
+      .timeline({ onComplete: () => void (busy = false) })
+      .to(state, { open: 0.002, duration: 0.16, ease: 'power2.in' })
+      .to(state, { line: 0.004, duration: 0.14, ease: 'power2.in' })
+      .to(state, { on: 0, led: 0, duration: 0.25, ease: 'power1.out' });
+  }
+
+  function turn(dial: Group, by: number) {
+    gsap.to(dial.rotation, { z: dial.rotation.z + by, duration: 0.35, ease: 'back.out(3)' });
+    sound('tick');
+  }
+
+  /** Next channel, through a short burst of static. At most about two a second. */
+  function nextChannel() {
+    turn(dials[0], -Math.PI / 4);
+    const now = performance.now();
+    if (!state.on || now - lastChannel < 450) return;
+    lastChannel = now;
+    sound('static');
+    gsap.fromTo(state, { static: 0.8 }, { static: 0, duration: 0.3, ease: 'power1.in' });
+    gsap.delayedCall(0.06, () => {
+      state.channel = (state.channel + 1) % CHANNELS;
+      state.typed = total;
+    });
+  }
+
+  /** The vertical hold slips: the frame rolls once through the tube. */
+  function roll() {
+    turn(dials[1], Math.PI / 4);
+    if (!state.on || state.roll > 0) return;
+    gsap.fromTo(state, { roll: 0.0001 }, { roll: 1, duration: 0.9, ease: 'power2.inOut', onComplete: () => void (state.roll = 0) });
+  }
+
   const piece: Piece = {
     el,
     idle: false,
@@ -702,26 +813,51 @@ export async function createTv(stage: Stage, el: HTMLElement) {
       u.uLine.value = state.line;
       u.uOpen.value = state.open;
       u.uOn.value = state.on;
-      u.uStatic.value = state.static;
+      // CH 04 is snow: steady static, which flickers per pixel but never as a whole.
+      u.uStatic.value = Math.max(state.static, state.channel === 3 ? 0.5 : 0);
+      u.uRoll.value = state.roll;
       u.uDive.value = MathUtils.smoothstep(e, 0.55, 0.97);
       // The cursor blinks about once a second (well under the 3-a-second flash limit).
       const blink = state.typed >= total ? Math.floor(now / 0.53) % 2 === 0 : true;
-      picture.draw(state.typed, state.cursor && blink);
+      picture.draw(state.typed, state.cursor && blink, state.channel);
       lamp.dustMat.uniforms.uTime.value = now % 1000;
 
-      // The lamp sways a degree or so on its cord; its shadows sway with it.
-      lamp.pivot.rotation.z = Math.sin(now * 0.62) * 0.018;
-      lamp.pivot.rotation.x = Math.sin(now * 0.41 + 1) * 0.012;
+      // The lamp: a faint sway on its cord, plus any swing the visitor gave it.
+      const k = 5; // g / cord length
+      swing.vz += (-k * swing.z - 0.35 * swing.vz) * dt;
+      swing.vx += (-k * swing.x - 0.35 * swing.vx) * dt;
+      swing.z += swing.vz * dt;
+      swing.x += swing.vx * dt;
+      lamp.pivot.rotation.z = Math.sin(now * 0.62) * 0.018 + swing.z;
+      lamp.pivot.rotation.x = Math.sin(now * 0.41 + 1) * 0.012 + swing.x;
 
       // The room is lit by the picture: its light follows the tube's brightness.
       const lit = state.on * (0.25 + 0.75 * state.open) * (1 + state.static * 0.4);
       screenLight.intensity = 6 * lit * (0.97 + 0.03 * Math.sin(now * 59));
       ledMat.color.copy(state.led > 0.5 ? ledOn : ledOff);
 
-      // A held camera: a slow drift of a few millimetres that settles as it dives.
+      // Hover: dials grow a touch, the stamped file lifts off the pile.
+      for (const name of ['channel', 'hold', 'file'] as Target[]) {
+        const v = lift.get(name) ?? 0;
+        lift.set(name, v + ((hovered === name ? 1 : 0) - v) * (1 - Math.exp(-dt * 14)));
+      }
+      dialScale(dials[0], lift.get('channel')!);
+      dialScale(dials[1], lift.get('hold')!);
+      topFolder.position.y = folderY + 0.025 * lift.get('file')!;
+      topFolder.rotation.z = -0.05 * lift.get('file')!;
+
+      // The camera: the dive's curve, leaning toward the pointer and swung by a
+      // drag, both fading out as it dives; a held drift of a few millimetres.
       const hold = 1 - e;
+      lean.x += (lean.tx - lean.x) * (1 - Math.exp(-dt * 3));
+      lean.y += (lean.ty - lean.y) * (1 - Math.exp(-dt * 3));
+      orbit.yaw += (orbit.target - orbit.yaw) * (1 - Math.exp(-dt * 8));
+      bezier(e, pos);
+      const yaw = (lean.x * 0.16 + orbit.yaw) * hold;
+      pos.sub(look).applyAxisAngle(up, yaw).add(look);
+      pos.y += lean.y * 0.22 * hold;
       shake.set(Math.sin(now * 0.31) * 0.012 + Math.sin(now * 0.83) * 0.004, Math.sin(now * 0.43 + 2) * 0.008, 0);
-      camera.position.copy(bezier(e, pos)).addScaledVector(shake, hold);
+      camera.position.copy(pos).addScaledVector(shake, hold);
       camera.lookAt(aim.lerpVectors(look, lookEnd, MathUtils.smoothstep(e, 0, 0.75)));
       post.render(scene, camera, now);
     },
@@ -732,6 +868,52 @@ export async function createTv(stage: Stage, el: HTMLElement) {
   return {
     state,
     total,
+    powerOn,
+    /** Set the voice player (the sound engine lives in the main bundle). */
+    set sound(fn: typeof sound) {
+      sound = fn;
+    },
+    /** Lean toward a point, -1..1 on each axis (pointer or tilt). */
+    lean(x: number, y: number) {
+      lean.tx = MathUtils.clamp(x, -1, 1);
+      lean.ty = MathUtils.clamp(y, -1, 1);
+    },
+    /** Swing the camera round the set by `yaw` radians (a drag); 0 springs it back. */
+    orbit(yaw: number) {
+      orbit.target = MathUtils.clamp(yaw, -0.55, 0.55);
+    },
+    /** What is under a point in normalised device coordinates, if anything. */
+    pick(x: number, y: number): Target | null {
+      ray.setFromCamera(ndc.set(x, y), camera);
+      for (const hit of ray.intersectObjects(pickable, true)) {
+        let o: Object3D | null = hit.object;
+        while (o && !o.userData.hit) o = o.parent;
+        if (o) return o.userData.hit as Target;
+      }
+      return null;
+    },
+    hover(name: Target | null) {
+      hovered = name;
+    },
+    /** Act on a target. `side` is -1..1, where on screen it was pressed (for the lamp's push). */
+    press(name: Target, side = 0) {
+      if (name === 'channel' || name === 'screen') nextChannel();
+      else if (name === 'hold') roll();
+      else if (name === 'power') {
+        gsap.fromTo(button.position, { z: 0.002 }, { z: 0.007, duration: 0.2, ease: 'power2.out' });
+        sound('tick');
+        if (busy) return;
+        if (state.on) powerOff();
+        else powerOn(0.8);
+      } else if (name === 'lamp') {
+        sound('tick');
+        swing.vz += (side >= 0 ? -1 : 1) * 0.22;
+        swing.vx += 0.06;
+      }
+    },
+    get channel() {
+      return state.channel;
+    },
     /**
      * Compile every shader and draw once before the set is shown or the probe
      * measures it, so neither counts the compile. A browser's first shader

@@ -1,12 +1,16 @@
 ---
 import { getImage } from 'astro:assets';
 import { site, sectionIndex } from '../../data/site';
+import { getFeatured } from '../../lib/projects';
 import posterWide from '../../assets/tv/poster-wide.png';
 import posterTall from '../../assets/tv/poster-tall.png';
 
 // The poster: a still of the 3D set (scripts/render-poster.mjs), for weak
 // devices, reduced motion and no WebGL, and the first frame before WebGL loads.
 // Landscape and portrait are framed separately, like the live scene.
+// CH 02 on the set lists the operations on file.
+const ops = (await getFeatured()).map((p) => [p.data.code, p.data.title]);
+
 const wide = { src: posterWide, widths: [800, 1200, 1600] };
 const tall = { src: posterTall, widths: [430, 645] };
 const [wideAvif, wideWebp, tallAvif, tallWebp] = await Promise.all([
@@ -24,7 +28,7 @@ const [wideAvif, wideWebp, tallAvif, tallWebp] = await Promise.all([
     view and the camera dives into the screen, which hands off to the hero below.
     Without JS it is not shown and the hero is the first thing on the page.
   -->
-  <div class="dive" aria-hidden="true" data-dive>
+  <div class="dive" aria-hidden="true" data-dive data-ops={JSON.stringify(ops)}>
     <div class="tv-poster" data-tv-poster>
       <div class="tv-poster__picture" data-tv-picture>
         <picture>
@@ -35,9 +39,11 @@ const [wideAvif, wideWebp, tallAvif, tallWebp] = await Promise.all([
         </picture>
       </div>
       <span class="tv-poster__line" data-tv-line></span>
+      <span class="tv-poster__tune"></span>
+      <span class="tv-poster__bar"></span>
     </div>
     <p class="dive__cue hud" data-dive-cue>
-      Scroll to enter
+      <span data-dive-cue-text>Scroll to enter</span>
       <svg viewBox="0 0 14 14" aria-hidden="true"><path d="M7 1v11M2 7l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.5" /></svg>
     </p>
   </div>
@@ -94,6 +100,56 @@ const [wideAvif, wideWebp, tallAvif, tallWebp] = await Promise.all([
   :global(html.has-dive) .dive {
     display: block;
     height: var(--dive-h);
+    /* Vertical pans scroll the page; sideways drags turn the set (dive.ts). */
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  /* Tuning in: while the 3D set loads over the poster, faint snow and a slow
+     rolling bar run over the still. Low contrast, no flashes. */
+  .tv-poster__tune {
+    position: absolute;
+    inset: -64px;
+    opacity: 0;
+    background-image: var(--noise, none);
+    transition: opacity 0.4s linear;
+  }
+  .tv-poster__bar {
+    position: absolute;
+    inset: 0 0 auto;
+    height: 30vh;
+    opacity: 0;
+    transition: opacity 0.4s linear;
+    background: linear-gradient(to bottom, transparent, rgb(232 230 223 / 0.07) 50%, transparent);
+    transform: translateY(-30vh);
+  }
+  :global(html.tv-tuning) .tv-poster__tune {
+    opacity: 0.9;
+    background-color: rgb(10 11 10 / 0.18);
+    animation: crt-grain 0.75s steps(1, end) infinite;
+  }
+  :global(html.tv-tuning) .tv-poster__bar {
+    opacity: 1;
+    animation: tune-roll 2.4s linear infinite;
+  }
+  @keyframes tune-roll {
+    to {
+      transform: translateY(130vh);
+    }
+  }
+  :global(html.tv-tuning) .dive__cue svg {
+    display: none;
+  }
+  /* The cue's dots blink while the signal is acquired (once a second). */
+  :global(html.tv-tuning) .dive__cue [data-dive-cue-text]::after {
+    content: ' ...';
+    animation: tune-dots 1s steps(1, end) infinite;
+  }
+  @keyframes tune-dots {
+    50% {
+      opacity: 0;
+    }
   }
   /* The poster pushes in toward the set's screen (its centre in the still). */
   .tv-poster {
@@ -131,6 +187,7 @@ const [wideAvif, wideWebp, tallAvif, tallWebp] = await Promise.all([
     align-items: center;
     gap: var(--s-2);
     translate: -50% 0;
+    white-space: nowrap;
     color: var(--bone-dim);
     pointer-events: none;
     opacity: 0;

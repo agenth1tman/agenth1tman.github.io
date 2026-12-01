@@ -4,9 +4,11 @@
 // when the device gets the 3D version. The frame-rate probe runs while the
 // boot gate is open, so the visitor is reading, not waiting.
 import { gsap } from 'gsap';
-import { reduced } from './motion/env';
+import { reduced, finePointer } from './motion/env';
+import { hudReadout } from './motion/hud';
 import { sound } from './sound/engine';
 import type { BootResult } from './boot';
+import type { OpLine } from './stage/screen';
 
 export type StageMode = '3d' | 'poster';
 
@@ -54,12 +56,12 @@ function rememberMode(mode: StageMode) {
 }
 
 /** Import the stage and build the TV. Resolves null if WebGL fails to start. */
-async function loadTv(track: HTMLElement) {
+async function loadTv(track: HTMLElement, ops: OpLine[]) {
   try {
     const [{ Stage }, { createTv }] = await Promise.all([import('./stage/stage'), import('./stage/tv')]);
     await document.fonts?.load('66px "Departure Mono"').catch(() => {});
     const stage = new Stage();
-    const tv = await createTv(stage, track);
+    const tv = await createTv(stage, track, ops);
     await tv.warm();
     return { stage, tv };
   } catch (err) {
@@ -113,13 +115,16 @@ export function initDive({ gate, returning, onArrive }: Options) {
   const picture = poster.querySelector<HTMLElement>('[data-tv-picture]')!;
   const line = poster.querySelector<HTMLElement>('[data-tv-line]')!;
   const cue = document.querySelector<HTMLElement>('[data-dive-cue]');
+  const cueText = cue?.querySelector<HTMLElement>('[data-dive-cue-text]');
   const header = document.querySelector<HTMLElement>('.site-header');
+  const ops: OpLine[] = JSON.parse(track.dataset.ops ?? '[]');
 
   let mode = chooseMode();
   let three: Awaited<ReturnType<typeof loadTv>> = null;
   let probing = false;
   let powered = false;
   let arrived = false;
+  let progress = 0;
   // Animated by the power-on and the 3D fade-in; combined with scroll each frame.
   const look = { canvas: 0, cue: reduced ? 1 : 0 };
 
@@ -139,10 +144,14 @@ export function initDive({ gate, returning, onArrive }: Options) {
   if (gateOpen && !reduced) gsap.set(picture, { scaleY: 0.004, opacity: 0 });
   poster.classList.add('is-live');
 
-  // ---- Per frame: scroll → dive, fades, the poster's push-in and the cue.
-  let last = { canvas: -1, poster: -1, scale: -1, cue: -1 };
+  /** Whether the visitor can play with the set right now. */
+  const playing = () => !!three && look.canvas >= 0.999 && powered && progress < 0.45;
+
+  // ---- Per frame: scroll → dive, fades, the poster's push-in, the cue and the tuning state.
+  let last = { canvas: -1, poster: -1, scale: -1, cue: -1, cueText: '', tuning: false };
   gsap.ticker.add(() => {
     const p = clamp01((scrollY - start) / length);
+    progress = p;
     const fade = 1 - smooth(p, 0.86, 1);
     if (!arrived && p >= 0.9) {
       arrived = true;
@@ -157,6 +166,9 @@ export function initDive({ gate, returning, onArrive }: Options) {
     // Poster mode pushes into the screen (reduced motion only crossfades).
     const scale = reduced ? 1 : 1 + Math.pow(smooth(p, 0, 0.95), 1.6) * 2.6;
     const cueAlpha = look.cue * (1 - smooth(p, 0, 0.08));
+    // While the 3D set is still on its way, the poster "tunes in".
+    const tuning = powered && mode !== 'poster' && look.canvas < 0.999;
+    const text = tuning ? 'Acquiring signal' : three && look.canvas >= 0.999 ? (finePointer ? 'Scroll to enter · or click the set' : 'Scroll to enter · or touch the set') : 'Scroll to enter';
 
     if (three) {
       three.tv.state.dive = clamp01(p / 0.95);
@@ -172,8 +184,90 @@ export function initDive({ gate, returning, onArrive }: Options) {
       cue.style.opacity = String(cueAlpha);
       cue.classList.toggle('is-live', cueAlpha > 0);
     }
-    last = { canvas, poster: posterAlpha, scale, cue: cueAlpha };
+    if (cueText && text !== last.cueText) cueText.textContent = text;
+    if (tuning !== last.tuning) html.classList.toggle('tv-tuning', tuning);
+    if (!playing() && hovered) hover(null);
+    last = { canvas, poster: posterAlpha, scale, cue: cueAlpha, cueText: text, tuning };
   });
+
+  // ---- Play: lean toward the pointer, drag round the set, click its parts.
+  const labels: Record<string, string> = {
+    channel: 'Dial — change channel',
+    hold: 'Dial — vertical hold',
+    power: 'Power',
+    lamp: 'Lamp — give it a push',
+    file: 'File 0001 — open',
+    screen: 'Screen — change channel',
+  };
+  let hovered: string | null = null;
+  let drag: { x: number; moved: boolean } | null = null;
+  const ndc = (e: PointerEvent) => [(e.clientX / innerWidth) * 2 - 1, -(e.clientY / (three?.stage.height || innerHeight)) * 2 + 1] as const;
+
+  function hover(name: string | null) {
+    if (name === hovered) return;
+    hovered = name;
+    three?.tv.hover(name as never);
+    hudReadout(name ? labels[name] : null);
+    if (name && finePointer) sound.play('tick');
+  }
+  const cursor = () => (track.style.cursor = !playing() ? '' : hovered ? 'pointer' : drag?.moved ? 'grabbing' : 'grab');
+
+  track.addEventListener('pointermove', (e) => {
+    if (!three || !playing()) return cursor();
+    const [x, y] = ndc(e);
+    if (e.pointerType === 'mouse') three.tv.lean(x, y);
+    if (drag) {
+      const dx = (e.clientX - drag.x) / innerWidth;
+      if (Math.abs(dx) > 0.01) drag.moved = true;
+      three.tv.orbit(dx * 1.8);
+    }
+    if (e.pointerType === 'mouse' && !drag?.moved) hover(three.tv.pick(x, y));
+    cursor();
+  });
+  track.addEventListener('pointerdown', (e) => {
+    if (!playing() || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    drag = { x: e.clientX, moved: false };
+    if (e.pointerType === 'mouse') {
+      e.preventDefault();
+      track.setPointerCapture(e.pointerId);
+    }
+  });
+  const release = () => {
+    drag = null;
+    three?.tv.orbit(0);
+    cursor();
+  };
+  track.addEventListener('pointerup', (e) => {
+    const tap = drag && !drag.moved;
+    release();
+    if (!tap || !three || !playing()) return;
+    const [x, y] = ndc(e);
+    const name = three.tv.pick(x, y);
+    if (name === 'file') {
+      sound.play('tick');
+      // The same jump as the nav's FILE link (native anchor scrolling).
+      const link = document.querySelector<HTMLAnchorElement>('.site-header a[href$="#file"]');
+      if (link) link.click();
+      else document.getElementById('file')?.scrollIntoView({ behavior: 'smooth' });
+    } else if (name) three.tv.press(name, x);
+  });
+  // A touch that turns into a scroll is cancelled: let the set spring back.
+  track.addEventListener('pointercancel', release);
+  track.addEventListener('pointerleave', (e) => {
+    if (e.pointerType !== 'mouse') return;
+    three?.tv.lean(0, 0);
+    hover(null);
+  });
+  // Phones: the set leans with the phone's tilt, where the browser gives it
+  // without asking (Android). iOS asks permission, so it gets touch only.
+  if (!finePointer) {
+    let base: number | null = null;
+    addEventListener('deviceorientation', (e) => {
+      if (e.gamma == null || e.beta == null || !three || !playing()) return;
+      base ??= e.beta;
+      three.tv.lean(e.gamma / 25, (base - e.beta) / 25);
+    });
+  }
 
   // ---- Power-on.
   const showCue = () => gsap.to(look, { cue: 1, duration: 0.4, ease: 'power1.out' });
@@ -188,39 +282,13 @@ export function initDive({ gate, returning, onArrive }: Options) {
 
   /**
    * The thunk, a scan line, the picture opening out of it with one burst of
-   * static, then the readout typed in. The 3D set does it on its own tube; the
-   * poster does it full screen. Return visits run at 60% time.
+   * static, then the readout typed in. The 3D set does it on its own tube
+   * (tv.ts); the poster does it full screen. Return visits run at 60% time.
    */
   function powerOn(quick: number) {
     powered = true;
+    if (three && look.canvas > 0) return three.tv.powerOn(quick, showCue);
     sound.play('power');
-    if (three && look.canvas > 0) {
-      const s = three.tv.state;
-      const total = three.tv.total;
-      let typed = 0;
-      Object.assign(s, { on: 1, led: 1, cursor: true, typed: 0 });
-      gsap
-        .timeline({ onComplete: showCue })
-        .fromTo(s, { line: 0, open: 0 }, { line: 1, duration: 0.16 * quick, ease: 'power2.in' })
-        .to(s, { open: 1, duration: 0.55 * quick, ease: 'expo.out' }, '>-0.02')
-        .fromTo(s, { static: 0.85 }, { static: 0, duration: 0.35, ease: 'power1.in', onStart: () => sound.play('static') }, '<')
-        .to(
-          s,
-          {
-            typed: total,
-            duration: total * 0.028,
-            ease: 'none',
-            onUpdate: () => {
-              if (Math.floor(s.typed) > typed) {
-                typed = Math.floor(s.typed);
-                sound.play('type');
-              }
-            },
-          },
-          `<${0.4 * quick}`,
-        );
-      return;
-    }
     gsap
       .timeline({ onComplete: showCue })
       .fromTo(line, { opacity: 1, scaleX: 0 }, { scaleX: 1, duration: 0.16 * quick, ease: 'power2.in' })
@@ -233,17 +301,21 @@ export function initDive({ gate, returning, onArrive }: Options) {
     rememberMode('poster');
     if (three) {
       look.canvas = 0;
+      hover(null);
       three.stage.destroy();
       three = null;
     }
+    track.style.cursor = '';
     if (powered) gsap.set(picture, { scaleY: 1, opacity: 1 });
   }
 
   // ---- Load the 3D set and decide.
   async function bring3d() {
-    three = await loadTv(track!);
+    three = await loadTv(track!, ops);
     if (!three) return toPoster();
     three.stage.contextLost = toPoster;
+    three.tv.sound = (name) => sound.play(name);
+    if (import.meta.env.DEV) (window as unknown as { __tv: unknown }).__tv = three.tv; // test hook, dev only
     if (powered) setOn(); // the 3D set joins already on
 
     if (mode === 'probe') {

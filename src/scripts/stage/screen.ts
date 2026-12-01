@@ -9,15 +9,26 @@ const H = 768;
 
 export const SCREEN_LINES = ['SUBJECT: UMER SHAHID', 'STATUS: BUILDING'];
 
-/** The picture on the tube. `typed` is how many characters of the readout show. */
+/** One project on CH 02: its op code and title. */
+export type OpLine = [code: string, title: string];
+
+/** How many channels the dial steps through. */
+export const CHANNELS = 4;
+
+/**
+ * The picture on the tube. CH 01 is the subject readout (typed in; `typed` is
+ * how many characters show), CH 02 the operations on file, CH 03 colour bars,
+ * CH 04 no signal (the shader adds the snow).
+ */
 export class ScreenPicture {
   readonly texture: CanvasTexture;
   private ctx: CanvasRenderingContext2D;
   private typed = -1;
   private cursor = true;
+  private channel = -1;
   readonly total = SCREEN_LINES.join('').length;
 
-  constructor() {
+  constructor(private ops: OpLine[] = []) {
     const canvas = document.createElement('canvas');
     canvas.width = W;
     canvas.height = H;
@@ -26,30 +37,51 @@ export class ScreenPicture {
     this.texture.colorSpace = SRGBColorSpace;
     this.texture.minFilter = LinearFilter;
     this.texture.generateMipmaps = false;
-    this.draw(this.total, true);
+    this.draw(this.total, true, 0);
   }
 
   /** Redraw only when something visible changed (each redraw is a texture upload). */
-  draw(typed: number, cursor: boolean) {
+  draw(typed: number, cursor: boolean, channel: number) {
     typed = Math.max(0, Math.min(this.total, Math.floor(typed)));
-    if (typed === this.typed && cursor === this.cursor) return;
+    if (typed === this.typed && cursor === this.cursor && channel === this.channel) return;
     this.typed = typed;
     this.cursor = cursor;
+    this.channel = channel;
 
     const c = this.ctx;
+    const left = 110;
     c.fillStyle = '#000';
     c.fillRect(0, 0, W, H);
     c.textBaseline = 'top';
-    const left = 110;
 
-    // Corner chrome: channel and location, amber like the HUD.
-    c.font = '33px "Departure Mono", monospace';
-    c.fillStyle = '#d9a441';
-    c.fillText('CH 01', left, 100);
-    const loc = 'LHR 31.52N 74.35E';
-    c.fillText(loc, W - left - c.measureText(loc).width, 100);
+    if (channel === 2) this.bars();
+    else {
+      // Corner chrome: channel and location, amber like the HUD.
+      c.font = '33px "Departure Mono", monospace';
+      c.fillStyle = '#d9a441';
+      c.fillText(`CH 0${channel + 1}`, left, 100);
+      const loc = 'LHR 31.52N 74.35E';
+      c.fillText(loc, W - left - c.measureText(loc).width, 100);
+    }
+    if (channel === 0) this.readout(left, typed, cursor);
+    if (channel === 1) this.operations(left, cursor);
+    if (channel === 3) {
+      c.font = '66px "Departure Mono", monospace';
+      c.fillStyle = '#e8e6df';
+      const t = 'NO SIGNAL';
+      c.fillText(t, (W - c.measureText(t).width) / 2, H / 2 - 33);
+    }
+    if (channel !== 2) {
+      c.fillStyle = 'rgba(232,230,223,0.5)';
+      c.fillRect(left, H - 158, W - left * 2, 3);
+      c.font = '33px "Departure Mono", monospace';
+      c.fillText('FILE 0001 / EYES ONLY', left, H - 136);
+    }
+    this.texture.needsUpdate = true;
+  }
 
-    // The readout, typed in.
+  private readout(left: number, typed: number, cursor: boolean) {
+    const c = this.ctx;
     c.font = '66px "Departure Mono", monospace';
     c.fillStyle = '#e8e6df';
     let rest = typed;
@@ -64,12 +96,47 @@ export class ScreenPicture {
       y += 94;
     }
     if (cursor) c.fillRect(end.x + 10, end.y + 2, 36, 60);
+  }
 
-    c.fillStyle = 'rgba(232,230,223,0.5)';
-    c.fillRect(left, H - 158, W - left * 2, 3);
+  private operations(left: number, cursor: boolean) {
+    const c = this.ctx;
+    c.fillStyle = '#e8e6df';
+    c.font = '44px "Departure Mono", monospace';
+    c.fillText('OPERATIONS ON FILE', left, 190);
     c.font = '33px "Departure Mono", monospace';
-    c.fillText('FILE 0001 / EYES ONLY', left, H - 136);
-    this.texture.needsUpdate = true;
+    const room = W - left * 2 - 150;
+    const rows = this.ops.slice(0, 6);
+    rows.forEach(([code, title], i) => {
+      const y = 268 + i * 46;
+      c.fillStyle = '#d9a441';
+      c.fillText(code, left, y);
+      c.fillStyle = '#e8e6df';
+      let t = title.toUpperCase();
+      while (c.measureText(t).width > room && t.length > 4) t = t.slice(0, -2) + '…';
+      c.fillText(t, left + 150, y);
+    });
+    if (cursor) c.fillRect(left, 268 + rows.length * 46 + 4, 20, 30);
+  }
+
+  /** Colour bars: the tuning card between programmes. */
+  private bars() {
+    const c = this.ctx;
+    const top = ['#c0c0c0', '#c0c000', '#00c0c0', '#00c000', '#c000c0', '#c00000', '#0000c0'];
+    const mid = ['#0000c0', '#111', '#c000c0', '#111', '#00c0c0', '#111', '#c0c0c0'];
+    const bw = W / top.length;
+    top.forEach((col, i) => {
+      c.fillStyle = col;
+      c.fillRect(i * bw, 0, bw + 1, H * 0.66);
+      c.fillStyle = mid[i];
+      c.fillRect(i * bw, H * 0.66, bw + 1, H * 0.08);
+    });
+    c.fillStyle = '#0a0a0a';
+    c.fillRect(0, H * 0.74, W, H * 0.26);
+    c.fillStyle = '#e8e6df';
+    c.fillRect(W * 0.18, H * 0.74, W * 0.14, H * 0.26);
+    c.font = '33px "Departure Mono", monospace';
+    c.fillStyle = '#e8e6df';
+    c.fillText('CH 03', W * 0.62, H * 0.82);
   }
 }
 
@@ -86,6 +153,7 @@ export function screenMaterial(picture: CanvasTexture, size: { w: number; h: num
       uOn: { value: 1 }, // 0 = tube dark, 1 = lit
       uStatic: { value: 0 },
       uDive: { value: 0 }, // 0..1 as the camera nears the glass
+      uRoll: { value: 0 }, // vertical hold: 0..1 rolls the picture through one frame
       uLamp: { value: 1 }, // the hanging lamp's brightness, for its reflection
     },
     vertexShader: /* glsl */ `
@@ -103,7 +171,7 @@ export function screenMaterial(picture: CanvasTexture, size: { w: number; h: num
     fragmentShader: /* glsl */ `
       uniform sampler2D uPicture;
       uniform vec2 uSize, uShape;
-      uniform float uTime, uLine, uOpen, uOn, uStatic, uDive, uLamp;
+      uniform float uTime, uLine, uOpen, uOn, uStatic, uDive, uLamp, uRoll;
       varying vec2 vUv;
       varying vec3 vNormal;
       varying vec3 vView;
@@ -155,8 +223,13 @@ export function screenMaterial(picture: CanvasTexture, size: { w: number; h: num
         float bar = smoothstep(0.0, 0.08, 0.08 - abs(fract(sUv.y * 0.6 + uTime * 0.07) - 0.5));
         jit += bar * 0.002 * sin(sUv.y * 90.0 + uTime * 30.0);
 
+        // Vertical hold slipping: the frame rolls up through the tube, the dark
+        // blanking bar passing across.
+        float ry = fract(sUv.y + uRoll);
+        float blank = uRoll > 0.0 ? smoothstep(0.0, 0.05, ry) * smoothstep(1.0, 0.94, ry) : 1.0;
+
         vec3 col = vec3(0.0);
-        if (sUv.y > 0.0 && sUv.y < 1.0) col = picture(vec2(sUv.x + jit, sUv.y));
+        if (sUv.y > 0.0 && sUv.y < 1.0) col = picture(vec2(sUv.x + jit, uRoll > 0.0 ? ry : sUv.y)) * blank;
         col = pow(max(col, 0.0), vec3(1.15)) * 2.0;            // phosphor in HDR: the bloom catches it
         col += vec3(0.010, 0.014, 0.013) * (1.0 + bar * 0.6);   // the raster's own glow
 
