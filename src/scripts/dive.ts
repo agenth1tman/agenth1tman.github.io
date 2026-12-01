@@ -170,7 +170,7 @@ export function initDive({ gate, returning, onArrive }: Options) {
   const playing = () => !!three && look.canvas >= 0.999 && powered && progress < 0.45;
 
   // ---- Per frame: scroll → dive, fades, the poster's push-in, the cue and the tuning state.
-  let last = { canvas: -1, poster: -1, scale: -1, cue: -1, cueText: '', tuning: false };
+  let last = { canvas: -1, poster: -1, scale: -1, cue: -1, cueText: '', tuning: false, play: false };
   gsap.ticker.add(() => {
     const p = clamp01((scrollY - start) / length);
     progress = p;
@@ -208,9 +208,11 @@ export function initDive({ gate, returning, onArrive }: Options) {
     }
     if (cueText && text !== last.cueText) cueText.textContent = text;
     if (tuning !== last.tuning) html.classList.toggle('tv-tuning', tuning);
+    const play = playing();
+    if (play !== last.play) html.classList.toggle('tv-play', play);
     if (!playing() && hovered) hover(null);
     if (!playing() && radioUntil) radio(false);
-    last = { canvas, poster: posterAlpha, scale, cue: cueAlpha, cueText: text, tuning };
+    last = { canvas, poster: posterAlpha, scale, cue: cueAlpha, cueText: text, tuning, play };
   });
 
   // ---- Play: lean toward the pointer, drag round the set, click its parts.
@@ -289,12 +291,17 @@ export function initDive({ gate, returning, onArrive }: Options) {
     release();
     if (!tap || !three || !playing()) return;
     const [x, y] = ndc(e);
-    const name = three.tv.pick(x, y);
+    act(three.tv.pick(x, y), x, e.pointerType === 'mouse');
+  });
+
+  /** Work a part of the set: from a click or tap on it, or the touch pad. */
+  function act(name: string | null, x = 0, mouse = false) {
+    if (!three || !name) return;
     if (name === 'file') goTo('file');
     else if (name === 'radio') {
       // Mouse: it is already on from the hover, so a click makes contact.
       // Touch: the first tap switches it on for a few seconds, the second makes contact.
-      if (e.pointerType === 'mouse' || performance.now() < radioUntil) {
+      if (mouse || performance.now() < radioUntil) {
         radio(false);
         goTo('contact');
       } else {
@@ -309,8 +316,22 @@ export function initDive({ gate, returning, onArrive }: Options) {
           }
         }, 6000);
       }
-    } else if (name) three.tv.press(name, x);
-  });
+    } else {
+      three.tv.press(name as never, x);
+      if (!mouse) {
+        hudReadout(labels[name] ?? null);
+        window.setTimeout(() => hovered || hudReadout(null), 1400);
+      }
+    }
+  }
+  // Phones: the parts are small on screen, so a pad of big buttons works them too.
+  for (const b of document.querySelectorAll<HTMLButtonElement>('[data-tv-act]')) {
+    b.addEventListener('click', () => {
+      if (!playing()) return;
+      sound.play('tick');
+      act(b.dataset.tvAct ?? null);
+    });
+  }
   // A touch that turns into a scroll is cancelled: let the set spring back.
   track.addEventListener('pointercancel', release);
   track.addEventListener('pointerleave', (e) => {

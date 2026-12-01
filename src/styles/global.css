@@ -599,3 +599,53 @@ html.has-reticle * {
   text-transform: uppercase;
   color: var(--amber);
 }
+
+/* ---------- Teleport (motion/teleport.ts): the cut between places on the page ---------- */
+.warp {
+  position: fixed;
+  inset: 0;
+  z-index: 60; /* over the CRT layer and the gate, under the reticle */
+  pointer-events: none;
+  visibility: hidden;
+}
+.warp.is-on {
+  visibility: visible;
+}
+.warp__top,
+.warp__bottom {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 50.5%;
+  background: var(--ink);
+  transform: scaleY(0);
+  will-change: transform;
+}
+.warp__top {
+  top: 0;
+  transform-origin: top center;
+}
+.warp__bottom {
+  bottom: 0;
+  transform-origin: bottom center;
+}
+.warp__line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 2px;
+  margin-top: -1px;
+  background: linear-gradient(to right, transparent, var(--signal-hi) 15%, #fff2ee 50%, var(--signal-hi) 85%, transparent);
+  box-shadow: 0 0 18px var(--signal);
+  transform: scaleX(0);
+}
+.warp__label {
+  position: absolute;
+  left: 50%;
+  top: calc(50% + 18px);
+  transform: translateX(-50%);
+  color: var(--amber);
+  letter-spacing: 0.14em;
+  white-space: nowrap;
+}

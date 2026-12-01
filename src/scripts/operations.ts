@@ -218,6 +218,21 @@ export function initOperations() {
     }
   });
 
+  // Phones: the keys as buttons under the screen.
+  for (const b of box.querySelectorAll<HTMLButtonElement>('[data-ops-act]')) {
+    b.addEventListener('click', () => {
+      if (!three) return;
+      const name = b.dataset.opsAct ?? '';
+      sound.play('tick');
+      if (name === 'file') {
+        const slug = projects[current]?.slug;
+        if (slug) location.href = `/ops/${slug}`;
+        return;
+      }
+      three.press(name);
+    });
+  }
+
   // ---- The index: a HUD readout and a tick on hover, like the nav.
   for (const [k, l] of links.entries()) {
     const p = projects[k];

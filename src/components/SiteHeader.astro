@@ -39,6 +39,43 @@ import Coords from './Coords.astro';
     z-index: 40;
     background: var(--ink);
     border-bottom: 1px solid var(--line);
+    transition:
+      background-color 0.4s var(--ease-out),
+      border-color 0.4s var(--ease-out);
+  }
+  /* Clear over the TV scene (motion/header.ts); the bar comes in below it. */
+  :global(html.header-clear) .site-header {
+    background-color: transparent;
+    border-bottom-color: transparent;
+  }
+  .site-header::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 1px;
+    background: linear-gradient(to right, transparent, var(--signal) 20%, var(--signal-hi) 80%, transparent);
+    transform: scaleX(0);
+    transform-origin: left center;
+    opacity: 0;
+    pointer-events: none;
+  }
+  :global(html.header-in) .site-header::after {
+    animation: header-scan 0.9s var(--ease-out) forwards;
+  }
+  @keyframes header-scan {
+    0% { transform: scaleX(0); opacity: 1; }
+    65% { transform: scaleX(1); opacity: 1; }
+    100% { transform: scaleX(1); opacity: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .site-header {
+      transition-duration: 0.15s;
+    }
+    :global(html.header-in) .site-header::after {
+      animation: none;
+    }
   }
   .site-header__row {
     display: flex;

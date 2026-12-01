@@ -22,6 +22,8 @@ import { initFinale } from './finale';
 import { initInterlude } from './interlude';
 import { initMatrix } from './matrix';
 import { initCursor } from './motion/cursor';
+import { initHeader } from './motion/header';
+import { initTeleport } from './motion/teleport';
 
 const $ = <T extends Element = HTMLElement>(sel: string) => document.querySelector<T>(sel);
 const $$ = <T extends Element = HTMLElement>(sel: string) => [...document.querySelectorAll<T>(sel)];
@@ -114,11 +116,23 @@ function uiSounds() {
   }
 }
 
+/** Links off the site open in a new tab (and can't reach back into this one). */
+function externalLinks() {
+  for (const a of $$<HTMLAnchorElement>('a[href^="http"]')) {
+    if (a.origin === location.origin) continue;
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+  }
+}
+
 async function start() {
+  externalLinks();
   if (document.body.classList.contains('is-bare')) return;
   (window as unknown as { __fileBoot: boolean }).__fileBoot = true;
 
   initScroll();
+  initHeader();
+  initTeleport();
   initHud();
   soundToggle();
   uiSounds();

@@ -1,0 +1,33 @@
+// The top bar is clear while the TV scene fills the view (or at the very top
+// of other pages), so nothing sits over the picture. Past it, the bar's ground
+// fades in and a red scan line runs once along its edge.
+export function initHeader() {
+  const root = document.documentElement;
+  const header = document.querySelector<HTMLElement>('.site-header');
+  if (!header) return;
+  const track = document.querySelector<HTMLElement>('[data-dive]');
+  let limit = 8;
+  const measure = () => {
+    limit = track && root.classList.contains('has-dive') ? track.getBoundingClientRect().bottom + scrollY - header.offsetHeight * 2 : 8;
+  };
+  measure();
+  addEventListener('resize', measure);
+  document.fonts?.ready.then(measure);
+
+  let clear: boolean | null = null;
+  const update = () => {
+    const next = scrollY < limit;
+    if (next === clear) return;
+    const first = clear === null;
+    clear = next;
+    root.classList.toggle('header-clear', next);
+    // The scan line plays each time the bar comes in (not on the first paint).
+    root.classList.remove('header-in');
+    if (!next && !first) {
+      void header.offsetWidth;
+      root.classList.add('header-in');
+    }
+  };
+  update();
+  addEventListener('scroll', update, { passive: true });
+}

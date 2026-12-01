@@ -69,6 +69,13 @@ const posters = await Promise.all(featured.map((p) => (p.data.cover ? placeholde
               }
             </div>
           </div>
+          <div class="bay__keys" aria-label="The monitor's keys">
+            <button type="button" class="bay__key hud" data-ops-act="prev" aria-label="Previous frame">◀ Frame</button>
+            <button type="button" class="bay__key hud" data-ops-act="next" aria-label="Next frame">Frame ▶</button>
+            <button type="button" class="bay__key hud" data-ops-act="hold">Hold</button>
+            <button type="button" class="bay__key hud" data-ops-act="static">Static</button>
+            <button type="button" class="bay__key hud" data-ops-act="file">Open</button>
+          </div>
           <nav class="rail" aria-label="Operations index">
             <ol role="list">
               {
@@ -112,12 +119,6 @@ const posters = await Promise.all(featured.map((p) => (p.data.cover ? placeholde
                         <dt class="label dim">Date</dt>
                         <dd>{formatRange(d.date, d.dateEnd)}</dd>
                       </div>
-                      {d.team && (
-                        <div class="op__meta-wide">
-                          <dt class="label dim">Team</dt>
-                          <dd>{d.team}</dd>
-                        </div>
-                      )}
                       <div class="op__meta-wide">
                         <dt class="label dim">Stack</dt>
                         <dd>{d.stack.join(' · ')}</dd>
@@ -377,6 +378,31 @@ const posters = await Promise.all(featured.map((p) => (p.data.cover ? placeholde
     visibility: hidden;
   }
 
+  /* Touch screens: the monitor's keys as real buttons (its 3D keys are too small to tap). */
+  .bay__keys {
+    display: none;
+  }
+  @media (pointer: coarse) {
+    .bay.is-3d .bay__keys {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 6px;
+    }
+  }
+  .bay__key {
+    min-height: 40px;
+    padding: 0 4px;
+    border: 1px solid var(--line-strong);
+    background: var(--ink-2);
+    color: var(--bone);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .bay__key:active {
+    border-color: var(--signal-hi);
+    color: var(--signal-hi);
+  }
   .rail ol {
     display: grid;
     grid-template-columns: repeat(6, minmax(0, 1fr));
