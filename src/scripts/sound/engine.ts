@@ -4,7 +4,7 @@
 // when the tab is hidden; every voice is rate-limited. Voices with a recorded
 // clip wait for it to load, and fall back to the synthesized voice only if it
 // fails.
-import { voices, hum, type Kit } from './voices';
+import { voices, hum, chatter, type Kit } from './voices';
 import { clips, playClip } from './clips';
 
 const KEY = 'file.sound';
@@ -148,6 +148,16 @@ class Engine {
     };
     addEventListener('pointerdown', go, true);
     addEventListener('keydown', go, true);
+  }
+
+  /**
+   * Start a looping voice (the walkie-talkie's chatter). Returns its stop
+   * function, or null if sound is off.
+   */
+  loop(name: 'chatter'): (() => void) | null {
+    if (!this.on || !this.kit || !this.ui || document.hidden) return null;
+    const loops = { chatter };
+    return loops[name](this.kit, this.ui);
   }
 
   play(name: VoiceName, delay = 0) {

@@ -26,8 +26,9 @@ loads only when sound is switched on. The trims happen at playback
 | Stamp | Dossier stamps, gold seal | Falling sine thump plus low-passed noise |
 | Strike | CLASSIFIED struck out | Band-passed noise sweep |
 | Squelch | Copying the email address | Band-passed noise cut off, then a sine pip |
-| Power-on | Boot gate opening | Falling sine thump, rising sine whine (below 10 kHz), static |
-| Room hum | Ambience while sound is on | 50 Hz mains and harmonics, low-passed noise, slow sway |
+| Power-on | The TV switching on after the boot gate | Falling sine thump, rising sine whine (below 10 kHz), static |
+| Room hum | Ambience while sound is on | 50 Hz mains and harmonics, low-passed noise, a 100 Hz mains buzz (harmonics to ~1 kHz, so phone and laptop speakers play it) and a faint tube hiss, slow sway |
+| Radio chatter | The walkie-talkie by the TV, while hovered or tapped | Band-passed carrier hiss and squelch pips, and two synthetic voices taking turns: a sawtooth buzz through two formant filters jumping between vowel shapes, through a 300 Hz–3 kHz overdriven "speaker". No words, no recordings |
 | Rack and burst fallback | Loadout, only if the recordings fail to load | Noise clicks, sine thumps and pings |
 
 Any further recording must be CC0 and listed here: file, source URL, author,

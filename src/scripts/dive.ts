@@ -187,6 +187,7 @@ export function initDive({ gate, returning, onArrive }: Options) {
     if (cueText && text !== last.cueText) cueText.textContent = text;
     if (tuning !== last.tuning) html.classList.toggle('tv-tuning', tuning);
     if (!playing() && hovered) hover(null);
+    if (!playing() && radioUntil) radio(false);
     last = { canvas, poster: posterAlpha, scale, cue: cueAlpha, cueText: text, tuning };
   });
 
@@ -194,17 +195,40 @@ export function initDive({ gate, returning, onArrive }: Options) {
   const labels: Record<string, string> = {
     channel: 'Dial — change channel',
     hold: 'Dial — vertical hold',
-    power: 'Power',
     lamp: 'Lamp — give it a push',
     file: 'File 0001 — open',
+    radio: finePointer ? 'Radio — click to make contact' : 'Radio — tap again to make contact',
     screen: 'Screen — change channel',
   };
   let hovered: string | null = null;
+  // The radio: on while hovered (or for a while after a tap on touch screens),
+  // crackling with chatter if sound is on.
+  let stopChatter: (() => void) | null = null;
+  let radioUntil = 0;
+  let radioTimer = 0;
+  function radio(on: boolean) {
+    if (!three) return;
+    three.tv.radio = on;
+    if (on && !stopChatter) stopChatter = sound.loop('chatter');
+    if (!on) {
+      stopChatter?.();
+      stopChatter = null;
+      radioUntil = 0;
+    }
+  }
+  /** Jump to a section the way the nav's own link does (native anchor scrolling). */
+  function goTo(id: string) {
+    sound.play('tick');
+    const link = document.querySelector<HTMLAnchorElement>(`.site-header a[href$="#${id}"]`);
+    if (link) link.click();
+    else document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
+  }
   let drag: { x: number; moved: boolean } | null = null;
   const ndc = (e: PointerEvent) => [(e.clientX / innerWidth) * 2 - 1, -(e.clientY / (three?.stage.height || innerHeight)) * 2 + 1] as const;
 
   function hover(name: string | null) {
     if (name === hovered) return;
+    if (finePointer && (hovered === 'radio' || name === 'radio')) radio(name === 'radio');
     hovered = name;
     three?.tv.hover(name as never);
     hudReadout(name ? labels[name] : null);
@@ -215,12 +239,13 @@ export function initDive({ gate, returning, onArrive }: Options) {
   track.addEventListener('pointermove', (e) => {
     if (!three || !playing()) return cursor();
     const [x, y] = ndc(e);
-    if (e.pointerType === 'mouse') three.tv.lean(x, y);
     if (drag) {
       const dx = (e.clientX - drag.x) / innerWidth;
       if (Math.abs(dx) > 0.01) drag.moved = true;
-      three.tv.orbit(dx * 1.8);
+      if (drag.moved) three.tv.orbit(dx * 1.8, true);
     }
+    // The lean holds still while dragging, so the two never fight.
+    if (e.pointerType === 'mouse' && !drag?.moved) three.tv.lean(x, y);
     if (e.pointerType === 'mouse' && !drag?.moved) hover(three.tv.pick(x, y));
     cursor();
   });
@@ -234,7 +259,7 @@ export function initDive({ gate, returning, onArrive }: Options) {
   });
   const release = () => {
     drag = null;
-    three?.tv.orbit(0);
+    three?.tv.orbit(0, false);
     cursor();
   };
   track.addEventListener('pointerup', (e) => {
@@ -243,12 +268,25 @@ export function initDive({ gate, returning, onArrive }: Options) {
     if (!tap || !three || !playing()) return;
     const [x, y] = ndc(e);
     const name = three.tv.pick(x, y);
-    if (name === 'file') {
-      sound.play('tick');
-      // The same jump as the nav's FILE link (native anchor scrolling).
-      const link = document.querySelector<HTMLAnchorElement>('.site-header a[href$="#file"]');
-      if (link) link.click();
-      else document.getElementById('file')?.scrollIntoView({ behavior: 'smooth' });
+    if (name === 'file') goTo('file');
+    else if (name === 'radio') {
+      // Mouse: it is already on from the hover, so a click makes contact.
+      // Touch: the first tap switches it on for a few seconds, the second makes contact.
+      if (e.pointerType === 'mouse' || performance.now() < radioUntil) {
+        radio(false);
+        goTo('contact');
+      } else {
+        radio(true);
+        hudReadout(labels.radio);
+        radioUntil = performance.now() + 6000;
+        clearTimeout(radioTimer);
+        radioTimer = window.setTimeout(() => {
+          if (hovered !== 'radio') {
+            radio(false);
+            hudReadout(null);
+          }
+        }, 6000);
+      }
     } else if (name) three.tv.press(name, x);
   });
   // A touch that turns into a scroll is cancelled: let the set spring back.

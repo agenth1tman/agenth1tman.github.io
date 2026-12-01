@@ -46,6 +46,7 @@ import {
   type WebGLRenderer,
 } from 'three';
 import { gsap } from 'gsap';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import type { Piece, Stage } from './stage';
 import { ScreenPicture, screenMaterial, CHANNELS, type OpLine } from './screen';
 import { Post } from './post';
@@ -195,6 +196,7 @@ function materials(t: Awaited<ReturnType<typeof roomSurfaces>>) {
       normalScale: new Vector2(0.6, 0.6),
     }),
     rubber: new MeshStandardMaterial({ color: 0x0d0d0d, roughness: 0.55 }),
+    radio: new MeshStandardMaterial({ color: 0x4a5340, roughness: 0.55, normalMap: alu.normalMap, normalScale: new Vector2(0.2, 0.2) }),
     floor: new MeshStandardMaterial({ map: floor.map, normalMap: floor.normalMap, roughnessMap: floor.orm, color: 0x7d7a74 }),
     wall: new MeshStandardMaterial({
       map: wall.map,
@@ -292,12 +294,8 @@ function buildSet(m: Mats) {
     tv.add(bar);
   }
 
-  // The power button and its lamp.
+  // The power lamp.
   const power = new Group();
-  const button = new Mesh(new CylinderGeometry(0.016, 0.017, 0.014, 32), m.bakelite);
-  button.rotation.x = Math.PI / 2;
-  button.position.set(-0.03, 0, 0.007);
-  power.add(button);
   const ledMat = new MeshBasicMaterial({ color: 0x1a0503 });
   const led = new Mesh(new SphereGeometry(0.006, 20, 10), ledMat);
   led.position.set(0.028, 0, 0.001);
@@ -359,7 +357,7 @@ function buildSet(m: Mats) {
   }
 
   shadowed(tv);
-  return { tv, ledMat, front: FRONT, dials, power, button };
+  return { tv, ledMat, front: FRONT, dials };
 }
 
 /** A school AV cart: steel trays with a lip, tube legs, casters. */
@@ -426,6 +424,41 @@ function buildCart(m: Mats) {
     if (stamp) topFolder = f;
   });
 
+  // A field radio standing on the lower shelf: hover it and it crackles into
+  // life; click it to make contact.
+  const radio = new Group();
+  const body = new Mesh(new RoundedBoxGeometry(0.068, 0.15, 0.036, 3, 0.008), m.radio);
+  body.position.y = 0.075;
+  radio.add(body);
+  const grilleMat = new MeshStandardMaterial({ color: 0x0b0c0b, roughness: 0.7 });
+  for (let i = 0; i < 6; i++) {
+    const slot = new Mesh(new BoxGeometry(0.042, 0.0035, 0.002), grilleMat);
+    slot.position.set(0, 0.095 - i * 0.009, 0.0185);
+    radio.add(slot);
+  }
+  const label = new Mesh(new BoxGeometry(0.046, 0.026, 0.002), m.alu);
+  label.position.set(0, 0.03, 0.0185);
+  radio.add(label);
+  const aerial = new Mesh(new CylinderGeometry(0.0045, 0.006, 0.1, 12), m.rubber);
+  aerial.position.set(-0.02, 0.2, 0);
+  radio.add(aerial);
+  const knob = new Mesh(knurledKnob(0.008, 0.012), m.bakelite);
+  knob.rotation.x = -Math.PI / 2;
+  knob.position.set(0.018, 0.15, 0);
+  radio.add(knob);
+  const radioLedMat = new MeshBasicMaterial({ color: 0x140c02 });
+  const radioLed = new Mesh(new SphereGeometry(0.0035, 12, 8), radioLedMat);
+  radioLed.position.set(0.0, 0.153, 0.012);
+  radio.add(radioLed);
+  // Its dial lamp throws a little warm light on the shelf and the files.
+  const radioLight = new PointLight(0xffa040, 0, 0.6, 2);
+  radioLight.position.set(0, 0.16, 0.05);
+  radio.add(radioLight);
+  radio.scale.setScalar(1.45);
+  radio.position.set(0.3, SHELF + 0.009, zc + 0.19);
+  radio.rotation.y = -0.5;
+  cart.add(radio);
+
   // The set's power cable, off the back of the cart and across the floor.
   const cable = new CatmullRomCurve3([
     new Vector3(0.2, -0.2, -0.82),
@@ -437,7 +470,7 @@ function buildCart(m: Mats) {
   ]);
   cart.add(new Mesh(new TubeGeometry(cable, 80, 0.008, 8), m.rubber));
 
-  return { cart: shadowed(cart), topFolder };
+  return { cart: shadowed(cart), topFolder, radio, radioLedMat, radioLight };
 }
 
 /** The hanging lamp: cord, enamel shade, bare bulb, its cone of light and dust. */
@@ -529,14 +562,16 @@ function buildLamp(phone: boolean) {
   cone.position.y = -0.11;
   shade.add(cone);
 
-  // Dust hanging in the light.
-  const count = phone ? 160 : 420;
+  // Dust hanging in the room, lit only where the beam falls: as the lamp
+  // swings, the glowing motes move with the light and new ones catch it.
+  const count = phone ? 360 : 1000;
   const r = rng(77);
   const pos = new Float32Array(count * 3);
   const seed = new Float32Array(count);
   for (let i = 0; i < count; i++) {
     const h = 0.15 + r() * (L - 0.3);
-    const rad = Math.sqrt(r()) * Math.tan(LAMP_ANGLE) * h * 0.85;
+    // A wider spread than the beam at rest, so a swing always finds dust.
+    const rad = Math.sqrt(r()) * (Math.tan(LAMP_ANGLE) * h * 0.9 + 0.35);
     const a = r() * Math.PI * 2;
     pos.set([LAMP.x + Math.cos(a) * rad, LAMP.y - 0.11 - h, LAMP.z + Math.sin(a) * rad], i * 3);
     seed[i] = r();
@@ -545,13 +580,21 @@ function buildLamp(phone: boolean) {
   dustGeo.setAttribute('position', new Float32BufferAttribute(pos, 3));
   dustGeo.setAttribute('seed', new Float32BufferAttribute(seed, 1));
   const dustMat = new ShaderMaterial({
-    uniforms: { uTime: { value: 0 }, uColor: { value: WARM }, uScale: { value: 1 }, uTop: { value: LAMP.y } },
+    uniforms: {
+      uTime: { value: 0 },
+      uColor: { value: WARM },
+      uScale: { value: 1 },
+      uApex: { value: new Vector3() },
+      uAxis: { value: new Vector3(0, -1, 0) },
+      uTan: { value: Math.tan(LAMP_ANGLE) },
+    },
     transparent: true,
     depthWrite: false,
     blending: AdditiveBlending,
     vertexShader: /* glsl */ `
       attribute float seed;
-      uniform float uTime, uScale, uTop;
+      uniform float uTime, uScale, uTan;
+      uniform vec3 uApex, uAxis;
       varying float vA;
       void main() {
         vec3 p = position;
@@ -560,9 +603,14 @@ function buildLamp(phone: boolean) {
         vec4 mv = modelViewMatrix * vec4(p, 1.0);
         // uScale turns metres into pixels at 1m: motes are 2-6mm across.
         gl_PointSize = clamp((0.002 + seed * 0.004) * uScale / -mv.z, 1.0, 5.0);
-        // Motes catch the light near the bulb and fade toward the floor.
-        float h = clamp((uTop - p.y) / 2.4, 0.0, 1.0);
-        vA = (0.35 + 0.65 * (sin(t * 2.0 + seed * 9.0) * 0.5 + 0.5)) * (1.0 - h * 0.7);
+        // Lit only inside the beam as it is now, brightest near its axis and the bulb.
+        vec3 d = p - uApex;
+        float along = dot(d, uAxis);
+        float radial = length(d - along * uAxis);
+        float edge = max(along, 0.0) * uTan;
+        float inBeam = step(0.0, along) * smoothstep(edge, edge * 0.55, radial);
+        float fall = 1.0 - clamp(along / 2.4, 0.0, 1.0) * 0.7;
+        vA = (0.35 + 0.65 * (sin(t * 2.0 + seed * 9.0) * 0.5 + 0.5)) * fall * inBeam;
         gl_Position = projectionMatrix * mv;
       }
     `,
@@ -570,6 +618,7 @@ function buildLamp(phone: boolean) {
       uniform vec3 uColor;
       varying float vA;
       void main() {
+        if (vA < 0.01) discard;
         float d = length(gl_PointCoord - 0.5);
         float a = smoothstep(0.5, 0.0, d) * vA;
         gl_FragColor = vec4(uColor * a * 1.6, 1.0);
@@ -591,9 +640,9 @@ export async function createTv(stage: Stage, el: HTMLElement, ops: OpLine[] = []
   scene.fog = new Fog(0x050605, 5, 12);
 
   const m = materials(await roomSurfaces(phone));
-  const { tv, ledMat, front, dials, power, button } = buildSet(m);
+  const { tv, ledMat, front, dials } = buildSet(m);
   scene.add(tv);
-  const { cart, topFolder } = buildCart(m);
+  const { cart, topFolder, radio, radioLedMat, radioLight } = buildCart(m);
   scene.add(cart);
   const lamp = buildLamp(phone);
   scene.add(lamp.pivot, lamp.dust);
@@ -705,7 +754,7 @@ export async function createTv(stage: Stage, el: HTMLElement, ops: OpLine[] = []
   const orbit = { yaw: 0, target: 0 };
   // The lamp is a pendulum: a push sets it swinging, and it settles.
   const swing = { z: 0, x: 0, vz: 0, vx: 0 };
-  const targets = { channel: dials[0], hold: dials[1], power, lamp: lamp.shade, file: topFolder, screen: glass };
+  const targets = { channel: dials[0], hold: dials[1], lamp: lamp.shade, file: topFolder, radio, screen: glass };
   type Target = keyof typeof targets;
   for (const [name, o] of Object.entries(targets)) o.userData.hit = name;
   const pickable = Object.values(targets);
@@ -714,25 +763,27 @@ export async function createTv(stage: Stage, el: HTMLElement, ops: OpLine[] = []
   const lift = new Map<Target, number>();
   let hovered: Target | null = null;
   let lastChannel = -Infinity;
-  let busy = false; // a power change is running
   let sound: (name: 'tick' | 'static' | 'power' | 'type' | 'blip') => void = () => {};
+  let radioOn = 0; // 0..1, eased
+  let radioWanted = false;
+  let dragging = false;
+  const apex = new Vector3();
+  const beamEnd = new Vector3();
+  const radioY = radio.position.y;
+  const radioRx = radio.rotation.x;
+  const radioLedOn = new Color(1, 0.62, 0.2).multiplyScalar(2.5);
+  const radioLedOff = new Color(0x140c02);
 
   const folderY = topFolder.position.y;
   const dialScale = (d: Group, k: number) => d.scale.setScalar(1 + 0.06 * k);
 
   /** The power-on: a scan line, the picture opening out of it, one burst of static, the readout typed in. */
   function powerOn(quick = 1, onDone?: () => void) {
-    busy = true;
     sound('power');
     let typed = state.channel === 0 ? 0 : total;
     Object.assign(state, { on: 1, led: 1, cursor: true, typed });
     const tl = gsap
-      .timeline({
-        onComplete: () => {
-          busy = false;
-          onDone?.();
-        },
-      })
+      .timeline({ onComplete: () => onDone?.() })
       .fromTo(state, { line: 0, open: 0 }, { line: 1, duration: 0.16 * quick, ease: 'power2.in' })
       .to(state, { open: 1, duration: 0.55 * quick, ease: 'expo.out' }, '>-0.02')
       .fromTo(state, { static: 0.85 }, { static: 0, duration: 0.35, ease: 'power1.in', onStart: () => sound('static') }, '<');
@@ -752,17 +803,6 @@ export async function createTv(stage: Stage, el: HTMLElement, ops: OpLine[] = []
         },
         `<${0.4 * quick}`,
       );
-  }
-
-  /** Switched off: the picture collapses to a line, the line to a dot, and the dot fades. */
-  function powerOff() {
-    busy = true;
-    sound('blip');
-    gsap
-      .timeline({ onComplete: () => void (busy = false) })
-      .to(state, { open: 0.002, duration: 0.16, ease: 'power2.in' })
-      .to(state, { line: 0.004, duration: 0.14, ease: 'power2.in' })
-      .to(state, { on: 0, led: 0, duration: 0.25, ease: 'power1.out' });
   }
 
   function turn(dial: Group, by: number) {
@@ -830,6 +870,21 @@ export async function createTv(stage: Stage, el: HTMLElement, ops: OpLine[] = []
       swing.x += swing.vx * dt;
       lamp.pivot.rotation.z = Math.sin(now * 0.62) * 0.018 + swing.z;
       lamp.pivot.rotation.x = Math.sin(now * 0.41 + 1) * 0.012 + swing.x;
+      // The dust is lit by the beam where it is now.
+      lamp.pivot.updateMatrixWorld();
+      lamp.light.getWorldPosition(apex);
+      lamp.light.target.getWorldPosition(beamEnd);
+      lamp.dustMat.uniforms.uApex.value.copy(apex);
+      lamp.dustMat.uniforms.uAxis.value.copy(beamEnd.sub(apex).normalize());
+
+      // The radio: its lamp lights and it buzzes faintly on the shelf while on.
+      radioOn += ((radioWanted ? 1 : 0) - radioOn) * (1 - Math.exp(-dt * 12));
+      // Off, its lamp breathes slowly (once every two seconds) to invite a hover.
+      const standby = 0.18 + 0.17 * (0.5 + 0.5 * Math.sin(now * Math.PI));
+      radioLedMat.color.copy(radioLedOff).lerp(radioLedOn, Math.max(radioOn, standby));
+      radioLight.intensity = 0.04 * standby + 0.35 * radioOn;
+      radio.position.y = radioY + radioOn * 0.0008 * Math.sin(now * 90);
+      radio.rotation.x = radioRx + radioOn * 0.004 * Math.sin(now * 53);
 
       // The room is lit by the picture: its light follows the tube's brightness.
       const lit = state.on * (0.25 + 0.75 * state.open) * (1 + state.static * 0.4);
@@ -851,7 +906,8 @@ export async function createTv(stage: Stage, el: HTMLElement, ops: OpLine[] = []
       const hold = 1 - e;
       lean.x += (lean.tx - lean.x) * (1 - Math.exp(-dt * 3));
       lean.y += (lean.ty - lean.y) * (1 - Math.exp(-dt * 3));
-      orbit.yaw += (orbit.target - orbit.yaw) * (1 - Math.exp(-dt * 8));
+      // A drag follows the hand closely; on release the set springs back softly.
+      orbit.yaw += (orbit.target - orbit.yaw) * (1 - Math.exp(-dt * (dragging ? 30 : 6)));
       bezier(e, pos);
       const yaw = (lean.x * 0.16 + orbit.yaw) * hold;
       pos.sub(look).applyAxisAngle(up, yaw).add(look);
@@ -878,9 +934,14 @@ export async function createTv(stage: Stage, el: HTMLElement, ops: OpLine[] = []
       lean.tx = MathUtils.clamp(x, -1, 1);
       lean.ty = MathUtils.clamp(y, -1, 1);
     },
-    /** Swing the camera round the set by `yaw` radians (a drag); 0 springs it back. */
-    orbit(yaw: number) {
-      orbit.target = MathUtils.clamp(yaw, -0.55, 0.55);
+    /** Swing the camera round the set by `yaw` radians while dragging; on release it springs back. */
+    orbit(yaw: number, active: boolean) {
+      dragging = active;
+      orbit.target = active ? MathUtils.clamp(yaw, -0.55, 0.55) : 0;
+    },
+    /** The radio switched on (hovered or tapped) or off. */
+    set radio(on: boolean) {
+      radioWanted = on;
     },
     /** What is under a point in normalised device coordinates, if anything. */
     pick(x: number, y: number): Target | null {
@@ -899,13 +960,7 @@ export async function createTv(stage: Stage, el: HTMLElement, ops: OpLine[] = []
     press(name: Target, side = 0) {
       if (name === 'channel' || name === 'screen') nextChannel();
       else if (name === 'hold') roll();
-      else if (name === 'power') {
-        gsap.fromTo(button.position, { z: 0.002 }, { z: 0.007, duration: 0.2, ease: 'power2.out' });
-        sound('tick');
-        if (busy) return;
-        if (state.on) powerOff();
-        else powerOn(0.8);
-      } else if (name === 'lamp') {
+      else if (name === 'lamp') {
         sound('tick');
         swing.vz += (side >= 0 ? -1 : 1) * 0.22;
         swing.vx += 0.06;
