@@ -13,7 +13,8 @@ import { stampDossier, stampSeal } from './motion/stamp';
 import { flick } from './motion/flick';
 import { countUp } from './motion/count';
 import { sound } from './sound/engine';
-import { runBoot } from './boot';
+import { runBoot, returningVisit } from './boot';
+import { initDive } from './dive';
 
 const $ = <T extends Element = HTMLElement>(sel: string) => document.querySelector<T>(sel);
 const $$ = <T extends Element = HTMLElement>(sel: string) => [...document.querySelectorAll<T>(sel)];
@@ -134,6 +135,11 @@ async function start() {
   soundToggle();
   uiSounds();
   const gate = runBoot();
+  // The TV: power-on after the gate, then the dive into the hero. Arrival can
+  // come before the hero is ready (a reload part-way down), so it is queued.
+  let arrived = false;
+  let onArrive = () => void (arrived = true);
+  const dive = initDive({ gate, returning: () => returningVisit, onArrive: () => onArrive() });
   void gate.then((r) => r === 'none' && sound.resumeOnGesture());
 
   if (reduced) {
@@ -162,13 +168,23 @@ async function start() {
   for (const n of $$('[data-count]')) countUp(n);
   cctvClock();
 
-  // The hero waits for the gate. After a full intro the screen takes a faint
-  // static hit as the picture comes up, then the name decodes.
+  // The hero waits for the gate, and with the TV, for the dive to reach it:
+  // the screen takes a faint static hit as you come through the glass, then
+  // the name decodes. Skipping the intro skips the decode too.
   const result = await gate;
   const screen = $('.signal__screen');
-  if (result === 'intro' && screen) flick(screen, { strength: 0.18 });
   if (result === 'skip') hero.finish();
-  else hero.play();
+  if (!dive) {
+    if (result === 'intro' && screen) flick(screen, { strength: 0.18 });
+    if (result !== 'skip') hero.play();
+    return;
+  }
+  const arrive = () => {
+    if (screen) flick(screen, { strength: 0.18, onFlick: () => sound.play('static') });
+    if (result !== 'skip') hero.play();
+  };
+  if (arrived) arrive();
+  else onArrive = arrive;
 }
 
 void start();

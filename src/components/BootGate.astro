@@ -12,9 +12,7 @@ const log = [
 ---
 
 <div class="gate" role="dialog" aria-modal="true" aria-labelledby="gate-title" aria-describedby="gate-desc" data-gate>
-  <div class="gate__half gate__half--top" aria-hidden="true"></div>
-  <div class="gate__half gate__half--bottom" aria-hidden="true"></div>
-  <div class="gate__line" aria-hidden="true"></div>
+  <div class="gate__cover" aria-hidden="true"></div>
 
   <div class="gate__panel" data-gate-panel>
     <p class="gate__head hud" aria-hidden="true">
@@ -69,31 +67,10 @@ const log = [
   :global(html.is-booting) .gate {
     display: grid;
   }
-  .gate__half {
+  .gate__cover {
     position: absolute;
-    left: 0;
-    right: 0;
-    height: 50.5%;
+    inset: 0;
     background: var(--ink);
-  }
-  .gate__half--top {
-    top: 0;
-  }
-  .gate__half--bottom {
-    bottom: 0;
-  }
-  /* The power-on line: a thin bright scan line across the middle of the tube. */
-  .gate__line {
-    position: absolute;
-    left: 0;
-    right: 0;
-    top: 50%;
-    height: 2px;
-    margin-top: -1px;
-    background: var(--bone);
-    box-shadow: 0 0 12px 2px rgb(232 230 223 / 0.35);
-    opacity: 0;
-    transform: scaleX(0);
   }
 
   .gate__panel {

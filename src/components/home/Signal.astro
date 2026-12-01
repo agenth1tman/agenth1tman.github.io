@@ -1,51 +1,152 @@
 ---
+import { getImage } from 'astro:assets';
 import { site, sectionIndex } from '../../data/site';
+import posterWide from '../../assets/tv/poster-wide.png';
+import posterTall from '../../assets/tv/poster-tall.png';
+
+// The poster: a still of the 3D set (scripts/render-poster.mjs), for weak
+// devices, reduced motion and no WebGL, and the first frame before WebGL loads.
+// Landscape and portrait are framed separately, like the live scene.
+const wide = { src: posterWide, widths: [800, 1200, 1600] };
+const tall = { src: posterTall, widths: [430, 645] };
+const [wideAvif, wideWebp, tallAvif, tallWebp] = await Promise.all([
+  getImage({ ...wide, format: 'avif', quality: 62 }),
+  getImage({ ...wide, format: 'webp', quality: 72 }),
+  getImage({ ...tall, format: 'avif', quality: 62 }),
+  getImage({ ...tall, format: 'webp', quality: 72 }),
+]);
 ---
 
 <section id="top" class="signal" aria-labelledby="signal-title">
-  <div class="wrap signal__wrap">
-    <div class="signal__screen frame">
-      <span class="frame__marks" aria-hidden="true"></span>
+  <!--
+    The TV set piece (PRD §5.1). With JS, this track sits above the hero: while
+    it scrolls past, the shared WebGL stage (or the poster still of it) fills the
+    view and the camera dives into the screen, which hands off to the hero below.
+    Without JS it is not shown and the hero is the first thing on the page.
+  -->
+  <div class="dive" aria-hidden="true" data-dive>
+    <div class="tv-poster" data-tv-poster>
+      <div class="tv-poster__picture" data-tv-picture>
+        <picture>
+          <source media="(orientation: portrait)" srcset={tallAvif.srcSet.attribute} sizes="100vw" type="image/avif" />
+          <source media="(orientation: portrait)" srcset={tallWebp.srcSet.attribute} sizes="100vw" type="image/webp" />
+          <source srcset={wideAvif.srcSet.attribute} sizes="100vw" type="image/avif" />
+          <img src={wideWebp.src} srcset={wideWebp.srcSet.attribute} sizes="100vw" alt="" width="1600" height="1000" loading="lazy" decoding="async" />
+        </picture>
+      </div>
+      <span class="tv-poster__line" data-tv-line></span>
+    </div>
+    <p class="dive__cue hud" data-dive-cue>
+      Scroll to enter
+      <svg viewBox="0 0 14 14" aria-hidden="true"><path d="M7 1v11M2 7l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.5" /></svg>
+    </p>
+  </div>
 
-      <p class="signal__readout label">
-        <span>Subject: Umer Shahid</span>
-        <span>Codename: agenth1tman</span>
-        <span>Status: Building</span>
-      </p>
+  <div class="signal__body">
+    <div class="wrap signal__wrap">
+      <div class="signal__screen frame">
+        <span class="frame__marks" aria-hidden="true"></span>
 
-      <h1 id="signal-title" class="signal__name display">
-        <span>Umer</span> <span>Shahid</span>
-      </h1>
-
-      <div class="signal__foot">
-        <p class="signal__line lead">
-          Student developer in Lahore. I build software people actually use: a one-exe PDF workshop, the trading floor
-          80+ students competed on, and a gold-medal conservation model.
+        <p class="signal__readout label">
+          <span>Subject: Umer Shahid</span>
+          <span>Codename: agenth1tman</span>
+          <span>Status: Building</span>
         </p>
-        <div class="signal__actions">
-          <a class="btn btn--primary bracket" href="#operations">
-            View operations
-            <svg viewBox="0 0 14 14" aria-hidden="true"><path d="M7 1v11M2 7l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.5" /></svg>
-          </a>
-          <a class="btn bracket" href="#contact">Get in touch</a>
+
+        <h1 id="signal-title" class="signal__name display">
+          <span>Umer</span> <span>Shahid</span>
+        </h1>
+
+        <div class="signal__foot">
+          <p class="signal__line lead">
+            Student developer in Lahore. I build software people actually use: a one-exe PDF workshop, the trading floor
+            80+ students competed on, and a gold-medal conservation model.
+          </p>
+          <div class="signal__actions">
+            <a class="btn btn--primary bracket" href="#operations">
+              View operations
+              <svg viewBox="0 0 14 14" aria-hidden="true"><path d="M7 1v11M2 7l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.5" /></svg>
+            </a>
+            <a class="btn bracket" href="#contact">Get in touch</a>
+          </div>
         </div>
       </div>
-    </div>
 
-    <dl class="signal__strip hud" aria-hidden="true">
-      <div><dt>Loc</dt><dd>{site.readout}</dd></div>
-      <div><dt>Focus</dt><dd>CS → AI</dd></div>
-      <div><dt>Active since</dt><dd>2020</dd></div>
-      <div class="signal__file"><dt>File</dt><dd>{sectionIndex('top')} — Signal</dd></div>
-    </dl>
+      <dl class="signal__strip hud" aria-hidden="true">
+        <div><dt>Loc</dt><dd>{site.readout}</dd></div>
+        <div><dt>Focus</dt><dd>CS → AI</dd></div>
+        <div><dt>Active since</dt><dd>2020</dd></div>
+        <div class="signal__file"><dt>File</dt><dd>{sectionIndex('top')} — Signal</dd></div>
+      </dl>
+    </div>
   </div>
 </section>
 
 <style>
-  .signal {
+  .signal__body {
     min-height: calc(100svh - var(--header-h));
     display: flex;
     padding-block: var(--s-6) var(--s-5);
+  }
+  .dive {
+    display: none;
+  }
+  :global(html.has-dive) .dive {
+    display: block;
+    height: var(--dive-h);
+  }
+  /* The poster pushes in toward the set's screen (its centre in the still). */
+  .tv-poster {
+    transform-origin: 46% 49%;
+  }
+  .tv-poster__picture,
+  .tv-poster__picture picture,
+  .tv-poster__picture img {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .tv-poster__picture img {
+    object-fit: cover;
+  }
+  /* The power-on line for the poster: drawn across, then the picture opens out of it. */
+  .tv-poster__line {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    height: 2px;
+    margin-top: -1px;
+    background: var(--bone);
+    box-shadow: 0 0 12px 2px rgb(232 230 223 / 0.35);
+    opacity: 0;
+    transform: scaleX(0);
+  }
+  .dive__cue {
+    position: fixed;
+    left: 50%;
+    bottom: calc(34px + var(--s-5));
+    z-index: 41;
+    display: flex;
+    align-items: center;
+    gap: var(--s-2);
+    translate: -50% 0;
+    color: var(--bone-dim);
+    pointer-events: none;
+    opacity: 0;
+    visibility: hidden;
+  }
+  .dive__cue.is-live {
+    visibility: visible;
+  }
+  .dive__cue svg {
+    width: 11px;
+    height: 11px;
+  }
+  @media (orientation: portrait) {
+    .tv-poster {
+      transform-origin: 40% 49%;
+    }
   }
   .signal__wrap {
     display: flex;
@@ -109,7 +210,7 @@ import { site, sectionIndex } from '../../data/site';
     color: var(--bone-dim);
   }
   /* With JS the fixed HUD carries the counter, so the strip makes room for it. */
-  :global(html.js) .signal {
+  :global(html.js) .signal__body {
     padding-bottom: calc(var(--s-5) + 34px);
   }
   :global(html.js) .signal__file {

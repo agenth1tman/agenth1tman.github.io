@@ -1,6 +1,6 @@
-// Runs the boot gate: the sound choice, then the intro (a CRT power-on that
-// opens onto the hero). Shown once per browser session; return visitors get a
-// shorter boot that skips the log and names their last choice.
+// Runs the boot gate: the sound choice, then the intro (the cover lifts on the
+// TV, which powers on: see dive.ts). Shown once per browser session; return
+// visitors get a shorter boot that skips the log and names their last choice.
 import { gsap } from 'gsap';
 import { reduced } from './motion/env';
 import { holdScroll } from './motion/scroll';
@@ -11,6 +11,9 @@ const BOOTED = 'file.booted';
 const VISITED = 'file.visited';
 
 export type BootResult = 'intro' | 'skip' | 'none';
+
+/** Whether this visitor has been here before (their power-on runs quicker). */
+export let returningVisit = false;
 
 function remember(store: Storage, key: string) {
   try {
@@ -37,6 +40,7 @@ export function runBoot(): Promise<BootResult> {
   }
 
   const returning = recall(localStorage, VISITED);
+  returningVisit = returning;
   const fallback = reduced ? 'off' : 'on';
   const preferred = sound.saved ?? fallback;
   const choices = [...gate.querySelectorAll<HTMLButtonElement>('[data-gate-choice]')];
@@ -82,18 +86,12 @@ export function runBoot(): Promise<BootResult> {
         return;
       }
 
-      sound.play('power');
-      const quick = returning ? 0.6 : 1;
-      const [top, bottom] = gate.querySelectorAll('.gate__half');
-      const line = gate.querySelector('.gate__line');
+      // The choice fades, then the cover lifts on the dark room. The TV's
+      // power-on (dive.ts) takes it from there.
       gsap
         .timeline({ onComplete: done })
         .to(panel, { opacity: 0, duration: 0.15, ease: 'none' })
-        // The scan line draws across the tube, then the picture opens out of it.
-        .fromTo(line, { opacity: 1, scaleX: 0 }, { scaleX: 1, duration: 0.16 * quick, ease: 'power2.in' })
-        .to(top, { yPercent: -100, duration: 0.55 * quick, ease: 'expo.out' }, '+=0.05')
-        .to(bottom, { yPercent: 100, duration: 0.55 * quick, ease: 'expo.out' }, '<')
-        .to(line, { opacity: 0, scaleY: 6, duration: 0.25 * quick, ease: 'power1.out' }, '<');
+        .to(gate, { opacity: 0, duration: 0.3, ease: 'power1.out' }, 0.1);
     };
 
     for (const b of choices) {

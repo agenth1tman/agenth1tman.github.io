@@ -1,0 +1,275 @@
+// The TV set piece (PRD §5.1): power-on, the scroll-scrubbed dive into the
+// screen, and the hand-off to the hero. Kept in the main bundle and small: it
+// decides between the 3D TV and its poster still, and imports Three.js only
+// when the device gets the 3D version. The frame-rate probe runs while the
+// boot gate is open, so the visitor is reading, not waiting.
+import { gsap } from 'gsap';
+import { reduced } from './motion/env';
+import { sound } from './sound/engine';
+import type { BootResult } from './boot';
+
+export type StageMode = '3d' | 'poster';
+
+const MODE_KEY = 'file.stage';
+
+// Weak device: median frame over 22ms (under ~45fps), or a frame in ten over 40ms.
+const PROBE_MEDIAN_MS = 22;
+const PROBE_P90_MS = 40;
+
+function canWebGL() {
+  try {
+    const c = document.createElement('canvas');
+    const gl = c.getContext('webgl2', { failIfMajorPerformanceCaveat: true });
+    gl?.getExtension('WEBGL_lose_context')?.loseContext();
+    return !!gl;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * The poster is for reduced motion, no WebGL, data saving and weak devices.
+ * `probe` means the device looks capable and the frame-rate probe decides.
+ * `?stage=3d` or `?stage=poster` forces either, for testing.
+ */
+export function chooseMode(): StageMode | 'probe' {
+  const forced = new URLSearchParams(location.search).get('stage');
+  if (forced === '3d' || forced === 'poster') return forced;
+  if (reduced) return 'poster';
+  const nav = navigator as Navigator & { connection?: { saveData?: boolean }; deviceMemory?: number };
+  if (nav.connection?.saveData) return 'poster';
+  if ((nav.deviceMemory ?? 8) < 2 || (nav.hardwareConcurrency ?? 8) < 3) return 'poster';
+  if (!canWebGL()) return 'poster';
+  try {
+    const saved = sessionStorage.getItem(MODE_KEY);
+    if (saved === '3d' || saved === 'poster') return saved;
+  } catch {}
+  return 'probe';
+}
+
+function rememberMode(mode: StageMode) {
+  try {
+    sessionStorage.setItem(MODE_KEY, mode);
+  } catch {}
+}
+
+/** Import the stage and build the TV. Resolves null if WebGL fails to start. */
+async function loadTv(track: HTMLElement) {
+  try {
+    const [{ Stage }, { createTv }] = await Promise.all([import('./stage/stage'), import('./stage/tv')]);
+    await document.fonts?.load('66px "Departure Mono"').catch(() => {});
+    const stage = new Stage();
+    const tv = await createTv(stage, track);
+    await tv.warm();
+    return { stage, tv };
+  } catch (err) {
+    console.warn('The TV stage could not start; showing the poster.', err);
+    return null;
+  }
+}
+
+/** Frame intervals over `ms`, after a short settle. */
+function sampleFrames(ms: number, settle = 300): Promise<{ median: number; p90: number }> {
+  return new Promise((resolve) => {
+    const times: number[] = [];
+    let last = 0;
+    const startAt = performance.now() + settle;
+    const tick = (now: number) => {
+      if (now >= startAt) {
+        if (last) times.push(now - last);
+        last = now;
+      }
+      if (now < startAt + ms) requestAnimationFrame(tick);
+      else {
+        times.sort((a, b) => a - b);
+        const at = (q: number) => times[Math.min(times.length - 1, Math.floor(times.length * q))] ?? 999;
+        resolve({ median: at(0.5), p90: at(0.9) });
+      }
+    };
+    requestAnimationFrame(tick);
+  });
+}
+
+const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
+const smooth = (x: number, a: number, b: number) => {
+  const t = clamp01((x - a) / (b - a));
+  return t * t * (3 - 2 * t);
+};
+
+interface Options {
+  gate: Promise<BootResult>;
+  /** Whether the visitor has been before: their power-on runs quicker. */
+  returning: () => boolean;
+  /** Called once, when the dive reaches the hero (or the page starts past it). */
+  onArrive: () => void;
+}
+
+/** Returns false if the page has no dive (no JS track), so the hero plays as before. */
+export function initDive({ gate, returning, onArrive }: Options) {
+  const html = document.documentElement;
+  const track = document.querySelector<HTMLElement>('[data-dive]');
+  const poster = document.querySelector<HTMLElement>('[data-tv-poster]');
+  if (!track || !poster || !html.classList.contains('has-dive')) return false;
+  const picture = poster.querySelector<HTMLElement>('[data-tv-picture]')!;
+  const line = poster.querySelector<HTMLElement>('[data-tv-line]')!;
+  const cue = document.querySelector<HTMLElement>('[data-dive-cue]');
+  const header = document.querySelector<HTMLElement>('.site-header');
+
+  let mode = chooseMode();
+  let three: Awaited<ReturnType<typeof loadTv>> = null;
+  let probing = false;
+  let powered = false;
+  let arrived = false;
+  // Animated by the power-on and the 3D fade-in; combined with scroll each frame.
+  const look = { canvas: 0, cue: reduced ? 1 : 0 };
+
+  // ---- Scroll geometry, measured on resize only (no layout reads per frame).
+  let start = 0;
+  let length = 1;
+  const measure = () => {
+    start = track.getBoundingClientRect().top + scrollY - (header?.offsetHeight ?? 0);
+    length = Math.max(1, track.offsetHeight);
+  };
+  measure();
+  addEventListener('resize', measure);
+  document.fonts?.ready.then(measure);
+
+  // ---- The picture's initial state. Behind an open gate the set is off.
+  const gateOpen = html.classList.contains('is-booting');
+  if (gateOpen && !reduced) gsap.set(picture, { scaleY: 0.004, opacity: 0 });
+  poster.classList.add('is-live');
+
+  // ---- Per frame: scroll → dive, fades, the poster's push-in and the cue.
+  let last = { canvas: -1, poster: -1, scale: -1, cue: -1 };
+  gsap.ticker.add(() => {
+    const p = clamp01((scrollY - start) / length);
+    const fade = 1 - smooth(p, 0.86, 1);
+    if (!arrived && p >= 0.9) {
+      arrived = true;
+      onArrive();
+    }
+
+    const canvas = three ? fade * look.canvas : 0;
+    // The poster sits under the canvas. Once the 3D set is fully in, the poster
+    // stays off, even while the canvas fades to the hero: switching a
+    // full-screen image layer back on mid-scroll costs a long frame.
+    const posterAlpha = three && look.canvas >= 0.999 ? 0 : fade;
+    // Poster mode pushes into the screen (reduced motion only crossfades).
+    const scale = reduced ? 1 : 1 + Math.pow(smooth(p, 0, 0.95), 1.6) * 2.6;
+    const cueAlpha = look.cue * (1 - smooth(p, 0, 0.08));
+
+    if (three) {
+      three.tv.state.dive = clamp01(p / 0.95);
+      three.tv.idle = !probing && canvas <= 0;
+      if (canvas !== last.canvas) three.stage.canvas.style.opacity = String(canvas);
+    }
+    if (posterAlpha !== last.poster) {
+      poster.style.opacity = String(posterAlpha);
+      poster.classList.toggle('is-live', posterAlpha > 0);
+    }
+    if (scale !== last.scale) gsap.set(poster, { scale });
+    if (cue && cueAlpha !== last.cue) {
+      cue.style.opacity = String(cueAlpha);
+      cue.classList.toggle('is-live', cueAlpha > 0);
+    }
+    last = { canvas, poster: posterAlpha, scale, cue: cueAlpha };
+  });
+
+  // ---- Power-on.
+  const showCue = () => gsap.to(look, { cue: 1, duration: 0.4, ease: 'power1.out' });
+
+  /** Already on: the skip, a return in the same session, reduced motion. */
+  function setOn() {
+    powered = true;
+    gsap.set(picture, { scaleY: 1, opacity: 1 });
+    if (three) Object.assign(three.tv.state, { line: 1, open: 1, on: 1, static: 0, typed: three.tv.total, cursor: true, led: 1 });
+    look.cue = 1;
+  }
+
+  /**
+   * The thunk, a scan line, the picture opening out of it with one burst of
+   * static, then the readout typed in. The 3D set does it on its own tube; the
+   * poster does it full screen. Return visits run at 60% time.
+   */
+  function powerOn(quick: number) {
+    powered = true;
+    sound.play('power');
+    if (three && look.canvas > 0) {
+      const s = three.tv.state;
+      const total = three.tv.total;
+      let typed = 0;
+      Object.assign(s, { on: 1, led: 1, cursor: true, typed: 0 });
+      gsap
+        .timeline({ onComplete: showCue })
+        .fromTo(s, { line: 0, open: 0 }, { line: 1, duration: 0.16 * quick, ease: 'power2.in' })
+        .to(s, { open: 1, duration: 0.55 * quick, ease: 'expo.out' }, '>-0.02')
+        .fromTo(s, { static: 0.85 }, { static: 0, duration: 0.35, ease: 'power1.in', onStart: () => sound.play('static') }, '<')
+        .to(
+          s,
+          {
+            typed: total,
+            duration: total * 0.028,
+            ease: 'none',
+            onUpdate: () => {
+              if (Math.floor(s.typed) > typed) {
+                typed = Math.floor(s.typed);
+                sound.play('type');
+              }
+            },
+          },
+          `<${0.4 * quick}`,
+        );
+      return;
+    }
+    gsap
+      .timeline({ onComplete: showCue })
+      .fromTo(line, { opacity: 1, scaleX: 0 }, { scaleX: 1, duration: 0.16 * quick, ease: 'power2.in' })
+      .fromTo(picture, { scaleY: 0.004, opacity: 1 }, { scaleY: 1, duration: 0.55 * quick, ease: 'expo.out' }, '>-0.02')
+      .to(line, { opacity: 0, scaleY: 6, duration: 0.25 * quick, ease: 'power1.out' }, '<');
+  }
+
+  function toPoster() {
+    mode = 'poster';
+    rememberMode('poster');
+    if (three) {
+      look.canvas = 0;
+      three.stage.destroy();
+      three = null;
+    }
+    if (powered) gsap.set(picture, { scaleY: 1, opacity: 1 });
+  }
+
+  // ---- Load the 3D set and decide.
+  async function bring3d() {
+    three = await loadTv(track!);
+    if (!three) return toPoster();
+    three.stage.contextLost = toPoster;
+    if (powered) setOn(); // the 3D set joins already on
+
+    if (mode === 'probe') {
+      probing = true;
+      const { median, p90 } = await sampleFrames(1200);
+      probing = false;
+      const weak = median > PROBE_MEDIAN_MS || p90 > PROBE_P90_MS;
+      html.dataset.stageProbe = `${median.toFixed(1)}/${p90.toFixed(1)}${weak ? ' poster' : ' 3d'}`;
+      if (weak) return toPoster();
+      mode = '3d';
+      rememberMode('3d');
+    }
+    if (!three) return;
+    if (powered) setOn(); // the gate may have closed while the probe ran
+    // Behind the gate it can simply be there; on screen it fades in over the poster.
+    if (html.classList.contains('is-booting')) look.canvas = 1;
+    else gsap.to(look, { canvas: 1, duration: 0.6, ease: 'power1.inOut' });
+  }
+
+  if (mode !== 'poster') void bring3d();
+
+  void gate.then((result) => {
+    measure();
+    if (result === 'intro' && !reduced) powerOn(returning() ? 0.6 : 1);
+    else setOn();
+  });
+
+  return true;
+}

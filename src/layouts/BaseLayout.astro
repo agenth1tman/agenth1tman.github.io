@@ -45,16 +45,18 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     <script is:inline define:vars={{ boot }}>
       // Runs before first paint so the gate covers the page from the start.
       // Failsafe: if the page script has not taken over the gate in 8s, drop it.
+      // The home page also reserves the TV's dive track now, so it never shifts
+      // the layout later; the failsafe drops it too.
       var root = document.documentElement;
       root.classList.add('js');
+      if (boot) root.classList.add('has-dive');
       try {
-        if (boot && !sessionStorage.getItem('file.booted')) {
-          root.classList.add('is-booting');
-          setTimeout(function () {
-            if (!window.__fileBoot) root.classList.remove('is-booting');
-          }, 8000);
-        }
+        if (boot && !sessionStorage.getItem('file.booted')) root.classList.add('is-booting');
       } catch (e) {}
+      if (boot)
+        setTimeout(function () {
+          if (!window.__fileBoot) root.classList.remove('is-booting', 'has-dive');
+        }, 8000);
     </script>
     <slot name="head" />
   </head>

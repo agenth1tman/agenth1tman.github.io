@@ -61,6 +61,8 @@
   --measure: 62ch;
   --section-pad: clamp(88px, 11vw, 160px);
   --header-h: 56px;
+  /* How far you scroll to dive into the TV (phase 4). */
+  --dive-h: 120svh;
   --r-0: 0;
 
   /* Motion (phase 2 on; phase 1 uses only --dur-fast for hover colour) */
