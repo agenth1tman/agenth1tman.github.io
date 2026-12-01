@@ -1,102 +1,269 @@
 ---
 name: The File
-source: context/PRD.md §4 (pinned by the brief), finalised in phase 0
+description: A declassified file on one student, read through an old CRT.
+source: context/PRD.md §4 (pinned by the brief), phase 0 spec; recorded from the shipped phase 1 build
 tokens: src/styles/tokens.css
+colors:
+  ink: "#0a0b0a"
+  ink-2: "#111311"
+  ink-3: "#1a1d1a"
+  line: "#2b2f2b"
+  line-strong: "#454a45"
+  bone: "#e8e6df"
+  bone-dim: "#9e9b91"
+  signal: "#e1251b"
+  signal-hi: "#ff4a3d"
+  signal-deep: "#b51a12"
+  amber: "#d9a441"
+  paper: "#e8e6df"
+  paper-ink: "#0a0b0a"
+  paper-dim: "#4a4943"
+  flash: "#f4f3ef"
+  cv-ground: "#d9d7cf"
+  cv-sheet: "#ffffff"
+typography:
+  display:
+    fontFamily: "Archivo Variable, Archivo, Arial Narrow, system-ui, sans-serif"
+    fontSize: "clamp(4rem, 17.2vw, 16.5rem)"
+    fontWeight: 800
+    lineHeight: 0.8
+    letterSpacing: "-0.012em"
+    fontVariation: "'wdth' 62"
+  headline:
+    fontFamily: "Archivo Variable, Archivo, Arial Narrow, system-ui, sans-serif"
+    fontSize: "clamp(2.75rem, 8vw, 6.5rem)"
+    fontWeight: 800
+    lineHeight: 0.88
+    letterSpacing: "-0.005em"
+    fontVariation: "'wdth' 62"
+  title:
+    fontFamily: "Archivo Variable, Archivo, Arial Narrow, system-ui, sans-serif"
+    fontSize: "clamp(1.75rem, 3.6vw, 2.75rem)"
+    fontWeight: 750
+    lineHeight: 1
+    letterSpacing: "-0.01em"
+    fontVariation: "'wdth' 75"
+  lead:
+    fontFamily: "Archivo Variable, Archivo, Arial Narrow, system-ui, sans-serif"
+    fontSize: "clamp(1.1875rem, 1.6vw, 1.375rem)"
+    fontWeight: 400
+    lineHeight: 1.45
+  body:
+    fontFamily: "Archivo Variable, Archivo, Arial Narrow, system-ui, sans-serif"
+    fontSize: "1.0625rem"
+    fontWeight: 400
+    lineHeight: 1.6
+  small:
+    fontFamily: "Archivo Variable, Archivo, Arial Narrow, system-ui, sans-serif"
+    fontSize: "0.9375rem"
+    fontWeight: 400
+    lineHeight: 1.5
+  label:
+    fontFamily: "Departure Mono, ui-monospace, Cascadia Mono, Consolas, monospace"
+    fontSize: "0.8125rem"
+    fontWeight: 400
+    lineHeight: 1.4
+    letterSpacing: "0.04em"
+  hud:
+    fontFamily: "Departure Mono, ui-monospace, Cascadia Mono, Consolas, monospace"
+    fontSize: "0.6875rem"
+    fontWeight: 400
+    lineHeight: 1.4
+    letterSpacing: "0.04em"
+rounded:
+  none: "0"
+spacing:
+  s-1: "4px"
+  s-2: "8px"
+  s-3: "12px"
+  s-4: "16px"
+  s-5: "24px"
+  s-6: "32px"
+  s-7: "48px"
+  s-8: "64px"
+  s-9: "96px"
+  s-10: "128px"
+  s-11: "192px"
+  gutter: "clamp(16px, 4vw, 48px)"
+  section-pad: "clamp(88px, 11vw, 160px)"
+components:
+  button-primary:
+    backgroundColor: "{colors.bone}"
+    textColor: "{colors.ink}"
+    typography: "{typography.label}"
+    rounded: "{rounded.none}"
+    padding: "0 24px"
+    height: "48px"
+  button-primary-hover:
+    backgroundColor: "{colors.signal-deep}"
+    textColor: "{colors.bone}"
+  button-secondary:
+    backgroundColor: "transparent"
+    textColor: "{colors.bone}"
+    typography: "{typography.label}"
+    rounded: "{rounded.none}"
+    padding: "0 24px"
+    height: "48px"
+  button-secondary-hover:
+    textColor: "{colors.signal-hi}"
+  status-chip-active:
+    textColor: "{colors.signal-hi}"
+    typography: "{typography.hud}"
+    padding: "2px 8px"
+  status-chip-deployed:
+    textColor: "{colors.bone}"
+    typography: "{typography.hud}"
+    padding: "2px 8px"
+  status-chip-concluded:
+    textColor: "{colors.bone-dim}"
+    typography: "{typography.hud}"
+    padding: "2px 8px"
+  paper-slip:
+    backgroundColor: "{colors.paper}"
+    textColor: "{colors.paper-ink}"
+    rounded: "{rounded.none}"
+    padding: "clamp(20px, 4vw, 56px)"
+  nav-link:
+    textColor: "{colors.bone-dim}"
+    typography: "{typography.label}"
+    padding: "0 12px"
+    height: "44px"
+  nav-link-current:
+    textColor: "{colors.signal-hi}"
 ---
 
 # DESIGN.md: "The File"
 
-A classified file on Umer Shahid, seen through an old CRT. Ink-black ground, bone phosphor text, signal red for stamps and the active state, a dim amber for small HUD readouts. The SUPERHOT interlude flips to a white field with red. Inspired by Black Ops dossiers and SUPERHOT; no logos, fonts, layouts, audio or copy from either.
+A classified file on Umer Shahid, seen through an old CRT. Ink-black ground, bone phosphor text, signal red for stamps and a few named states, a dim amber for small HUD readouts. Every section is a document in the file: dossier sheet, mission files, citation slip, service record, loadout, transmission terminal. The SUPERHOT interlude flips to a white field with red. Inspired by Black Ops dossiers and SUPERHOT; no logos, fonts, layouts, audio or copy from either.
 
-`src/styles/tokens.css` is the code copy of everything below. Change a value there and here together.
+`src/styles/tokens.css` is the code copy of the tokens below; component rules live in `src/styles/global.css` and each component's scoped style. Change a value there and here together. Status markers: everything is **shipped (phase 1)** unless marked **planned (phase 2+)**.
 
 ## 1. Colour
 
 | Token | Value | Use | Contrast |
 |---|---|---|---|
-| `--ink` | `#0A0B0A` | Page ground | |
-| `--ink-2` | `#111311` | Raised band (archive, contact terminal) | |
-| `--ink-3` | `#1A1D1A` | Panels, table stripes | |
-| `--line` | `#2B2F2B` | Hairlines, crop marks on ink | decorative |
-| `--line-strong` | `#454A45` | Rules that carry structure, inputs | 3:1 UI on ink |
-| `--bone` | `#E8E6DF` | Body text, display type | 15.8:1 on ink |
-| `--bone-dim` | `#9E9B91` | Secondary text, metadata | 7.1:1 on ink, 6.1:1 on ink-3 |
-| `--signal` | `#E1251B` | Stamps, fills, large type, rules, focus ring | 4.2:1 on ink: large text and UI only |
-| `--signal-hi` | `#FF4A3D` | Red text under 24px on dark | 5.9:1 on ink |
-| `--signal-deep` | `#B51A12` | Red fill behind bone text; red text on paper | 5.4:1 with bone |
-| `--amber` | `#D9A441` | HUD readouts, phosphor screen text only | 8.8:1 on ink |
-| `--paper` | `#E8E6DF` | Dossier sheet, CV page | |
-| `--paper-ink` | `#0A0B0A` | Text on paper | 15.8:1 |
+| `--ink` | `#0A0B0A` | Page ground, terminal panel | |
+| `--ink-2` | `#111311` | Raised band (contact) | |
+| `--ink-3` | `#1A1D1A` | Image plates before load, CCTV screen | |
+| `--line` | `#2B2F2B` | Hairlines, header rule, screen-capture outline | decorative |
+| `--line-strong` | `#454A45` | Rules that carry structure (op dividers, terminal), secondary button border, scrollbar thumb | 3:1 UI on ink |
+| `--bone` | `#E8E6DF` | Body text, display type, primary button fill | 15.8:1 on ink |
+| `--bone-dim` | `#9E9B91` | Secondary text, metadata, link underlines, crop marks, nav at rest | 7.1:1 on ink |
+| `--signal` | `#E1251B` | Stamps, seal, focus ring and brackets, interlude accent word, header mark dot | 4.2:1 on ink: large text and UI only |
+| `--signal-hi` | `#FF4A3D` | Red text and borders under 24px on dark: ACTIVE chip, current nav item, secondary-button hover, CCTV REC dot | 5.9:1 on ink |
+| `--signal-deep` | `#B51A12` | Primary button hover fill, selection, red marks on paper (Predicted flag) | 5.4:1 with bone |
+| `--amber` | `#D9A441` | HUD readouts only | 8.8:1 on ink |
+| `--paper` | `#E8E6DF` | Paper slips (dossier sheet, gold citation), intel mat | |
+| `--paper-ink` | `#0A0B0A` | Text and 2px head rules on paper | 15.8:1 |
 | `--paper-dim` | `#4A4943` | Secondary text on paper | 7.2:1 |
-| `--flash` | `#F4F3EF` | The interlude's white field | |
+| `--flash` | `#F4F3EF` | The interlude's white field, ID-card stock, link hover text | |
 
 Rules:
-- Red is an event, not a decoration: stamps, the active nav item, the primary action, focus, the interlude. Never body copy.
-- Amber is for HUD chrome and the TV screen text only, never for content a visitor must read to understand the page.
-- Text selection is `--signal-deep` on bone text. Scrollbar thumb is `--line-strong` on `--ink`.
+
+**The Red Is An Event Rule.** Red appears only on: stamps and the seal, the primary button's hover fill and the secondary's hover border, focus, the ACTIVE status chip and current nav item, the interlude's accent word, and the intel grid lines (14% `--signal` in the paper mat). Body links do not use red; they underline in `--bone-dim`. Never body copy.
+
+**The Amber Readout Rule.** Amber is for HUD readouts only (the `.hud` role, the hero's SUBJECT/STATUS readout, the operations count). Never for content a visitor must read to understand the page; every amber element is aria-hidden chrome or duplicated in text.
+
+- Text selection is `--signal-deep` with bone text (flash text on paper). Scrollbar thumb is `--line-strong` on `--ink`.
+- On paper, red text and marks use `--signal-deep`; `--signal` on paper is reserved for inked stamps and the seal (multiplied).
 
 ## 2. Type
 
 One family pairing, both self-hosted, both `font-display: swap`.
 
-- **Archivo Variable** (`@fontsource-variable/archivo`, width axis 62–125%, weight 100–900). Display is condensed; body is normal width.
-- **Departure Mono** (OFL, `public/fonts/DepartureMono-Regular.woff2`). HUD, labels, op codes, timecodes, terminal text. A pixel face: it is drawn for 11px multiples, so HUD sizes sit on 11px and 22px; content labels use 13px.
+- **Archivo Variable** (`@fontsource-variable/archivo/wdth.css`, width axis 62–125%, weight 100–900). Display and h2 run at 62% width (`--wdth-display`), titles at 75% (`--wdth-title`), body at 100%.
+- **Departure Mono** (OFL, `public/fonts/DepartureMono-Regular.woff2`, preloaded). HUD, labels, buttons, op codes, timecodes, terminal text. A pixel face drawn for 11px multiples: HUD sits on 11px, content labels and buttons on 13px.
 
 | Role | Token | Size | Face and settings |
 |---|---|---|---|
-| Display (h1 hero) | `--fs-display` | `clamp(4rem, 15vw, 13rem)` | Archivo 62% width, 800, line-height 0.82, tracking -0.01em, uppercase |
-| h2 (section) | `--fs-h2` | `clamp(2.75rem, 8vw, 6.5rem)` | Archivo 62% width, 800, lh 0.88, uppercase |
-| h3 (file title) | `--fs-h3` | `clamp(1.75rem, 3.6vw, 2.75rem)` | Archivo 75% width, 750, lh 1 |
-| Lead | `--fs-lead` | `clamp(1.1875rem, 1.6vw, 1.375rem)` | Archivo 100%, 400, lh 1.45 |
+| Display (h1 hero) | `--fs-display` | `clamp(4rem, 17.2vw, 16.5rem)` | Archivo 62%, 800, lh 0.8, tracking -0.012em, uppercase, faint phosphor glow (`text-shadow 0 0 0.12em` bone at 18%). Under 760px the name breaks to two lines at `clamp(4.5rem, 30vw, 9rem)` |
+| h2 (section) | `--fs-h2` | `clamp(2.75rem, 8vw, 6.5rem)` | Archivo 62%, 800, lh 0.88, tracking -0.005em, uppercase |
+| h3 (file title) | `--fs-h3` | `clamp(1.75rem, 3.6vw, 2.75rem)` | Archivo 75%, 750, lh 1, tracking -0.01em |
+| Lead | `--fs-lead` | `clamp(1.1875rem, 1.6vw, 1.375rem)` | Archivo 100%, 400, lh 1.45, max 44ch |
 | Body | `--fs-body` | `1.0625rem` (17px) | Archivo 100%, 400, lh 1.6, measure 62ch |
 | Small | `--fs-small` | `0.9375rem` (15px) | Archivo 100%, 400, lh 1.5 |
-| Label | `--fs-label` | `0.8125rem` (13px) | Departure Mono, uppercase, tracking 0.04em |
-| HUD | `--fs-hud` | `0.6875rem` (11px) | Departure Mono, uppercase, aria-hidden chrome only |
+| Label | `--fs-label` | `0.8125rem` (13px) | Departure Mono, uppercase, tracking 0.04em (buttons and nav 0.06em) |
+| HUD | `--fs-hud` | `0.6875rem` (11px) | Departure Mono, uppercase, amber, aria-hidden chrome only |
 
-Numbers in tables and readouts use `font-variant-numeric: tabular-nums`.
+**The Big Number Rule.** Codes and results (op codes `OP-01`, the gold citation's placement, academic results) set in condensed Archivo 800 at 62–75% width, line-height 0.85, so figures read as stamped file numbers rather than body text.
+
+Numbers in tables and readouts use `font-variant-numeric: tabular-nums`. Headings `text-wrap: balance`, paragraphs `pretty`.
 
 ## 3. Space, grid, shape
 
 - Base unit 4px. `--s-1` 4 · `--s-2` 8 · `--s-3` 12 · `--s-4` 16 · `--s-5` 24 · `--s-6` 32 · `--s-7` 48 · `--s-8` 64 · `--s-9` 96 · `--s-10` 128 · `--s-11` 192.
-- Gutter `--gutter: clamp(16px, 4vw, 48px)`. Content max width `--max: 1360px`. Reading column `--measure: 62ch`.
-- 12-column grid on desktop, gap `--s-5`; single column under 760px.
-- Section rhythm: `--section-pad: clamp(96px, 14vw, 192px)` top and bottom. More space above a heading than below it.
-- Radius: none. Paper, screens and panels are square-cornered. `--r-0: 0`. The only round things are the stamp's ink edge and the TV glass (phase 4).
-- Borders: 1px `--line` hairlines; 2px `--signal` for active and focus.
+- Gutter `--gutter: clamp(16px, 4vw, 48px)`. Content max width `--max: 1360px`. Reading column `--measure: 62ch`. Sticky header `--header-h: 56px`.
+- 12-column `.grid` utility, gap `--s-5`. Feature layouts (operations, commendations) use a 5fr / 7fr split with `clamp(32px, 5vw, 80px)` gap, collapsing to one column at 900px (media first). Reflow breakpoints in use: 1100, 900, 860, 760, 560, 420px.
+- Section rhythm: `--section-pad: clamp(88px, 11vw, 160px)` top and bottom. Section headings sit `--s-8` above their content; operations head `--s-9`.
+- Radius: none (`--r-0: 0`). Paper, screens, panels, buttons and chips are square-cornered. The only round things are the seal, the CCTV REC dot, and (planned) the TV glass.
+- Borders: 1px `--line` hairlines, 1px `--line-strong` structural rules, 2px `--paper-ink` head rules on paper, 2px `--signal` for focus.
 
 ## 4. Components and chrome
 
-- **Crop marks:** 14px L-shaped corners, 1px `--bone-dim`, on every media frame.
-- **Fig label:** `EXHIBIT 03 — SHEAF` in HUD mono above a frame's top-left corner. aria-hidden; the image's alt text carries the meaning.
-- **Stamp:** red, Archivo 62% width 800 uppercase, 3px red double border, rotated -6deg, `mix-blend-mode: multiply` on paper. `CLASSIFIED` struck through, `DECLASSIFIED` beside it.
-- **Buttons:** square, mono label, 48px tall minimum. Primary: bone fill, ink text; hover `--signal-deep` fill, bone text. Secondary: 1px `--line-strong` border, bone text; hover border and text `--signal-hi`. Active: translate 1px down.
-- **Links in text:** bone, underline 1px `--signal` at 0.2em offset; hover thickens to 2px.
-- **Focus:** 2px `--signal` outline at 4px offset, plus red corner brackets on buttons and nav links (`.bracket`).
-- **CRT layer:** fixed, `pointer-events: none`, aria-hidden. Static scanlines (repeating 3px gradient at 5% black), vignette (radial, 35% at the corners). Noise and roll arrive in phase 2. Must keep body text at 4.5:1 or better.
-- **HUD:** timecode, section counter `03 / 08 — OPERATIONS`, location `LHR 31.52N 74.35E`, sound toggle, nav `FILE / OPS / LOADOUT / CONTACT`. Static in phase 1 (the counter is printed per section); live in phase 2.
+- **Crop marks:** 14px L-shaped corners, 1px `--bone-dim`, set 10px outside every media frame and the hero screen.
+- **Exhibit (fig label + plate):** HUD label row above the plate, `EXHIBIT 03 — SHEAF` left, kind (`Capture` / `Figure` / `Map`) right, in `--bone-dim`. aria-hidden; the alt text carries meaning. Images go through `astro:assets` `<Picture>` (AVIF + WebP, widths 480–1600).
+  - *Screen* captures: no padding, 1px `--line` outline, `--ink-3` plate.
+  - *Intel* (figures and maps): the image sits on a paper mat (`--paper`, padding `clamp(14px, 2.4vw, 32px)`) with a 24px grid of 14% `--signal` lines. **The Grid Stays In The Mat Rule:** the grid lives only in the mat; the figure itself is opaque white with a 1px 25%-ink keyline, never overprinted.
+- **Paper slip:** the file's documents on ink. `--paper` ground, `--paper-ink` text, square, a 2px `--paper-ink` head rule over a mono label row, and a deep drop shadow (see Elevation). Two instances: the dossier sheet (padding `clamp(20px, 4vw, 56px)`, ID card, field list, academic record table) and the gold citation (padding `clamp(24px, 3vw, 40px)`, seal, big placement number). Selection on paper is `--signal-deep` with flash text.
+- **Stamp:** Archivo 62% 800 uppercase, `clamp(1.5rem, 3vw, 2.5rem)`, 3px double `--signal` border, `--signal` text, group rotated -6deg (-4deg under 900px, where it drops into flow), `mix-blend-mode: multiply`, roughened by the `#ink` SVG filter. `CLASSIFIED` struck through at 75% opacity and smaller; `DECLASSIFIED` beside it.
+- **Seal:** circular SVG, ring text on a path plus a centre word, `--signal`, rotated -8deg, multiplied, `#ink` filter.
+- **#ink filter:** defined once in `BaseLayout.astro` (`feTurbulence` warp + `feDisplacementMap` scale 3.5, then a fine grain mask that knocks speckled holes). Every inked mark (stamps, seal) uses it; nothing else does.
+- **ID card:** flash card stock, 12px padding, 1px 25%-ink border, rotated -1.5deg, drawn paperclip; photo grayscale, contrast 1.35, multiplied, with a 4px halftone dot screen.
+- **Buttons:** square, Departure Mono 13px uppercase tracking 0.06em, 48px minimum, padding `0 --s-5`, 150ms linear colour transitions. Primary: bone fill, ink text; hover `--signal-deep` fill, bone text. Secondary: 1px `--line-strong` border, bone text; hover border and text `--signal-hi`. Active: translate 1px down. Optional 14px inline SVG icon.
+- **Status chip:** mono 11px, tracking 0.08em, 1px `currentColor` border, 6px square dot. ACTIVE `--signal-hi`, DEPLOYED bone, CONCLUDED bone-dim.
+- **Links in text:** bone, 1px underline in `--bone-dim` at 0.2em offset; hover thickens to 2px, underline turns bone, text turns flash. On paper: paper-ink text, paper-dim underline.
+- **Focus:** 2px `--signal` outline at 4px offset everywhere; header mark and nav links (`.bracket`) swap the outline for four 10×2px red corner brackets 6px outside the box.
+- **Header:** sticky, ink, 1px `--line` bottom rule, 56px. Mark: 8px red square + mono name. Nav in mono 13px, bone-dim, 44px targets, hover bone, current `--signal-hi`. Right-hand amber readout hidden under 860px; name hidden under 420px.
+- **Terminal (contact):** ink panel with 1px `--line-strong` border, a mono title bar, rows of `8ch` key / value at 60px minimum, `--line` dividers.
+- **CRT layer:** fixed, `pointer-events: none`, aria-hidden, z-index 50, hidden in print and on `/cv`. Static scanlines (repeating 3px gradient: 2px clear, 1px at 12% black) and a corner vignette (radial ellipse 120% × 90%, clear to 66%, 20% black at the edge). **The Corner Contrast Rule:** the vignette is capped at 20% so `--bone-dim` text in the corners still clears 4.5:1; any later CRT effect (noise, roll) must hold that floor. The interlude sits above it (z-index 51), the screen cutting to white.
+- **HUD:** hero readout `SUBJECT / STATUS`, bottom strip (location, `CS → AI`, `ACTIVE SINCE`, section counter `01 / 08`), header readout. Static in phase 1; live counters and timecode are planned (phase 2).
+- **CV page (`/cv`):** a separate light print document, outside the CRT world. `bare` layout (no CRT, header or footer), `#D9D7CF` ground, a white A4 sheet (210mm, 14mm padding, 9.4pt, lh 1.38, soft shadow on screen only), name in Archivo 62% 800 30pt, section labels in Departure Mono 8pt uppercase `#B51A12` over a `#BBB` hairline, link underlines `#B51A12`. Prints at A4 with zero margin.
+- **404 (no signal):** test-card colour bars over the ink ground with a `NO SIGNAL` display title. The bar colours are a one-off native to that screen, not palette tokens.
 
-## 5. Motion (values for phase 2 on; phase 1 ships none)
+## 5. Motion
 
-| Token | Value | Use |
-|---|---|---|
-| `--dur-tick` | `80ms` | Press feedback |
-| `--dur-fast` | `150ms` | Hover colour, reduced-motion fades |
-| `--dur-ui` | `240ms` | Menus, toggles |
-| `--dur-flick` | `120ms` | Channel-flick static burst |
-| `--dur-stamp` | `180ms` | Stamp slam |
-| `--dur-reveal` | `700ms` | Redaction wipe, decrypt settle |
-| `--ease-out` | `cubic-bezier(0.16, 1, 0.3, 1)` | Entrances, wipes (expo out) |
-| `--ease-in-out` | `cubic-bezier(0.65, 0, 0.35, 1)` | Camera moves, scrubbed timelines |
-| `--ease-stamp` | `cubic-bezier(0.3, 1.4, 0.5, 1)` | Stamp overshoot |
-| `--stagger` | `40ms` | Per-line stagger, capped at 8 items |
+Phase 1 ships only 150ms linear hover colour, the 1px button press, and smooth anchor scrolling (behind `prefers-reduced-motion: no-preference`). Everything else below is **planned (phase 2+)**; the tokens already exist in `tokens.css`.
+
+| Token | Value | Use | Status |
+|---|---|---|---|
+| `--dur-tick` | `80ms` | Press feedback | planned |
+| `--dur-fast` | `150ms` | Hover colour, reduced-motion fades | shipped (hover) |
+| `--dur-ui` | `240ms` | Menus, toggles | planned |
+| `--dur-flick` | `120ms` | Channel-flick static burst | planned |
+| `--dur-stamp` | `180ms` | Stamp slam | planned |
+| `--dur-reveal` | `700ms` | Redaction wipe, decrypt settle | planned |
+| `--ease-out` | `cubic-bezier(0.16, 1, 0.3, 1)` | Entrances, wipes (expo out) | planned |
+| `--ease-in-out` | `cubic-bezier(0.65, 0, 0.35, 1)` | Camera moves, scrubbed timelines | planned |
+| `--ease-stamp` | `cubic-bezier(0.3, 1.4, 0.5, 1)` | Stamp overshoot | planned |
+| `--stagger` | `40ms` | Per-line stagger, capped at 8 items | planned |
+
+Planned (phase 2+):
 
 - Decrypt: 6 scramble frames per glyph at 30fps, left to right, final text in the DOM from the start (screen readers read it once).
 - Noise canvas at 12fps. Static bursts and flicker: never more than 3 flashes a second, low contrast on large areas (WCAG 2.3.1).
 - Scroll velocity drives `timeScale` (phase 2 bridge): 0 at rest, clamped to 2.
 - Animate `transform` and `opacity` only (plus clip-path wipes and WebGL).
-- **Reduced motion** (`prefers-reduced-motion: reduce`): TV dive becomes a crossfade, the interlude a still composed frame, no time-freeze, no scanline roll or noise, text appears without scramble, redactions already removed, channel flicks become 150ms fades. The phase 1 static build is this mode.
+- Interlude: phase 5 shatters and reassembles the phrase in WebGL; the shipped still frame is its reduced-motion form.
+
+**Reduced motion** (`prefers-reduced-motion: reduce`), binding on every later phase: TV dive becomes a crossfade, the interlude a still composed frame, no time-freeze, no scanline roll or noise, text appears without scramble, redactions already removed, channel flicks become 150ms fades, no smooth scroll. The shipped phase 1 static build is this mode.
 
 ## 6. Imagery
 
-- Repo screenshots and figures from the PRD media manifest live in `src/assets/projects/<slug>/` and go through `astro:assets` (AVIF + WebP, responsive widths). Never stretched; frames keep each image's own ratio.
-- Photos: `id-portrait.png` (dossier ID, multiplied into the paper and halftoned in CSS), `cctv-isl.jpg` (service record, CCTV still), `contact-night.jpg` (contact backdrop, heavy CRT grade; cropped to remove the venue sign, bystanders and a number plate). All metadata, including GPS, is stripped before commit (`scripts/prep-images.mjs`).
+- Repo screenshots and figures from the PRD media manifest live in `src/assets/projects/<slug>/` and go through `astro:assets` (AVIF + WebP, responsive widths). Never stretched or cropped; frames keep each image's own ratio. Screenshots are *screen* exhibits; charts and maps are *intel* exhibits on the paper mat.
+- Photos are graded into the world, never shown raw: `id-portrait.png` (dossier ID: grayscale, contrast 1.35, multiplied into the card, halftoned), `cctv-isl.jpg` (service record: grayscale, contrast 1.25, brightness 0.85, 4px scanlines at 25%, REC/timecode chrome), `contact-night.jpg` (contact backdrop: grayscale, contrast 1.4, brightness 0.55, 22% `--signal` cast, 4px scanlines at 35%, fading into `--ink-2` toward the terminal; cropped to remove the venue sign, bystanders and a number plate). All metadata, including GPS, is stripped before commit (`scripts/prep-images.mjs`).
+
+## 7. Do's and Don'ts
+
+### Do:
+- **Do** treat every new section as a document in the file: a paper slip, an exhibit, a terminal, a ledger, with a mono head row and hairline rules.
+- **Do** put crop marks and an EXHIBIT fig label on every media frame, and mount charts and maps on the gridded paper mat.
+- **Do** run every inked mark (stamp, seal) through the `#ink` filter with `mix-blend-mode: multiply`.
+- **Do** keep `--bone-dim` text at 4.5:1 or better under the CRT layer; cap new overlays accordingly.
+- **Do** use `--signal-hi` for red text or borders under 24px on ink, and `--signal-deep` for red on paper or behind bone text.
+
+### Don't:
+- **Don't** round corners on panels, paper, buttons or chips (`--r-0`).
+- **Don't** use red for body links, decoration, or body copy; links underline in `--bone-dim`.
+- **Don't** use amber for anything outside HUD readouts.
+- **Don't** overprint the intel grid on the figure itself; it lives in the mat.
+- **Don't** carry the CRT world onto `/cv`: it is a plain light print document.
