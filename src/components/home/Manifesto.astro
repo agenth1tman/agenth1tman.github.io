@@ -1,0 +1,214 @@
+---
+// The manifesto: Umer, cut out of his portrait, held still while a giant word
+// behind him changes with the scroll (BUILDER, SHIPPED, LEADER, STUDENT,
+// NEXT: AI), one true line from his record for each. The ground flips between
+// dark (his portrait) and light (him as a silhouette) on each beat
+// (src/scripts/manifesto.ts). Without JS, and for reduced motion, it is one
+// still frame with every line listed.
+import { Picture } from 'astro:assets';
+import portrait from '../../assets/photos/umer-cutout.png';
+
+const beats = [
+  { word: 'Builder', line: 'I build software people actually use. Since 2020.' },
+  { word: 'Shipped', line: 'A one-exe PDF workshop. The trading floor 80+ students competed on. A school library runs on another.' },
+  { word: 'Leader', line: 'President of the CS Society. I teach A Level Computer Science. I led our team to gold at PMMC.' },
+  { word: 'Student', line: '6 A* at O Level. SAT 1520. A Levels in Computer Science, Maths and Physics, on a full scholarship.' },
+  { word: 'Next: AI', line: 'Next: a degree in Computer Science, then AI.' },
+];
+---
+
+<section id="manifesto" class="manifesto" aria-labelledby="manifesto-title" data-manifesto>
+  <div class="manifesto__frame" data-manifesto-frame>
+    <h2 id="manifesto-title" class="visually-hidden">Umer, in five words</h2>
+    <p class="manifesto__word" aria-hidden="true" data-manifesto-word>{beats[0].word}</p>
+    <div class="manifesto__who">
+      <Picture
+        src={portrait}
+        alt="Umer Shahid in his school blazer and tie."
+        formats={['avif', 'webp']}
+        widths={[420, 640, 827]}
+        sizes="(max-width: 760px) 80vw, 44vh"
+        loading="lazy"
+        decoding="async"
+        class="manifesto__img"
+      />
+      <span class="manifesto__scan" aria-hidden="true" data-manifesto-scan></span>
+    </div>
+    <div class="manifesto__copy">
+      <p class="manifesto__count hud" aria-hidden="true"><span data-manifesto-count>01</span> / {String(beats.length).padStart(2, '0')}</p>
+      <ol class="manifesto__lines" role="list" data-manifesto-lines>
+        {
+          beats.map((b, i) => (
+            <li class:list={['manifesto__line', { 'is-on': i === 0 }]} data-word={b.word}>
+              <span class="visually-hidden">{b.word}: </span>
+              {b.line}
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+  </div>
+</section>
+
+<style>
+  .manifesto {
+    position: relative;
+    background: var(--ink);
+    color: var(--bone);
+  }
+  .manifesto__frame {
+    position: relative;
+    height: 100svh;
+    min-height: 34rem;
+    overflow: hidden;
+    display: grid;
+    place-items: end center;
+    background: var(--ink);
+    transition: background-color 0.45s var(--ease-out);
+  }
+  /* Scripted, with motion: a scroll track of five beats; the frame holds still. */
+  @media (prefers-reduced-motion: no-preference) {
+    :global(html.js) .manifesto {
+      height: 430svh;
+    }
+    :global(html.js) .manifesto__frame {
+      position: sticky;
+      top: 0;
+    }
+  }
+  .manifesto__word {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 46%;
+    margin: -0.4em 0 0;
+    text-align: center;
+    font-stretch: var(--wdth-display);
+    font-weight: 800;
+    font-size: clamp(5rem, 24vw, 26rem);
+    line-height: 0.8;
+    letter-spacing: -0.02em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    color: var(--signal);
+    transition: color 0.45s var(--ease-out);
+    will-change: transform;
+  }
+  .manifesto__who {
+    position: relative;
+    z-index: 1;
+    height: 88%;
+    aspect-ratio: 827 / 1063;
+  }
+  .manifesto__who :global(picture),
+  .manifesto__who :global(img) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    object-position: bottom center;
+  }
+  .manifesto__who :global(img) {
+    transition: filter 0.45s var(--ease-out);
+  }
+  /* A scan line passes down him on each beat. */
+  .manifesto__scan {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 2px;
+    background: linear-gradient(to right, transparent, var(--signal-hi), transparent);
+    box-shadow: 0 0 16px var(--signal);
+    opacity: 0;
+  }
+  .manifesto__copy {
+    position: absolute;
+    left: var(--gutter);
+    bottom: calc(var(--s-7) + 28px);
+    z-index: 2;
+    max-width: min(26rem, 28vw);
+  }
+  .manifesto__count {
+    color: var(--amber);
+    margin-bottom: var(--s-3);
+  }
+  .manifesto__lines {
+    position: relative;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .manifesto__line {
+    font-size: var(--fs-lead, 1.25rem);
+    line-height: 1.4;
+  }
+  /* The light beats: a bone ground, the word in ink, Umer as a black silhouette. */
+  .manifesto.is-light .manifesto__frame {
+    background: var(--paper);
+  }
+  .manifesto.is-light .manifesto__word {
+    color: var(--paper-ink);
+  }
+  .manifesto.is-light .manifesto__who :global(img) {
+    filter: brightness(0);
+  }
+  .manifesto.is-light .manifesto__copy {
+    color: var(--paper-ink);
+  }
+  .manifesto.is-light .manifesto__count {
+    color: var(--signal-deep);
+  }
+
+  /* Scripted: one line at a time, stacked in the same place. */
+  @media (prefers-reduced-motion: no-preference) {
+    :global(html.js) .manifesto__line {
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      opacity: 0;
+    }
+    :global(html.js) .manifesto__line.is-on {
+      position: relative;
+      opacity: 1;
+    }
+  }
+  /* The still: every line listed. */
+  @media (prefers-reduced-motion: reduce) {
+    .manifesto__lines {
+      display: grid;
+      gap: var(--s-2);
+    }
+    .manifesto__line {
+      font-size: var(--fs-small);
+    }
+  }
+  :global(html:not(.js)) .manifesto__lines {
+    display: grid;
+    gap: var(--s-2);
+  }
+
+  @media (max-width: 760px) {
+    .manifesto__word {
+      top: 30%;
+      font-size: 25vw;
+    }
+    .manifesto__who {
+      height: 68%;
+    }
+    .manifesto__copy {
+      left: var(--gutter);
+      right: var(--gutter);
+      max-width: none;
+      bottom: calc(var(--s-5) + 28px);
+      padding: var(--s-4);
+      background: rgb(10 11 10 / 0.72);
+    }
+    .manifesto.is-light .manifesto__copy {
+      background: rgb(232 230 223 / 0.86);
+    }
+    .manifesto__line {
+      font-size: 1.0625rem;
+    }
+  }
+</style>

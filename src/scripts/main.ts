@@ -21,6 +21,7 @@ import { initDeployCall } from './deploy-call';
 import { initFinale } from './finale';
 import { initInterlude } from './interlude';
 import { initMatrix } from './matrix';
+import { initManifesto } from './manifesto';
 import { initCursor } from './motion/cursor';
 import { initHeader } from './motion/header';
 import { initTeleport } from './motion/teleport';
@@ -150,6 +151,7 @@ async function start() {
   initOperations();
   initInterlude();
   initMatrix();
+  initManifesto();
   initFinale();
 
   // Reduced motion keeps the static build (Operations changes file with a fade).

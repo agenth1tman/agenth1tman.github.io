@@ -214,8 +214,8 @@ export function initInterlude() {
       const m = (scrolled / 96) * 0.0254;
       return `${m < 1 ? `${Math.round(m * 100)} cm` : `${m.toFixed(1)} m`} of file scrolled so far.`;
     },
-    interest: () => (fileTime() > 25 ? 'High. You read the file properly.' : fileTime() > 8 ? 'Moderate. You skimmed the file.' : 'Low so far. The good part is next.'),
-    assessment: () => (sound.on ? 'Listening with sound on. ' : '') + 'Cleared to proceed to Operations.',
+    interest: () => (fileTime() > 25 ? 'High. You read the file properly.' : fileTime() > 8 ? 'Moderate. You skimmed the file.' : 'Low. You came straight here.'),
+    assessment: () => (sound.on ? 'Listening with sound on. ' : '') + 'Cleared to make contact.',
   };
   const keys = Object.keys(values);
   const text: Record<string, string> = {};
