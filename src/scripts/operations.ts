@@ -73,7 +73,18 @@ export function initOperations() {
     );
     io.observe(deck);
   });
-  void Promise.all([stageVerdict, near]).then(async ([ok]) => {
+  // Build it early, in the first idle moment after the verdict (on a first
+  // visit, while the title card is still up): compiling its shaders stalls the
+  // GPU for a moment, and that should not land in the middle of a scroll.
+  const early = stageVerdict.then(
+    () =>
+      new Promise<void>((resolve) => {
+        const ric = (window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => void }).requestIdleCallback;
+        if (ric) ric(() => resolve(), { timeout: 2500 });
+        else window.setTimeout(resolve, 800);
+      }),
+  );
+  void Promise.all([stageVerdict, Promise.race([near, early])]).then(async ([ok]) => {
     if (!ok) return;
     try {
       const [stage, { createOps }] = await Promise.all([getStage(), import('./stage/ops')]);

@@ -57,7 +57,7 @@ const posters = await Promise.all(featured.map((p) => (p.data.cover ? placeholde
                       <Picture
                         src={p.data.cover}
                         alt=""
-                        formats={['avif', 'webp']}
+                        formats={['webp']}
                         widths={[360, 560, 800, 1100].filter((w) => w <= p.data.cover!.width)}
                         sizes="(max-width: 899px) 92vw, 50vw"
                         loading="lazy"

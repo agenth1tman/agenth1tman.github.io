@@ -20,7 +20,8 @@ interface Props {
 }
 
 const { title, description = site.description, bare = false, hudLabel, boot = false } = Astro.props;
-const pageTitle = title ? `${title} | ${site.name}` : site.title;
+// The home tab reads like the file it is; other pages name themselves first.
+const pageTitle = title ? `${title} — File 0001 · ${site.codename}` : `File 0001: ${site.name} — ${site.codename}`;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 ---
 

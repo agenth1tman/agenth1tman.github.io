@@ -134,6 +134,8 @@ import { identity, academics } from '../../data/record';
   }
   .stamp {
     filter: url(#ink);
+    /* Its own layer: the inked filter is drawn once, and the slam only scales it. */
+    will-change: transform, opacity;
     display: inline-block;
     padding: 4px 12px 2px;
     border: 3px double var(--signal);

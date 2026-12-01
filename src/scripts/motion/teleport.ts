@@ -22,6 +22,7 @@ function labelFor(target: HTMLElement) {
 
 /** Put `target` at the top of the view at once, and give it focus for keyboard and screen readers. */
 function land(target: HTMLElement) {
+  dispatchEvent(new Event('header:show'));
   target.scrollIntoView({ behavior: 'instant' as ScrollBehavior, block: 'start' });
   if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1');
   target.focus({ preventScroll: true });

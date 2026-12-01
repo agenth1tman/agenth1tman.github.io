@@ -33,6 +33,20 @@ export function initManifesto() {
   addEventListener('resize', measure);
   ScrollTrigger.addEventListener('refresh', measure);
 
+  // Decode the portrait before it arrives, so its first frame on screen is not the one that pays.
+  const img = section.querySelector<HTMLImageElement>('img');
+  if (img) {
+    img.loading = 'eager';
+    new IntersectionObserver(
+      ([e], io) => {
+        if (!e.isIntersecting) return;
+        io.disconnect();
+        void img.decode().catch(() => {});
+      },
+      { rootMargin: '150% 0px' },
+    ).observe(section);
+  }
+
   let beat = 0;
   let light = false;
   const show = (i: number) => {

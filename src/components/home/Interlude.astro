@@ -42,7 +42,8 @@
     background: var(--flash);
     color: var(--paper-ink);
     position: relative;
-    z-index: 51; /* above the CRT layer: the screen "cuts to white" */
+    /* Under the top bar (40), so a jump that lands just past it never covers the bar. */
+    z-index: 1;
   }
   .interlude__frame {
     position: relative;

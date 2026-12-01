@@ -34,7 +34,8 @@ export function initScroll() {
   // Touch keeps native scrolling (syncTouch off); wheel and trackpad are smoothed.
   // Reduced motion gets no smoothing at all.
   if (!reduced) {
-    lenis = new Lenis({ lerp: 0.12, smoothWheel: true, syncTouch: false });
+    // A little snappier than Lenis's default glide, so the wheel never feels behind the hand.
+    lenis = new Lenis({ lerp: 0.16, smoothWheel: true, syncTouch: false });
     lenis.on('scroll', ScrollTrigger.update);
     gsap.ticker.add((t) => lenis?.raf(t * 1000));
     gsap.ticker.lagSmoothing(0);

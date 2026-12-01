@@ -177,8 +177,7 @@ export function initFinale() {
   }
 
   async function play() {
-    await document.fonts?.load('800 100px "Archivo Variable"').catch(() => {});
-    layout();
+    await prepare();
     mark!.classList.add('is-drawn');
     cancelAnimationFrame(raf);
     if (reduced) {
@@ -243,6 +242,24 @@ export function initFinale() {
     canvas.addEventListener('pointerup', (e) => e.pointerType !== 'mouse' && off());
     canvas.addEventListener('pointercancel', off);
   }
+
+  // Lay the board out before it arrives (it reads the name's pixels: a few ms), so the
+  // frame it scrolls into view is not the one that pays for it.
+  let ready: Promise<void> | null = null;
+  const prepare = () =>
+    (ready ??= (document.fonts?.load('800 100px "Archivo Variable"') ?? Promise.resolve())
+      .catch(() => {})
+      .then(() => layout()));
+  new IntersectionObserver(
+    ([e], io) => {
+      if (!e.isIntersecting) return;
+      io.disconnect();
+      const idle = (window as Window & { requestIdleCallback?: (cb: () => void) => void }).requestIdleCallback;
+      if (idle) idle(() => void prepare());
+      else void prepare();
+    },
+    { rootMargin: '120% 0px' },
+  ).observe(mark);
 
   let played = false;
   let visible = false;

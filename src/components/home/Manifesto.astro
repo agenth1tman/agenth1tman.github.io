@@ -2,7 +2,7 @@
 // The manifesto: Umer, cut out of his portrait, held still while a giant word
 // behind him changes with the scroll (BUILDER, SHIPPED, LEADER, STUDENT,
 // NEXT: AI), one true line from his record for each. The ground flips between
-// dark (his portrait) and light (him as a silhouette) on each beat
+// dark and light on each beat, his portrait printed on both
 // (src/scripts/manifesto.ts). Without JS, and for reduced motion, it is one
 // still frame with every line listed.
 import { Picture } from 'astro:assets';
@@ -19,13 +19,14 @@ const beats = [
 
 <section id="manifesto" class="manifesto" aria-labelledby="manifesto-title" data-manifesto>
   <div class="manifesto__frame" data-manifesto-frame>
+    <span class="manifesto__paper" aria-hidden="true"></span>
     <h2 id="manifesto-title" class="visually-hidden">Umer, in five words</h2>
     <p class="manifesto__word" aria-hidden="true" data-manifesto-word>{beats[0].word}</p>
     <div class="manifesto__who">
       <Picture
         src={portrait}
         alt="Umer Shahid in his school blazer and tie."
-        formats={['avif', 'webp']}
+        formats={['webp']}
         widths={[420, 640, 827]}
         sizes="(max-width: 760px) 80vw, 44vh"
         loading="lazy"
@@ -64,7 +65,15 @@ const beats = [
     display: grid;
     place-items: end center;
     background: var(--ink);
-    transition: background-color 0.45s var(--ease-out);
+  }
+  /* The light ground, faded in over the dark: opacity only, so it costs nothing to change. */
+  .manifesto__paper {
+    position: absolute;
+    inset: 0;
+    background: var(--paper);
+    opacity: 0;
+    transition: opacity 0.45s var(--ease-out);
+    will-change: opacity;
   }
   /* Scripted, with motion: a scroll track of five beats; the frame holds still. */
   @media (prefers-reduced-motion: no-preference) {
@@ -91,14 +100,25 @@ const beats = [
     text-transform: uppercase;
     white-space: nowrap;
     color: var(--signal);
-    transition: color 0.45s var(--ease-out);
     will-change: transform;
   }
   .manifesto__who {
     position: relative;
     z-index: 1;
-    height: 88%;
+    height: 92%;
     aspect-ratio: 827 / 1063;
+    /* Scaled a little every frame (manifesto.ts): its own layer, so it is never repainted for it. */
+    will-change: transform;
+    /* The photo stops at its own edges, mid-shoulder: dissolve the shoulders
+       and the chest into the ground, like a bust, instead of a hard cut. */
+    -webkit-mask-image:
+      linear-gradient(to right, transparent 0%, #000 22%, #000 78%, transparent 100%),
+      linear-gradient(to top, transparent 0%, #000 34%);
+    -webkit-mask-composite: source-in;
+    mask-image:
+      linear-gradient(to right, transparent 0%, #000 22%, #000 78%, transparent 100%),
+      linear-gradient(to top, transparent 0%, #000 34%);
+    mask-composite: intersect;
   }
   .manifesto__who :global(picture),
   .manifesto__who :global(img) {
@@ -107,9 +127,6 @@ const beats = [
     height: 100%;
     object-fit: contain;
     object-position: bottom center;
-  }
-  .manifesto__who :global(img) {
-    transition: filter 0.45s var(--ease-out);
   }
   /* A scan line passes down him on each beat. */
   .manifesto__scan {
@@ -122,16 +139,27 @@ const beats = [
     box-shadow: 0 0 16px var(--signal);
     opacity: 0;
   }
+  /* The line: a statement in the left column, beside the word and clear of him. */
   .manifesto__copy {
     position: absolute;
     left: var(--gutter);
-    bottom: calc(var(--s-7) + 28px);
+    top: 62%;
     z-index: 2;
-    max-width: min(26rem, 28vw);
+    width: min(24rem, 27vw);
   }
   .manifesto__count {
+    display: flex;
+    align-items: center;
+    gap: var(--s-3);
     color: var(--amber);
-    margin-bottom: var(--s-3);
+    margin-bottom: var(--s-4);
+  }
+  .manifesto__count::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: currentColor;
+    opacity: 0.5;
   }
   .manifesto__lines {
     position: relative;
@@ -140,18 +168,19 @@ const beats = [
     padding: 0;
   }
   .manifesto__line {
-    font-size: var(--fs-lead, 1.25rem);
-    line-height: 1.4;
+    font-stretch: 85%;
+    font-weight: 600;
+    font-size: clamp(1.25rem, 1.7vw, 1.75rem);
+    line-height: 1.22;
+    letter-spacing: -0.005em;
+    text-wrap: balance;
   }
-  /* The light beats: a bone ground, the word in ink, Umer as a black silhouette. */
-  .manifesto.is-light .manifesto__frame {
-    background: var(--paper);
+  /* The light beats: a bone ground, the word in ink. */
+  .manifesto.is-light .manifesto__paper {
+    opacity: 1;
   }
   .manifesto.is-light .manifesto__word {
     color: var(--paper-ink);
-  }
-  .manifesto.is-light .manifesto__who :global(img) {
-    filter: brightness(0);
   }
   .manifesto.is-light .manifesto__copy {
     color: var(--paper-ink);
@@ -187,6 +216,19 @@ const beats = [
     display: grid;
     gap: var(--s-2);
   }
+  /* The still frames list every line, so they sit above the word, in smaller type. */
+  :global(html:not(.js)) .manifesto__copy {
+    top: 11%;
+  }
+  :global(html:not(.js)) .manifesto__line {
+    font-size: var(--fs-small);
+    font-weight: 400;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .manifesto__copy {
+      top: 11%;
+    }
+  }
 
   @media (max-width: 760px) {
     .manifesto__word {
@@ -194,21 +236,62 @@ const beats = [
       font-size: 25vw;
     }
     .manifesto__who {
-      height: 68%;
+      height: 66%;
     }
+    /* Phones: the line sits low over the dissolve, on a soft scrim, not a box. */
     .manifesto__copy {
-      left: var(--gutter);
-      right: var(--gutter);
-      max-width: none;
-      bottom: calc(var(--s-5) + 28px);
-      padding: var(--s-4);
-      background: rgb(10 11 10 / 0.72);
+      top: auto;
+      left: 0;
+      right: 0;
+      width: auto;
+      bottom: 0;
+      padding: var(--s-8) var(--gutter) calc(var(--s-5) + 28px);
+      background: linear-gradient(to bottom, transparent, rgb(10 11 10 / 0.92) 45%);
     }
     .manifesto.is-light .manifesto__copy {
-      background: rgb(232 230 223 / 0.86);
+      background: linear-gradient(to bottom, transparent, rgb(232 230 223 / 0.95) 45%);
     }
     .manifesto__line {
-      font-size: 1.0625rem;
+      font-size: 1.25rem;
+    }
+    /* The still: every line is too much to lay over him, so the list runs on below. */
+    :global(html:not(.js)) .manifesto__frame {
+      height: auto;
+    }
+    :global(html:not(.js)) .manifesto__word {
+      top: 30svh;
+    }
+    :global(html:not(.js)) .manifesto__who {
+      height: 66svh;
+      margin-top: 34svh;
+    }
+    :global(html:not(.js)) .manifesto__copy {
+      position: relative;
+      justify-self: stretch;
+      margin-top: calc(-1 * var(--s-8));
+    }
+    :global(html:not(.js)) .manifesto__line {
+      font-size: var(--fs-small);
+    }
+  }
+  @media (max-width: 760px) and (prefers-reduced-motion: reduce) {
+    .manifesto__frame {
+      height: auto;
+    }
+    .manifesto__word {
+      top: 30svh;
+    }
+    .manifesto__who {
+      height: 66svh;
+      margin-top: 34svh;
+    }
+    .manifesto__copy {
+      position: relative;
+      justify-self: stretch;
+      margin-top: calc(-1 * var(--s-8));
+    }
+    .manifesto__line {
+      font-size: var(--fs-small);
     }
   }
 </style>

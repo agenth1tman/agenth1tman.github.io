@@ -1,6 +1,7 @@
 // The top bar is clear while the TV scene fills the view (or at the very top
 // of other pages), so nothing sits over the picture. Past it, the bar's ground
-// fades in and a red scan line runs once along its edge.
+// fades in and a red scan line runs once along its edge. Scrolling down hides
+// it; a small scroll up brings it back.
 export function initHeader() {
   const root = document.documentElement;
   const header = document.querySelector<HTMLElement>('.site-header');
@@ -30,4 +31,35 @@ export function initHeader() {
   };
   update();
   addEventListener('scroll', update, { passive: true });
+
+  // Out of the way while you read down the page; back the moment you scroll
+  // up even a little (or reach the top). Focus inside it brings it back too.
+  let lastY = scrollY;
+  let travel = 0;
+  let holdUntil = 0;
+  const hide = (on: boolean) => root.classList.toggle('header-hidden', on);
+  // A teleport lands with one big jump: keep the bar in view through it.
+  addEventListener('header:show', () => {
+    holdUntil = performance.now() + 700;
+    travel = 0;
+    hide(false);
+  });
+  addEventListener(
+    'scroll',
+    () => {
+      const y = scrollY;
+      const dy = y - lastY;
+      lastY = y;
+      if (clear || y < header.offsetHeight * 2 || performance.now() < holdUntil) {
+        travel = 0;
+        return hide(false);
+      }
+      // Count travel in one direction; a reversal starts the count again.
+      travel = Math.sign(dy) === Math.sign(travel) ? travel + dy : dy;
+      if (travel > 24) hide(true);
+      else if (travel < -6) hide(false);
+    },
+    { passive: true },
+  );
+  header.addEventListener('focusin', () => hide(false));
 }
