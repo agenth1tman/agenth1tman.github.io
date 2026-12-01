@@ -10,7 +10,6 @@ Shuttle air-to-ground calls from NASA (public domain). No music is used.
 | File | Used for | Source | Author | Licence | Edits |
 |---|---|---|---|---|---|
 | `mp5-reload.mp3` | Loadout: chambering a round | [MP5A3 Reload](https://freesound.org/people/oneshotofficial/sounds/616757/) | oneshotofficial | CC0 1.0 | Freesound HQ preview. Played from 0.45s to the end (magazine seated, charging handle pulled and slapped home). |
-| `mp5-burst.mp3` | Loadout: one short burst, first opening per visit | [MP5 submachine gun down the street](https://freesound.org/people/Franki-01234/sounds/201671/) | Franki-01234 | CC0 1.0 | Freesound HQ preview. Three rounds: 0–0.2s joined to 1.69s–end, with 5ms fades at the join. |
 
 NASA radio calls, all from [NASA Historical Sounds](https://www.nasa.gov/historical-sounds/)
 (Space Shuttle Discovery), NASA, public domain (NASA audio is not copyrighted;
@@ -47,7 +46,13 @@ calls the first time the walkie-talkie is switched on with sound on. The trims h
 | Power-on | The TV switching on after the boot gate | Falling sine thump, rising sine whine (below 10 kHz), static |
 | Room hum | Ambience while sound is on | 50 Hz mains and harmonics, low-passed noise, a soft 100 Hz mains buzz kept under ~600 Hz (so phone and laptop speakers play it without ringing), slow sway |
 | Radio | The walkie-talkie by the TV, while hovered or tapped | Band-passed carrier hiss, squelch tails and Quindar tones (2525 Hz in, 2475 Hz out, 250 ms) around the recorded NASA calls above, played through a 300 Hz–3 kHz lightly overdriven "speaker" |
-| Rack and burst fallback | Loadout, only if the recordings fail to load | Noise clicks, sine thumps and pings |
+| Rack fallback | Loadout, only if the recording fails to load | Noise clicks, sine thumps and pings |
+
+## Voice
+
+| File | Used for | Made from | Licence |
+|---|---|---|---|
+| `src/assets/audio/deployed.wav` | The location readout's call, "Agent deployed in… Lahore." | Rendered with [Piper](https://github.com/OHF-Voice/piper1-gpl) using the `en_GB-northern_english_male` voice, trained on [OpenSLR 83](http://www.openslr.org/83/) (crowdsourced UK and Ireland English) | The voice's dataset is CC BY-SA 4.0, so this clip is shared under CC BY-SA 4.0. Edits: two phrases joined with a 150 ms beat, an earpiece band (210 Hz–5.6 kHz), light saturation, a small room and a faint line hiss. |
 
 Any further recording must be CC0 and listed here: file, source URL, author,
 licence and edits.

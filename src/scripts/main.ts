@@ -112,26 +112,6 @@ function uiSounds() {
     item.addEventListener('focusin', enter);
     item.addEventListener('focusout', leave);
   }
-
-  // Opening the Loadout chambers a round; the first time in a visit, one short
-  // burst follows once the handle has slapped home. Both are rate-limited in the engine.
-  const loadout = $('#loadout');
-  if (loadout) {
-    ScrollTrigger.create({
-      trigger: loadout,
-      start: 'top 65%',
-      onEnter: () => {
-        if (!sound.on) return;
-        sound.play('rack');
-        let fired = false;
-        try {
-          fired = sessionStorage.getItem('file.burst') === '1';
-          sessionStorage.setItem('file.burst', '1');
-        } catch {}
-        if (!fired) sound.play('burst', 1.15);
-      },
-    });
-  }
 }
 
 async function start() {

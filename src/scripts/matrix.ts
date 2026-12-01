@@ -132,9 +132,10 @@ export function initMatrix() {
           ease: 'back.out(2.4)',
           stagger: 0.035,
           clearProps: 'transform',
-          onStart: () => sound.play('tick'),
         },
       );
+      // The MP5's charging handle racks as the squares chamber in.
+      sound.play('rack');
       dots.forEach((_d, i) => i % 4 === 0 && gsap.delayedCall(i * 0.035, () => sound.play('type')));
     },
   });

@@ -16,18 +16,6 @@ export interface Clip {
 export const clips: Record<string, Clip> = {
   /** MP5 magazine seated, then the charging handle pulled and slapped home. */
   rack: { segments: [{ from: 0.45, to: 1.47 }], gain: 0.95 },
-  /**
-   * Three rounds: the first two shots of a long string, joined to its last shot
-   * so the burst ends on the recording's real echo. The join keeps the 88 ms
-   * cadence between shots.
-   */
-  burst: {
-    segments: [
-      { from: 0.0, to: 0.2 },
-      { from: 1.69, to: 2.42 },
-    ],
-    gain: 0.8,
-  },
 };
 
 const FADE = 0.005;

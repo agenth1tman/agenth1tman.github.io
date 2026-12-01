@@ -1,8 +1,8 @@
 // The location readout calls in the deployment: press the coordinates and the
-// ship's computer says "Agent deployed in… Lahore." A rendered, processed
-// clip (src/assets/audio/deployed.wav, made by a local script from a speech
-// render: band-limited, doubled, a small metallic room), inlined in a chunk
-// that loads when the pointer or focus first reaches the coordinates. It
+// handler says, over the earpiece, "Agent deployed in… Lahore." A rendered
+// clip (src/assets/audio/deployed.wav: Piper's British northern male voice,
+// treated like a comms line; credited in public/audio/CREDITS.md), inlined in
+// a chunk that loads when the pointer or focus first reaches the coordinates. It
 // plays as ordinary media, so a press works with the site's sound off and on
 // a phone in silent mode: the press is the request.
 import { reduced } from './motion/env';

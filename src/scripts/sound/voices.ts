@@ -171,20 +171,6 @@ export const voices: Record<string, Voice> = {
     tone(ctx, out, home, 'sine', 190, 85, 0.3, 0.07, 0.002);
     ping(ctx, out, home + 0.002, 2400, 3650, 0.04, 0.09);
   },
-
-  /** One short, muffled three-round burst. */
-  burst: (kit, out, t) => {
-    const { ctx } = kit;
-    for (let i = 0; i < 3; i++) {
-      const s = t + i * 0.075;
-      const lp = filter(ctx, 'lowpass', 2600, 0.7);
-      lp.frequency.exponentialRampToValueAtTime(500, s + 0.09);
-      noise(kit, s, 0.1).connect(lp).connect(env(ctx, s, 0.16 - i * 0.015, 0.001, 0.09)).connect(out);
-      tone(ctx, out, s, 'sine', 150, 48, 0.19, 0.07, 0.001);
-    }
-    // The last case hitting the floor.
-    ping(ctx, out, t + 0.42, 3900, 5600, 0.012, 0.05);
-  },
 };
 
 /**

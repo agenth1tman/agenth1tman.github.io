@@ -22,7 +22,6 @@ const LIMIT: Record<string, number> = {
   power: 2000,
   lamp: 2000,
   rack: 20000,
-  burst: 60000,
 };
 
 export type VoiceName = keyof typeof voices;
