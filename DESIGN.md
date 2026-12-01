@@ -222,30 +222,34 @@ Numbers in tables and readouts use `font-variant-numeric: tabular-nums`. Heading
 
 ## 5. Motion
 
-Phase 1 ships only 150ms linear hover colour, the 1px button press, and smooth anchor scrolling (behind `prefers-reduced-motion: no-preference`). Everything else below is **planned (phase 2+)**; the tokens already exist in `tokens.css`.
+Phase 2 shipped the motion system (`src/scripts/motion/`, wired in `src/scripts/main.ts`). Every effect is added by JS on top of the static build, which stays the no-JS and reduced-motion form. GSAP 3 + ScrollTrigger drive it; Lenis smooths wheel scrolling only.
 
 | Token | Value | Use | Status |
 |---|---|---|---|
 | `--dur-tick` | `80ms` | Press feedback | planned |
-| `--dur-fast` | `150ms` | Hover colour, reduced-motion fades | shipped (hover) |
-| `--dur-ui` | `240ms` | Menus, toggles | planned |
-| `--dur-flick` | `120ms` | Channel-flick static burst | planned |
-| `--dur-stamp` | `180ms` | Stamp slam | planned |
-| `--dur-reveal` | `700ms` | Redaction wipe, decrypt settle | planned |
-| `--ease-out` | `cubic-bezier(0.16, 1, 0.3, 1)` | Entrances, wipes (expo out) | planned |
+| `--dur-fast` | `150ms` | Hover colour, reduced-motion fades | shipped |
+| `--dur-ui` | `240ms` | Menus, toggles | shipped (phase 3) |
+| `--dur-flick` | `120ms` | Channel-flick static burst | shipped |
+| `--dur-stamp` | `180ms` | Stamp slam | shipped |
+| `--dur-reveal` | `700ms` | Redaction wipe, decrypt settle | shipped |
+| `--ease-out` | `cubic-bezier(0.16, 1, 0.3, 1)` | Entrances, wipes (expo out) | shipped |
 | `--ease-in-out` | `cubic-bezier(0.65, 0, 0.35, 1)` | Camera moves, scrubbed timelines | planned |
-| `--ease-stamp` | `cubic-bezier(0.3, 1.4, 0.5, 1)` | Stamp overshoot | planned |
+| `--ease-stamp` | `cubic-bezier(0.3, 1.4, 0.5, 1)` | Stamp overshoot (GSAP `back.out(2.2)`) | shipped |
 | `--stagger` | `40ms` | Per-line stagger, capped at 8 items | planned |
 
-Planned (phase 2+):
+Shipped (phase 2):
 
-- Decrypt: 6 scramble frames per glyph at 30fps, left to right, final text in the DOM from the start (screen readers read it once).
-- Noise canvas at 12fps. Static bursts and flicker: never more than 3 flashes a second, low contrast on large areas (WCAG 2.3.1).
-- Scroll velocity drives `timeScale` (phase 2 bridge): 0 at rest, clamped to 2.
-- Animate `transform` and `opacity` only (plus clip-path wipes and WebGL).
-- Interlude: phase 5 shatters and reassembles the phrase in WebGL; the shipped still frame is its reduced-motion form.
+- **Decrypt** (`decrypt.ts`): the h1 and every section h2. Glyphs scramble for 6 frames at 30fps (the hero: 8), left to right, whole heading capped near 1s. While split, the glyph spans are aria-hidden and a visually-hidden copy of the heading is read; scramble glyphs are `content: attr(data-g) / ''`. The original markup returns when the text settles. `scrambleTo()` does the same for aria-hidden readouts (HUD label).
+- **Redaction wipe** (`redact.ts`): dossier bio paragraphs. Ink bars measured from the line boxes (`Range.getClientRects`) sit in an aria-hidden layer and wipe right, line by line, scrubbed from `top 82%` to `bottom 58%`. The text is never touched.
+- **Stamp slam** (`stamp.ts`): CLASSIFIED slams, its strike draws, DECLASSIFIED slams; the gold seal slams. Scale 1.7 → 1 in 180ms with overshoot, plus a 3px jolt on the paper.
+- **Channel flick** (`flick.ts`): each mission file's media plate as it crosses 62% of the view, both directions. One 120ms static burst (opacity 0.55 → 0) with the picture jumping 7px. **Site-wide cooldown 500ms**, so never more than 2 flashes a second.
+- **Count-up** (`count.ts`): Service record scale numbers, 0.6–1.2s `power3.out`; screen readers get the final number from a hidden copy.
+- **HUD** (`Hud.astro`, `hud.ts`): bottom-left section counter (`03 / 08 — OPERATIONS`, label re-scrambles on change, nav link of the current section turns red), bottom-right timecode since load, redrawn 12 times a second. Chips on desktop, a full-width status bar on phones (body gets 28px bottom padding). JS only.
+- **CRT layer**: a 128px noise tile (about 7% of pixels lit, ≤13% alpha) jumped between 9 offsets at 12fps (`steps`), and a 2%-bright roll band drifting down every 11s (off on phones). Both transform-only and off under reduced motion.
+- **Time bridge** (`scroll.ts`): `time.scale` is scroll speed / 1200px/s, clamped 0–2, fast attack and slow release. `runOnScroll(anim)` binds a GSAP animation's `timeScale`; `onScrollTime(tick)` advances any value by scroll time. Today it runs the CCTV clock (it stops when you stop); phase 5's interlude will use it.
+- **Flicker rule** (WCAG 2.3.1): no more than 3 flashes in any second, low contrast on large areas. `scripts/motion-check.mjs` measures it (and frame times) by scrolling the home page.
 
-**Reduced motion** (`prefers-reduced-motion: reduce`), binding on every later phase: TV dive becomes a crossfade, the interlude a still composed frame, no time-freeze, no scanline roll or noise, text appears without scramble, redactions already removed, channel flicks become 150ms fades, no smooth scroll. The shipped phase 1 static build is this mode.
+**Reduced motion** (`prefers-reduced-motion: reduce`), binding on every later phase: TV dive becomes a crossfade, the interlude a still composed frame, no time-freeze, no scanline roll or noise, text appears without scramble, redactions already removed, stamps already down, numbers final, channel flicks become 150ms fades, no smooth scroll, the timecode ticks seconds only. The static build is this mode.
 
 ## 6. Imagery
 

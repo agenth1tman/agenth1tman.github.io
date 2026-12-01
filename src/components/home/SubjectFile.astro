@@ -15,7 +15,7 @@ import { identity, academics } from '../../data/record';
       </header>
 
       <div class="sheet__stamp" aria-hidden="true">
-        <span class="stamp stamp--void">Classified</span>
+        <span class="stamp stamp--void">Classified<span class="stamp__strike"></span></span>
         <span class="stamp">Declassified</span>
       </div>
 
@@ -147,10 +147,19 @@ import { identity, academics } from '../../data/record';
     text-transform: uppercase;
   }
   .stamp--void {
+    position: relative;
     font-size: clamp(1rem, 1.8vw, 1.375rem);
     opacity: 0.75;
-    text-decoration: line-through;
-    text-decoration-thickness: 3px;
+  }
+  .stamp__strike {
+    position: absolute;
+    left: 6px;
+    right: 6px;
+    top: 50%;
+    height: 3px;
+    margin-top: -1px;
+    background: currentColor;
+    transform-origin: left center;
   }
 
   .sheet__body {

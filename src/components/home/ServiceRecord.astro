@@ -43,8 +43,7 @@ const minor = roles.filter((r) => r.data.kind !== 'main');
                 {r.data.scale ? (
                   <>
                     <span class="chain__num tabular">
-                      {formatNumber(r.data.scale.value)}
-                      {r.data.scale.suffix}
+                      <span data-count={r.data.scale.value}>{formatNumber(r.data.scale.value)}</span>{r.data.scale.suffix}
                     </span>
                     <span class="label dim">{r.data.scale.label}</span>
                   </>
@@ -153,9 +152,11 @@ const minor = roles.filter((r) => r.data.kind !== 'main');
   .cctv__chrome span:nth-child(2) {
     justify-self: end;
   }
+  /* Bottom right, clear of the fixed HUD counter in the bottom-left corner. */
   .cctv__time {
     grid-row: 3;
     grid-column: 1 / -1;
+    justify-self: end;
   }
 
   .chain__row {

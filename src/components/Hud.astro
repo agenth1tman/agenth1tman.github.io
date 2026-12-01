@@ -1,0 +1,83 @@
+---
+// Fixed HUD readouts: the section counter (or a page label) bottom left, the
+// timecode since boot bottom right. Decoration only, so aria-hidden; shown
+// only when JS runs, since both readouts are live.
+import { sections } from '../data/site';
+
+interface Props {
+  /** Fixed label for pages without the home section counter. */
+  label?: string;
+}
+const { label } = Astro.props;
+const first = sections[0];
+---
+
+<div class="hudbar" aria-hidden="true" data-hud data-sections={label ? undefined : JSON.stringify(sections)}>
+  <p class="hudbar__chip hud">
+    {
+      label ? (
+        <span data-hud-label>{label}</span>
+      ) : (
+        <>
+          <span class="tabular" data-hud-count>01 / {String(sections.length).padStart(2, '0')}</span>
+          <span class="hudbar__sep">—</span>
+          <span data-hud-label>{first.label}</span>
+        </>
+      )
+    }
+  </p>
+  <p class="hudbar__chip hud" data-hud-readout-chip>
+    <span class="hudbar__key">TC</span>
+    <span class="tabular" data-hud-tc>00:00:00:00</span>
+  </p>
+</div>
+
+<style>
+  .hudbar {
+    display: none;
+    position: fixed;
+    inset: auto 0 0 0;
+    z-index: 45;
+    justify-content: space-between;
+    align-items: end;
+    gap: var(--s-3);
+    padding: 0 var(--gutter) var(--s-3);
+    pointer-events: none;
+  }
+  :global(html.js) .hudbar {
+    display: flex;
+  }
+  .hudbar__chip {
+    display: flex;
+    gap: var(--s-2);
+    padding: 3px var(--s-2);
+    background: var(--ink);
+    border: 1px solid var(--line);
+    white-space: nowrap;
+    contain: layout paint;
+  }
+  .hudbar__sep,
+  .hudbar__key {
+    color: var(--bone-dim);
+  }
+  /* Phones: one full-width status bar rather than chips floating over the text. */
+  @media (max-width: 760px) {
+    .hudbar {
+      padding: 0;
+      background: var(--ink);
+      border-top: 1px solid var(--line);
+    }
+    .hudbar__chip {
+      border: 0;
+      padding: 5px var(--gutter);
+    }
+    :global(html.js body) {
+      padding-bottom: 28px;
+    }
+  }
+  @media print {
+    .hudbar {
+      display: none !important;
+    }
+  }
+</style>

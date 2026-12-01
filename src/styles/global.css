@@ -365,16 +365,124 @@ a {
   color: var(--bone-dim);
 }
 
-/* ---------- CRT layer (static in phase 1; noise and roll arrive in phase 2) ---------- */
+/* ---------- CRT layer: static scanlines and vignette; JS adds the noise and roll ---------- */
 .crt {
   position: fixed;
   inset: 0;
   z-index: 50;
   pointer-events: none;
+  overflow: hidden;
   background:
     /* Capped at 20% so dim text in the corners still clears 4.5:1. */
     radial-gradient(ellipse 120% 90% at 50% 50%, transparent 66%, rgb(0 0 0 / 0.2) 100%),
     repeating-linear-gradient(to bottom, rgb(0 0 0 / 0) 0 2px, rgb(0 0 0 / 0.12) 2px 3px);
+}
+/* Grain: a 128px noise tile jumped to a new offset (within 64px, so the layer
+   stays small) 12 times a second. Transform only. */
+.crt__noise {
+  position: absolute;
+  inset: -64px;
+  background-image: var(--noise, none);
+  animation: crt-grain 0.75s steps(1, end) infinite;
+}
+/* Roll: a faint bright band drifting down the tube. */
+.crt__roll {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 22vh;
+  background: linear-gradient(to bottom, transparent, rgb(232 230 223 / 0.022) 50%, transparent);
+  transform: translateY(-22vh);
+  animation: crt-roll 11s linear infinite;
+}
+html:not(.js) .crt__roll {
+  display: none;
+}
+/* Phones skip the roll: it is barely visible on a small screen and costs frames. */
+@media (max-width: 760px) {
+  .crt__roll {
+    display: none;
+  }
+}
+@keyframes crt-grain {
+  0% { transform: translate(0, 0); }
+  11% { transform: translate(-41px, 23px); }
+  22% { transform: translate(37px, -58px); }
+  33% { transform: translate(-62px, -17px); }
+  44% { transform: translate(54px, 49px); }
+  55% { transform: translate(-19px, 61px); }
+  66% { transform: translate(63px, -42px); }
+  77% { transform: translate(-53px, -56px); }
+  88% { transform: translate(28px, 36px); }
+}
+@keyframes crt-roll {
+  to { transform: translateY(100vh); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .crt__noise,
+  .crt__roll {
+    display: none;
+  }
+}
+
+/* ---------- Motion utilities (JS adds these classes and layers) ---------- */
+html.is-held {
+  overflow: hidden;
+}
+
+/* Decrypt: the real glyph is kept for layout and screen readers; the scramble
+   glyph is generated content with empty alt text. */
+.dc {
+  position: relative;
+}
+.dc.is-pre {
+  opacity: 0;
+}
+.dc.is-scr {
+  -webkit-text-fill-color: transparent;
+  text-shadow: none;
+}
+.dc.is-scr::after {
+  content: attr(data-g) / '';
+  position: absolute;
+  inset: 0;
+  text-align: center;
+  -webkit-text-fill-color: currentColor;
+}
+
+/* Redaction bars over each line of a paragraph. */
+.redactable {
+  position: relative;
+}
+.redact {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.redact i {
+  position: absolute;
+  background: var(--paper-ink);
+  transform-origin: right center;
+  /* Bars sit a hair proud of the line box, like a marker stroke. */
+  margin: -1px -3px;
+  padding: 1px 3px;
+  box-sizing: content-box;
+}
+
+/* Channel flick: a static layer over a media plate. */
+.flick {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 1;
+}
+.flick > span {
+  position: absolute;
+  inset: -64px;
+  background-image: var(--static, none);
+  image-rendering: pixelated;
+  background-size: 192px 192px;
 }
 
 @media print {

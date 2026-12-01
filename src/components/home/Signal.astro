@@ -36,7 +36,7 @@ import { site, sectionIndex } from '../../data/site';
       <div><dt>Loc</dt><dd>{site.readout}</dd></div>
       <div><dt>Focus</dt><dd>CS → AI</dd></div>
       <div><dt>Active since</dt><dd>2020</dd></div>
-      <div><dt>File</dt><dd>{sectionIndex('top')} — Signal</dd></div>
+      <div class="signal__file"><dt>File</dt><dd>{sectionIndex('top')} — Signal</dd></div>
     </dl>
   </div>
 </section>
@@ -78,7 +78,7 @@ import { site, sectionIndex } from '../../data/site';
     margin-inline: -0.03em;
     text-shadow: 0 0 0.12em rgb(232 230 223 / 0.18);
   }
-  .signal__name span {
+  .signal__name > span {
     display: inline-block;
   }
   .signal__foot {
@@ -108,6 +108,13 @@ import { site, sectionIndex } from '../../data/site';
   .signal__strip dt {
     color: var(--bone-dim);
   }
+  /* With JS the fixed HUD carries the counter, so the strip makes room for it. */
+  :global(html.js) .signal {
+    padding-bottom: calc(var(--s-5) + 34px);
+  }
+  :global(html.js) .signal__file {
+    display: none;
+  }
 
   @media (max-width: 760px) {
     .signal__foot {
@@ -116,7 +123,7 @@ import { site, sectionIndex } from '../../data/site';
     .signal__actions .btn {
       flex: 1 1 100%;
     }
-    .signal__name span {
+    .signal__name > span {
       display: block;
     }
     .signal__name {

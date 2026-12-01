@@ -28,7 +28,7 @@ const links = [
 ].filter(Boolean) as { href: string; label: string }[];
 ---
 
-<BaseLayout title={`${d.title}: case study`} description={d.summary}>
+<BaseLayout title={`${d.title}: case study`} description={d.summary} hudLabel={`${d.code} — Debrief`}>
   <article class="debrief" aria-labelledby="debrief-title">
     <header class="wrap debrief__head">
       <a class="debrief__back label link" href="/#operations">

@@ -1,8 +1,10 @@
 ---
 import '@fontsource-variable/archivo/wdth.css';
+import 'lenis/dist/lenis.css';
 import '../styles/global.css';
 import SiteHeader from '../components/SiteHeader.astro';
 import SiteFooter from '../components/SiteFooter.astro';
+import Hud from '../components/Hud.astro';
 import { site } from '../data/site';
 
 interface Props {
@@ -10,9 +12,11 @@ interface Props {
   description?: string;
   /** Hide the CRT layer and site chrome (used by /cv). */
   bare?: boolean;
+  /** HUD label for pages without the home section counter. */
+  hudLabel?: string;
 }
 
-const { title, description = site.description, bare = false } = Astro.props;
+const { title, description = site.description, bare = false, hudLabel } = Astro.props;
 const pageTitle = title ? `${title} | ${site.name}` : site.title;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 ---
@@ -35,6 +39,9 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
     <meta name="twitter:card" content="summary" />
+    <script is:inline>
+      document.documentElement.classList.add('js');
+    </script>
     <slot name="head" />
   </head>
   <body class:list={[{ 'is-bare': bare }]}>
@@ -53,7 +60,11 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
         <>
           <a class="skip-link" href="#main">Skip to content</a>
           <SiteHeader />
-          <div class="crt" aria-hidden="true" />
+          <Hud label={hudLabel} />
+          <div class="crt" aria-hidden="true">
+            <div class="crt__noise" />
+            <div class="crt__roll" />
+          </div>
         </>
       )
     }
@@ -61,6 +72,9 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
       <slot />
     </main>
     {!bare && <SiteFooter />}
+    <script>
+      import '../scripts/main';
+    </script>
   </body>
 </html>
 
