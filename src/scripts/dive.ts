@@ -12,9 +12,19 @@ import type { OpLine } from './stage/screen';
 import { getStage, decideStage, dropStage } from './stage/index';
 import { debug } from './stage/tune';
 
-export type StageMode = '3d' | 'poster';
+/** `3d` is the full set, `lite` the lighter one for mid-range GPUs (stage.ts). */
+export type StageMode = '3d' | 'lite' | 'poster';
 
 const MODE_KEY = 'file.stage';
+
+// Mid-range phone GPUs (the Adreno 610 in a Redmi Note 12 ran the full set at
+// 14fps) start on the lite tier rather than trying the full set first.
+const MIDRANGE_GPU = /Adreno \(TM\) [1-6]\d\d\b|Mali-[GT]\d{1,2}\b|Mali-[34]\d\d\b|PowerVR/i;
+
+function gpuName(gl: WebGLRenderingContext) {
+  const info = gl.getExtension('WEBGL_debug_renderer_info');
+  return String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+}
 
 // Weak device: median frame over 22ms (under ~45fps), or a frame in ten over 40ms.
 const PROBE_MEDIAN_MS = 22;
@@ -42,12 +52,13 @@ function because(reason: string) {
 
 /**
  * The poster is for reduced motion, no WebGL, data saving and weak devices.
- * `probe` means the device looks capable and the frame-rate probe decides.
- * `?stage=3d` or `?stage=poster` forces either, for testing.
+ * `probe` means the device looks capable and the frame-rate probe decides
+ * between the full set, the lite one and the poster.
+ * `?stage=3d`, `?stage=lite` or `?stage=poster` forces one, for testing.
  */
 export function chooseMode(): StageMode | 'probe' {
   const forced = new URLSearchParams(location.search).get('stage');
-  if (forced === '3d' || forced === 'poster') return because(`forced ${forced}`), forced;
+  if (forced === '3d' || forced === 'lite' || forced === 'poster') return because(`forced ${forced}`), forced;
   if (reduced) return because('poster: reduced motion'), 'poster';
   const nav = navigator as Navigator & { connection?: { saveData?: boolean }; deviceMemory?: number };
   if (nav.connection?.saveData) return because('poster: data saver'), 'poster';
@@ -56,22 +67,25 @@ export function chooseMode(): StageMode | 'probe' {
   // Only a pass is remembered: a failed probe or a lost context is retried on
   // the next page load, so one bad moment never strands the visitor on the poster.
   try {
-    if (sessionStorage.getItem(MODE_KEY) === '3d') return because('3d: passed earlier'), '3d';
+    const passed = sessionStorage.getItem(MODE_KEY);
+    if (passed === '3d' || passed === 'lite') return because(`${passed}: passed earlier`), passed;
   } catch {}
   return 'probe';
 }
 
-function rememberPass() {
+function rememberPass(tier: '3d' | 'lite') {
   try {
-    sessionStorage.setItem(MODE_KEY, '3d');
+    sessionStorage.setItem(MODE_KEY, tier);
   } catch {}
 }
 
 /** Get the shared stage and build the TV on it. Resolves null if WebGL fails to start. */
-async function loadTv(track: HTMLElement, ops: OpLine[]) {
+async function loadTv(track: HTMLElement, ops: OpLine[], mode: StageMode | 'probe') {
   try {
     const [stage, { createTv }] = await Promise.all([getStage(), import('./stage/tv')]);
     if (!stage) return null;
+    // Set the tier before the set is built, so nothing is allocated twice.
+    if (mode === 'lite' || (mode === 'probe' && MIDRANGE_GPU.test(gpuName(stage.renderer.getContext())))) stage.setLite(true);
     await document.fonts?.load('66px "Departure Mono"').catch(() => {});
     const tv = await createTv(stage, track, ops);
     await tv.warm();
@@ -407,7 +421,7 @@ export function initDive({ gate, returning, onArrive }: Options) {
       late = true;
       if (!three) toPoster('took too long to load');
     }, 12000);
-    const loaded = await loadTv(track!, ops);
+    const loaded = await loadTv(track!, ops, mode);
     clearTimeout(giveUp);
     if (late) return;
     three = loaded;
@@ -421,15 +435,39 @@ export function initDive({ gate, returning, onArrive }: Options) {
 
     if (mode === 'probe') {
       probing = true;
-      const { median, p90 } = await sampleFrames(1200);
+      const { stage } = three;
+      const fromLite = stage.lite;
+      // The lite tier gets longer: its resolution settles over the first second or so.
+      const measure = () => (stage.lite ? sampleFrames(1500, 1500) : sampleFrames(1200));
+      const judge = ({ median, p90 }: { median: number; p90: number }) => {
+        const steady30 = capped(median, p90);
+        return { median, p90, steady30, weak: !steady30 && (median > PROBE_MEDIAN_MS || p90 > PROBE_P90_MS) };
+      };
+      const tried: string[] = [];
+      let r = judge(await measure());
+      tried.push(`${stage.lite ? 'lite' : 'full'} ${r.median.toFixed(1)}/${r.p90.toFixed(1)}`);
+      // Too slow for the full set: try the lite one before giving up on 3D.
+      if (r.weak && !stage.lite && three) {
+        stage.setLite(true);
+        r = judge(await measure());
+        tried.push(`lite ${r.median.toFixed(1)}/${r.p90.toFixed(1)}`);
+      }
       probing = false;
-      const steady30 = capped(median, p90);
-      const weak = !steady30 && (median > PROBE_MEDIAN_MS || p90 > PROBE_P90_MS);
-      html.dataset.stageProbe = `${median.toFixed(1)}/${p90.toFixed(1)}${weak ? ' poster' : steady30 ? ' 3d (capped at 30fps)' : ' 3d'}`;
-      if (weak) return toPoster(`too slow (${median.toFixed(0)}ms frames)`);
-      mode = '3d';
-      because(steady30 ? '3d: steady 30fps (battery saver or frame cap)' : '3d: passed the probe');
-      rememberPass();
+      const tier = stage.lite ? 'lite' : '3d';
+      html.dataset.stageProbe = `${tried.join(' → ')}${r.weak ? ' poster' : ` ${tier}${r.steady30 ? ' (capped at 30fps)' : ''}`}`;
+      if (r.weak) return toPoster(`too slow (${r.median.toFixed(0)}ms frames)`);
+      if (!three) return;
+      mode = tier;
+      because(
+        r.steady30
+          ? `${tier}: steady 30fps (battery saver or frame cap)`
+          : tier === 'lite'
+            ? fromLite
+              ? 'lite: mid-range GPU, passed the probe'
+              : 'lite: full set too slow, lite passed'
+            : '3d: passed the probe',
+      );
+      rememberPass(tier);
     }
     if (!three) return;
     decideStage(true);

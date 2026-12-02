@@ -17,6 +17,7 @@ import {
   type Camera,
   type Texture,
 } from 'three';
+import { tune } from './tune';
 
 const VERT = /* glsl */ `
   varying vec2 vUv;
@@ -109,8 +110,10 @@ export class Post {
   private blurMat: ShaderMaterial;
   readonly composite: ShaderMaterial;
   private size = new Vector2();
+  private samples: number;
 
   constructor(private renderer: WebGLRenderer, { samples = 4 } = {}) {
+    this.samples = samples;
     const opts = { type: HalfFloatType, minFilter: LinearFilter, magFilter: LinearFilter, depthBuffer: false };
     this.target = new WebGLRenderTarget(1, 1, { type: HalfFloatType, samples });
     this.bright = new WebGLRenderTarget(1, 1, opts);
@@ -145,6 +148,20 @@ export class Post {
         uRes: { value: new Vector2() },
       },
     });
+  }
+
+  /**
+   * The lite tier's lens: 2× multisampling instead of 4×. The bloom, grade,
+   * tone mapping, vignette and grain all stay: without the ½-size bloom the
+   * power lamp and the cursor lose their glow, and without any multisampling
+   * the chrome's thin highlights break into dashes. The stage's lower
+   * resolution is where lite saves its time.
+   */
+  setLite(on: boolean) {
+    const samples = on ? Math.min(this.samples, tune.msaa ?? 2) : this.samples;
+    if (samples === this.target.samples) return;
+    this.target.samples = samples;
+    this.target.dispose(); // reallocated on next use, with the new sample count
   }
 
   setSize(width: number, height: number) {

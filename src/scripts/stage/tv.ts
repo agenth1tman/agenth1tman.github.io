@@ -526,7 +526,7 @@ function buildLamp(phone: boolean) {
   });
   const dust = new Points(dustGeo, dustMat);
 
-  return { pivot, light, dust, dustMat, shade: outer, bulbMat, innerMat, coneMat };
+  return { pivot, light, dust, dustMat, count, shade: outer, bulbMat, innerMat, coneMat };
 }
 
 export async function createTv(stage: Stage, el: HTMLElement, ops: OpLine[] = []) {
@@ -538,7 +538,8 @@ export async function createTv(stage: Stage, el: HTMLElement, ops: OpLine[] = []
   scene.background = new Color(0x0a0b0a);
   scene.fog = new Fog(0x050605, 5, 12);
 
-  const m = materials(await roomSurfaces(phone));
+  const surfaces = await roomSurfaces(phone);
+  const m = materials(surfaces);
   const { tv, ledMat, front, dials } = buildSet(m);
   scene.add(tv);
   const { cart, topFolder, radio, radioLedMat, radioLight } = buildCart(m);
@@ -619,6 +620,8 @@ export async function createTv(stage: Stage, el: HTMLElement, ops: OpLine[] = []
   const aim = new Vector3();
   const up = new Vector3(0, 1, 0);
   let fill = 0.8; // camera distance from the glass at which the picture fills the view
+  let lite = false;
+  let frames = 0;
   let aspect = 1;
   let dive = 0;
 
@@ -752,6 +755,25 @@ export async function createTv(stage: Stage, el: HTMLElement, ops: OpLine[] = []
   const piece: Piece = {
     el,
     idle: false,
+    /**
+     * The lite look for mid-range GPUs (the stage lowers the resolution too).
+     * Everything that makes the shot stays: the lamp's shadow, the beam and
+     * its dust, the screen and the lens's grade. What goes is cost the eye
+     * barely sees: the shadow is redrawn on every fourth frame unless the lamp
+     * was pushed, about half the dust, and the floor's 8× anisotropic filtering.
+     */
+    tier(on) {
+      lite = on;
+      post.setLite(on);
+      lamp.dust.geometry.setDrawRange(0, on ? Math.ceil(lamp.count * 0.45) : lamp.count);
+      renderer.shadowMap.autoUpdate = !on;
+      renderer.shadowMap.needsUpdate = true;
+      for (const set of Object.values(surfaces))
+        for (const t of 'map' in set ? Object.values(set) : [set]) {
+          t.anisotropy = on ? 2 : 8;
+          t.needsUpdate = true;
+        }
+    },
     opacity: 0, // dive.ts fades it in once it has something to show
     resize(w, h) {
       aspect = w / h;
@@ -806,6 +828,8 @@ export async function createTv(stage: Stage, el: HTMLElement, ops: OpLine[] = []
       lamp.light.target.getWorldPosition(beamEnd);
       lamp.dustMat.uniforms.uApex.value.copy(apex);
       lamp.dustMat.uniforms.uAxis.value.copy(beamEnd.sub(apex).normalize());
+      // Lite: the idle sway moves the shadow so slowly that every fourth frame is enough.
+      if (lite) renderer.shadowMap.needsUpdate = frames++ % 4 === 0 || Math.abs(swing.vz) + Math.abs(swing.vx) > 0.004;
 
       // The radio: its lamp lights and it buzzes faintly on the shelf while on.
       radioOn += ((radioWanted ? 1 : 0) - radioOn) * (1 - Math.exp(-dt * 12));

@@ -613,6 +613,8 @@ export async function createOps(stage: Stage, { host, projects, claimFlash, onFl
     host,
     idle: false,
     opacity: 1,
+    // The lite tier (mid-range GPUs): the stage lowers the resolution, the lens drops to 2× MSAA.
+    tier: (on) => post.setLite(on),
     resize(w, h) {
       aspect = w / h;
       camera.aspect = aspect;

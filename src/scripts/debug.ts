@@ -152,7 +152,11 @@ export function watchStage(s: Stage) {
   readGpu(gl);
   tally(gl);
   r.info.autoReset = false;
-  s.canvas.addEventListener('webglcontextlost', () => (lost = `lost at ${(performance.now() / 1000).toFixed(1)}s`));
+  s.canvas.addEventListener('webglcontextlost', () => {
+    const at = `${(performance.now() / 1000).toFixed(1)}s`;
+    // The probe choosing the poster releases the context on purpose.
+    lost = /^poster/.test(document.documentElement.dataset.stage ?? '') ? `released for the poster at ${at}` : `LOST at ${at}`;
+  });
   s.canvas.addEventListener('webglcontextrestored', () => (lost += ', restored'));
 
   const timer = gl.getExtension('EXT_disjoint_timer_query_webgl2') as { TIME_ELAPSED_EXT: number; GPU_DISJOINT_EXT: number } | null;
@@ -234,7 +238,7 @@ function lines() {
     const buf = { x: gl.drawingBufferWidth, y: gl.drawingBufferHeight };
     out.push(
       `3d     ${live ? 'drawing' : 'paused'} · js ${cpu ? `${f1(cpu.median)} / p90 ${f1(cpu.p90)}ms` : '–'} · gpu ${gpu.timer ? (gpuT ? `${f1(gpuT.median)} / p90 ${f1(gpuT.p90)}ms` : '…') : 'n/a'}`,
-      `res    dpr ${f1(devicePixelRatio)} → ${r.getPixelRatio().toFixed(2)} · ${buf.x}×${buf.y}px · shadows ${r.shadowMap.enabled ? 'on' : 'off'}`,
+      `res    ${stage!.lite ? 'LITE' : 'full'} · dpr ${f1(devicePixelRatio)} → ${r.getPixelRatio().toFixed(2)} · ${buf.x}×${buf.y}px · shadows ${r.shadowMap.enabled ? (r.shadowMap.autoUpdate ? 'on' : 'on, 1 frame in 4') : 'off'}`,
       `draw   ${last.calls} calls · ${(last.triangles / 1000).toFixed(0)}k tris · ${last.points} points / frame`,
       `memory textures ${mb(sum(texBytes))} (${r.info.memory.textures}) · targets ${mb(sum(rbBytes))} · canvas ${mb(buf.x * buf.y * 4)} · ${r.info.memory.geometries} geometries · ${r.info.programs?.length ?? 0} shaders`,
     );
@@ -245,7 +249,7 @@ function lines() {
 }
 
 function report() {
-  return [...lines(), '', 'history (2s windows: scrollY, fps, median/p90/max ms, 3d js/gpu ms):', ...history].join('\n');
+  return [...lines(), '', 'history (2s windows: scrollY, fps, median/p90/max ms, 3d js/gpu ms, pixel ratio):', ...history].join('\n');
 }
 
 /** Show the panel (safe to call more than once). */
@@ -319,7 +323,7 @@ export function showDebug() {
     const fps = (intervals.length * 1000) / WINDOW_MS;
     history.push(
       `${(performance.now() / 1000).toFixed(0)}s y${Math.round(scrollY)} ${f1(fps)}fps ${page ? `${f1(page.median)}/${f1(page.p90)}/${f1(page.max)}` : '–'}` +
-        (stage && !stage.isLost ? ` 3d ${cpu ? f1(cpu.median) : '–'}/${g ? f1(g.median) : '–'}` : ''),
+        (stage && !stage.isLost ? ` 3d ${cpu ? f1(cpu.median) : '–'}/${g ? f1(g.median) : '–'} dpr ${stage.renderer.getPixelRatio().toFixed(2)}` : ''),
     );
     if (history.length > 60) history.shift();
   }, WINDOW_MS);

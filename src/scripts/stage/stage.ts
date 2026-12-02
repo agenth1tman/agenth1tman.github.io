@@ -21,9 +21,16 @@ export interface Piece {
   host?: HTMLElement;
   /** The canvas's opacity while this piece draws (default 1). */
   opacity?: number;
+  /** Switch to the lite look (mid-range GPUs) or back to the full one. */
+  tier?(lite: boolean): void;
 }
 
 const PHONE = matchMedia('(max-width: 760px), (pointer: coarse)').matches;
+// Phones cap at 1.5 (PRD §3); desktops at 2.
+const FULL_RATIO = Math.min(devicePixelRatio || 1, PHONE ? 1.5 : 2);
+// The lite tier renders at about one pixel per CSS pixel and lets the
+// resolution float between these, to hold the frame rate (see govern()).
+const LITE = { start: 1, min: 0.75, max: 1.25, step: 0.15 };
 
 export class Stage {
   readonly canvas: HTMLCanvasElement;
@@ -40,6 +47,12 @@ export class Stage {
   private shownOpacity = -1;
   width = 0;
   height = 0;
+  /** The lighter look for mid-range GPUs: lower resolution, a cheaper lens, less dust. */
+  lite = false;
+  private ceiling = LITE.max;
+  private gaps: number[] = [];
+  private lastAt = 0;
+  private windowAt = 0;
   /** Called around each drawn frame; only the ?debug readout sets it. */
   watch: ((phase: 'start' | 'end') => void) | null = null;
 
@@ -65,8 +78,7 @@ export class Stage {
     this.renderer.outputColorSpace = SRGBColorSpace;
     this.renderer.toneMapping = ACESFilmicToneMapping;
     this.renderer.setClearColor(0x0a0b0a, 1);
-    // Phones cap at 1.5 (PRD §3); desktops at 2.
-    this.renderer.setPixelRatio(tune.dpr ?? Math.min(devicePixelRatio || 1, PHONE ? 1.5 : 2));
+    this.renderer.setPixelRatio(tune.dpr ?? FULL_RATIO);
 
     canvas.addEventListener('webglcontextlost', (e) => {
       e.preventDefault();
@@ -102,6 +114,7 @@ export class Stage {
 
   add(piece: Piece) {
     this.pieces.push(piece);
+    if (this.lite) piece.tier?.(true);
     if (!piece.host) this.fit(piece);
     new IntersectionObserver(([e]) => {
       if (e.isIntersecting) this.inView.add(piece);
@@ -138,10 +151,52 @@ export class Stage {
   }
 
   private fit(piece: Piece) {
-    const size = `${this.width}x${this.height}`;
+    const size = `${this.width}x${this.height}@${this.renderer.getPixelRatio()}`;
     if (this.sized.get(piece) === size) return;
     this.sized.set(piece, size);
     piece.resize(this.width, this.height);
+  }
+
+  /** Switch every piece to the lite tier (or back to full). */
+  setLite(on: boolean) {
+    if (this.lite === on) return;
+    this.lite = on;
+    this.ceiling = LITE.max;
+    this.gaps = [];
+    this.ratio(tune.dpr ?? (on ? Math.min(devicePixelRatio || 1, LITE.start) : FULL_RATIO));
+    for (const p of this.pieces) p.tier?.(on);
+  }
+
+  private ratio(r: number) {
+    if (Math.abs(r - this.renderer.getPixelRatio()) < 0.001) return;
+    this.renderer.setPixelRatio(r);
+    this.width = 0; // forces the buffer and the active piece to resize
+    this.resize();
+  }
+
+  /**
+   * Lite tier only: every 40 frames (or 0.7s, if frames are slow), drop the
+   * resolution a step if they ran slow (median over 21ms), or raise it a step
+   * if they all came on time. A level that ran slow is never tried again on
+   * this visit, so it settles instead of see-sawing.
+   */
+  private govern(now: number) {
+    const gap = now - this.lastAt;
+    this.lastAt = now;
+    // A stall or a loop that just restarted says nothing about the GPU's pace.
+    if (gap <= 0 || gap > 250) return;
+    if (!this.gaps.length) this.windowAt = now;
+    this.gaps.push(gap);
+    const n = this.gaps.length;
+    if (n < 40 && (n < 8 || now - this.windowAt < 700)) return;
+    const s = this.gaps.sort((a, b) => a - b);
+    this.gaps = [];
+    const r = this.renderer.getPixelRatio();
+    const cap = Math.min(this.ceiling, devicePixelRatio || 1);
+    if (s[n >> 1] > 21 && r > LITE.min + 0.001) {
+      this.ceiling = r - LITE.step / 2;
+      this.ratio(Math.max(LITE.min, r - LITE.step));
+    } else if (s[Math.floor(n * 0.9)] < 18 && r + LITE.step <= cap + 0.001) this.ratio(r + LITE.step);
   }
 
   private held = false;
@@ -160,6 +215,7 @@ export class Stage {
     this.canvas.classList.toggle('is-live', run);
     if (run && !this.raf) {
       this.timer.reset();
+      this.lastAt = 0;
       this.raf = requestAnimationFrame(this.tick);
     } else if (!run) this.stop();
   }
@@ -206,6 +262,7 @@ export class Stage {
     if (!p || p.idle || !this.inView.has(p)) return void this.wake();
     const opacity = p.opacity ?? 1;
     if (opacity !== this.shownOpacity) this.canvas.style.opacity = String((this.shownOpacity = opacity));
+    if (this.lite && tune.dpr === undefined) this.govern(now);
     this.watch?.('start');
     p.frame(this.renderer, dt, now / 1000);
     this.watch?.('end');
