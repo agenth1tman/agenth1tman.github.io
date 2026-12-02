@@ -49,6 +49,7 @@ import { Post } from './post';
 import { rng } from './textures';
 import { roomSurfaces, folderCard } from './surfaces';
 import { tvPath, materials, type Mats } from './kit';
+import { tune } from './tune';
 
 // Dimensions in metres.
 const CAB = { w: 1.04, h: 0.8, d: 0.5 };
@@ -457,7 +458,7 @@ function buildLamp(phone: boolean) {
 
   // Dust hanging in the room, lit only where the beam falls: as the lamp
   // swings, the glowing motes move with the light and new ones catch it.
-  const count = phone ? 300 : 1100;
+  const count = tune.dust ?? (phone ? 300 : 1100);
   const r = rng(77);
   const pos = new Float32Array(count * 3);
   const seed = new Float32Array(count);
@@ -530,7 +531,7 @@ function buildLamp(phone: boolean) {
 
 export async function createTv(stage: Stage, el: HTMLElement, ops: OpLine[] = []) {
   const { renderer, phone } = stage;
-  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.enabled = tune.shadows !== 0;
   renderer.shadowMap.type = PCFShadowMap;
 
   const scene = new Scene();
@@ -593,7 +594,7 @@ export async function createTv(stage: Stage, el: HTMLElement, ops: OpLine[] = []
   scene.add(moon);
 
   const camera = new PerspectiveCamera(30, 1, 0.01, 40);
-  const post = new Post(renderer, { samples: 4 });
+  const post = new Post(renderer, { samples: tune.msaa ?? 4 });
 
   // Starts dark: the power-on brings it up. `dive` is the scroll target; the
   // camera eases toward it each frame so touch scrolling stays smooth.
@@ -844,7 +845,10 @@ export async function createTv(stage: Stage, el: HTMLElement, ops: OpLine[] = []
       shake.set(Math.sin(now * 0.31) * 0.012 + Math.sin(now * 0.83) * 0.004, Math.sin(now * 0.43 + 2) * 0.008, 0);
       camera.position.copy(pos).addScaledVector(shake, hold);
       camera.lookAt(aim.lerpVectors(look, lookEnd, MathUtils.smoothstep(e, 0, 0.75)));
-      post.render(scene, camera, now);
+      if (tune.post === 0) {
+        renderer.setRenderTarget(null);
+        renderer.render(scene, camera);
+      } else post.render(scene, camera, now);
     },
   };
 

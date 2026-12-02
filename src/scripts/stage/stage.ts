@@ -7,6 +7,7 @@
 // (the TV), or inside a host element (the Operations monitor), where it scrolls
 // with the page on the compositor and never lags behind a touch scroll.
 import { WebGLRenderer, SRGBColorSpace, ACESFilmicToneMapping, Timer } from 'three';
+import { debug, tune } from './tune';
 
 export interface Piece {
   /** The page region this piece belongs to; it renders while this is on screen. */
@@ -39,6 +40,8 @@ export class Stage {
   private shownOpacity = -1;
   width = 0;
   height = 0;
+  /** Called around each drawn frame; only the ?debug readout sets it. */
+  watch: ((phase: 'start' | 'end') => void) | null = null;
 
   constructor() {
     const canvas = document.createElement('canvas');
@@ -58,13 +61,12 @@ export class Stage {
     });
     // Error checks make the browser wait on every shader compile; the shaders
     // are ours and tested, so they run in development only.
-    this.renderer.debug.checkShaderErrors = import.meta.env.DEV;
+    this.renderer.debug.checkShaderErrors = import.meta.env.DEV || debug;
     this.renderer.outputColorSpace = SRGBColorSpace;
     this.renderer.toneMapping = ACESFilmicToneMapping;
     this.renderer.setClearColor(0x0a0b0a, 1);
     // Phones cap at 1.5 (PRD §3); desktops at 2.
-    // Phones cap at 1.5 (PRD §3); desktops at 2.
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio || 1, PHONE ? 1.5 : 2));
+    this.renderer.setPixelRatio(tune.dpr ?? Math.min(devicePixelRatio || 1, PHONE ? 1.5 : 2));
 
     canvas.addEventListener('webglcontextlost', (e) => {
       e.preventDefault();
@@ -204,6 +206,8 @@ export class Stage {
     if (!p || p.idle || !this.inView.has(p)) return void this.wake();
     const opacity = p.opacity ?? 1;
     if (opacity !== this.shownOpacity) this.canvas.style.opacity = String((this.shownOpacity = opacity));
+    this.watch?.('start');
     p.frame(this.renderer, dt, now / 1000);
+    this.watch?.('end');
   };
 }

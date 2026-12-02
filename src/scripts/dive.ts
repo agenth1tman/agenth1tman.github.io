@@ -10,6 +10,7 @@ import { sound } from './sound/engine';
 import type { BootResult } from './boot';
 import type { OpLine } from './stage/screen';
 import { getStage, decideStage, dropStage } from './stage/index';
+import { debug } from './stage/tune';
 
 export type StageMode = '3d' | 'poster';
 
@@ -146,6 +147,7 @@ export function initDive({ gate, returning, onArrive }: Options) {
   const ops: OpLine[] = JSON.parse(track.dataset.ops ?? '[]');
 
   let mode = chooseMode();
+  if (debug) void import('./debug').then((d) => d.showDebug());
   let three: Awaited<ReturnType<typeof loadTv>> = null;
   let probing = false;
   let powered = false;

@@ -4,6 +4,7 @@
 // `stageVerdict` resolves true once the device passed (or a pass is
 // remembered) and false if every piece should keep its poster.
 import type { Stage } from './stage';
+import { debug } from './tune';
 
 let made: Promise<Stage | null> | null = null;
 let live: Stage | null = null;
@@ -20,9 +21,11 @@ export function decideStage(ok: boolean) {
 /** The shared stage, created on first call. Resolves null if WebGL will not start. */
 export function getStage(): Promise<Stage | null> {
   made ??= import('./stage')
-    .then(({ Stage }) => {
+    .then(async ({ Stage }) => {
       if (dropped) return null;
       live = new Stage();
+      // ?debug: hook the readout in before any piece allocates textures.
+      if (debug) (await import('../debug')).watchStage(live);
       return live;
     })
     .catch((err) => {
