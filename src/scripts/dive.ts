@@ -18,6 +18,10 @@ const MODE_KEY = 'file.stage';
 // Weak device: median frame over 22ms (under ~45fps), or a frame in ten over 40ms.
 const PROBE_MEDIAN_MS = 22;
 const PROBE_P90_MS = 40;
+// Capped, not weak: battery savers (Chrome's Energy Saver, Windows battery
+// saver) and 30Hz screens hold every page to a steady 30fps. Frames sit evenly
+// around 33ms; a struggling GPU gives uneven, spiky ones instead.
+const capped = (median: number, p90: number) => median >= 30 && median <= 40 && p90 - median < 5;
 
 function canWebGL() {
   try {
@@ -417,11 +421,12 @@ export function initDive({ gate, returning, onArrive }: Options) {
       probing = true;
       const { median, p90 } = await sampleFrames(1200);
       probing = false;
-      const weak = median > PROBE_MEDIAN_MS || p90 > PROBE_P90_MS;
-      html.dataset.stageProbe = `${median.toFixed(1)}/${p90.toFixed(1)}${weak ? ' poster' : ' 3d'}`;
+      const steady30 = capped(median, p90);
+      const weak = !steady30 && (median > PROBE_MEDIAN_MS || p90 > PROBE_P90_MS);
+      html.dataset.stageProbe = `${median.toFixed(1)}/${p90.toFixed(1)}${weak ? ' poster' : steady30 ? ' 3d (capped at 30fps)' : ' 3d'}`;
       if (weak) return toPoster(`too slow (${median.toFixed(0)}ms frames)`);
       mode = '3d';
-      because('3d: passed the probe');
+      because(steady30 ? '3d: steady 30fps (battery saver or frame cap)' : '3d: passed the probe');
       rememberPass();
     }
     if (!three) return;

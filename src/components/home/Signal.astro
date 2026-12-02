@@ -5,6 +5,7 @@ import { getFeatured } from '../../lib/projects';
 import Coords from '../Coords.astro';
 import posterWide from '../../assets/tv/poster-wide.png';
 import posterTall from '../../assets/tv/poster-tall.png';
+import posterUltrawide from '../../assets/tv/poster-ultrawide.png';
 
 // The poster: a still of the 3D set (scripts/render-poster.mjs), for weak
 // devices, reduced motion and no WebGL, and the first frame before WebGL loads.
@@ -14,11 +15,15 @@ const ops = (await getFeatured()).map((p) => [p.data.code, p.data.title]);
 
 const wide = { src: posterWide, widths: [800, 1200, 1600] };
 const tall = { src: posterTall, widths: [430, 645] };
-const [wideAvif, wideWebp, tallAvif, tallWebp] = await Promise.all([
+// Short, wide windows (laptops at 125% scaling): the 1.6:1 still would crop the lamp and the cart.
+const ultra = { src: posterUltrawide, widths: [1200, 1600, 2000] };
+const [wideAvif, wideWebp, tallAvif, tallWebp, ultraAvif, ultraWebp] = await Promise.all([
   getImage({ ...wide, format: 'avif', quality: 62 }),
   getImage({ ...wide, format: 'webp', quality: 72 }),
   getImage({ ...tall, format: 'avif', quality: 62 }),
   getImage({ ...tall, format: 'webp', quality: 72 }),
+  getImage({ ...ultra, format: 'avif', quality: 62 }),
+  getImage({ ...ultra, format: 'webp', quality: 72 }),
 ]);
 ---
 
@@ -35,6 +40,8 @@ const [wideAvif, wideWebp, tallAvif, tallWebp] = await Promise.all([
         <picture>
           <source media="(orientation: portrait)" srcset={tallAvif.srcSet.attribute} sizes="100vw" type="image/avif" />
           <source media="(orientation: portrait)" srcset={tallWebp.srcSet.attribute} sizes="100vw" type="image/webp" />
+          <source media="(min-aspect-ratio: 19/10)" srcset={ultraAvif.srcSet.attribute} sizes="100vw" type="image/avif" />
+          <source media="(min-aspect-ratio: 19/10)" srcset={ultraWebp.srcSet.attribute} sizes="100vw" type="image/webp" />
           <source srcset={wideAvif.srcSet.attribute} sizes="100vw" type="image/avif" />
           <img src={wideWebp.src} srcset={wideWebp.srcSet.attribute} sizes="100vw" alt="" width="1600" height="1000" loading="lazy" decoding="async" />
         </picture>
@@ -203,6 +210,11 @@ const [wideAvif, wideWebp, tallAvif, tallWebp] = await Promise.all([
   @media (orientation: portrait) {
     .tv-poster {
       transform-origin: 40% 49%;
+    }
+  }
+  @media (min-aspect-ratio: 19/10) {
+    .tv-poster {
+      transform-origin: 47% 48%;
     }
   }
   .signal__wrap {

@@ -12,11 +12,14 @@ import { fileURLToPath } from 'node:url';
 const base = process.argv[2] ?? 'http://localhost:3000/';
 const out = (name) => fileURLToPath(new URL(`../src/assets/tv/${name}`, import.meta.url));
 
-// Landscape at desktop size; portrait at a phone's capped pixel ratio (1.5).
+// Landscape at desktop size; extra-wide for short laptop windows (where the
+// 1.6:1 still would crop the lamp and the cart); portrait at a phone's capped
+// pixel ratio (1.5). ONLY=poster-ultrawide.png renders just that one.
 const shots = [
   { file: 'poster-wide.png', viewport: { width: 1600, height: 1000 }, scale: 1, mobile: false },
+  { file: 'poster-ultrawide.png', viewport: { width: 2000, height: 900 }, scale: 1, mobile: false },
   { file: 'poster-tall.png', viewport: { width: 430, height: 932 }, scale: 1.5, mobile: true },
-];
+].filter((s) => !process.env.ONLY || s.file === process.env.ONLY);
 
 const captured = [];
 const browser = await chromium.launch({ args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] });
