@@ -800,7 +800,9 @@ export async function createTv(stage: Stage, el: HTMLElement, ops: OpLine[] = []
       u.uDive.value = MathUtils.smoothstep(e, 0.55, 0.97);
       // The cursor blinks about once a second (well under the 3-a-second flash limit).
       const blink = state.typed >= total ? Math.floor(now / 0.53) % 2 === 0 : true;
-      picture.draw(state.typed, state.cursor && blink, state.channel);
+      picture.draw(state.typed, state.channel);
+      u.uCursor.value.copy(picture.cursor);
+      u.uCursorOn.value = state.cursor && blink ? 1 : 0;
       lamp.dustMat.uniforms.uTime.value = now % 1000;
       // The lamp's level: its light, bulb, the glow inside the shade, the cone,
       // the dust it lights and its reflection in the glass.

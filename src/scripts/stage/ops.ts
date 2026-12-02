@@ -110,7 +110,8 @@ class Readout {
     const c = document.createElement('canvas');
     c.width = Readout.W;
     c.height = Readout.H;
-    this.g = c.getContext('2d')!;
+    // In main memory: uploading a GPU-drawn canvas stalls many Android GPUs.
+    this.g = c.getContext('2d', { willReadFrequently: true })!;
     this.texture = new CanvasTexture(c);
     this.texture.colorSpace = SRGBColorSpace;
     this.texture.minFilter = LinearFilter;

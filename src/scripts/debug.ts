@@ -22,6 +22,9 @@ let gpuMs: number[] = [];
 let last = { calls: 0, triangles: 0, points: 0 };
 const history: string[] = [];
 
+// Texture uploads (time spent in the call: a stalling readback shows up here).
+const uploads: { at: number; ms: number }[] = [];
+
 // Texture and renderbuffer bytes, tallied as the stage allocates them.
 const texBytes = new Map<WebGLTexture, number>();
 const rbBytes = new Map<WebGLRenderbuffer, number>();
@@ -106,6 +109,16 @@ function tally(gl: WebGL2RenderingContext) {
     }
     store(current(t), t, w * h * bpp(fmt));
   });
+  for (const name of ['texImage2D', 'texSubImage2D']) {
+    const inner = g[name].bind(gl);
+    g[name] = (...a: unknown[]) => {
+      const t0 = performance.now();
+      const out = inner(...a);
+      uploads.push({ at: t0, ms: performance.now() - t0 });
+      if (uploads.length > 400) uploads.shift();
+      return out;
+    };
+  }
   wrap('generateMipmap', (t: number) => {
     const tex = current(t);
     if (tex && texBytes.has(tex)) texBytes.set(tex, Math.round(texBytes.get(tex)! * 4 / 3));
@@ -223,6 +236,7 @@ function lines() {
   const r = stage?.renderer;
   const live = !!stage && stage.canvas.classList.contains('is-live') && !stage.isLost;
   const cpu = stats(cpuMs);
+  const recent = uploads.filter((x) => x.at > now - WINDOW_MS);
   const gpuT = stats(gpuMs);
   const set = Object.entries(tune).filter(([, v]) => v !== undefined).map(([k, v]) => `${k}=${v}`);
   const out = [
@@ -237,8 +251,9 @@ function lines() {
     const gl = r.getContext();
     const buf = { x: gl.drawingBufferWidth, y: gl.drawingBufferHeight };
     out.push(
-      `3d     ${live ? 'drawing' : 'paused'} · js ${cpu ? `${f1(cpu.median)} / p90 ${f1(cpu.p90)}ms` : '–'} · gpu ${gpu.timer ? (gpuT ? `${f1(gpuT.median)} / p90 ${f1(gpuT.p90)}ms` : '…') : 'n/a'}`,
+      `3d     ${live ? 'drawing' : 'paused'} · js ${cpu ? `${f1(cpu.median)} / p90 ${f1(cpu.p90)} / max ${f1(cpu.max)}ms` : '–'} · gpu ${gpu.timer ? (gpuT ? `${f1(gpuT.median)} / p90 ${f1(gpuT.p90)}ms` : '…') : 'n/a'}`,
       `res    ${stage!.lite ? 'LITE' : 'full'} · dpr ${f1(devicePixelRatio)} → ${r.getPixelRatio().toFixed(2)} · ${buf.x}×${buf.y}px · shadows ${r.shadowMap.enabled ? (r.shadowMap.autoUpdate ? 'on' : 'on, 1 frame in 4') : 'off'}`,
+      `upload ${recent.length} in 2s · slowest ${recent.length ? f1(Math.max(...recent.map((x) => x.ms))) : '–'}ms`,
       `draw   ${last.calls} calls · ${(last.triangles / 1000).toFixed(0)}k tris · ${last.points} points / frame`,
       `memory textures ${mb(sum(texBytes))} (${r.info.memory.textures}) · targets ${mb(sum(rbBytes))} · canvas ${mb(buf.x * buf.y * 4)} · ${r.info.memory.geometries} geometries · ${r.info.programs?.length ?? 0} shaders`,
     );
@@ -259,7 +274,7 @@ export function showDebug() {
   panel = document.createElement('div');
   panel.setAttribute('aria-hidden', 'true');
   panel.style.cssText =
-    'position:fixed;left:8px;bottom:8px;z-index:2147483000;max-width:calc(100vw - 16px);max-height:55vh;overflow:hidden;box-sizing:border-box;' +
+    'position:fixed;left:8px;top:64px;z-index:2147483000;max-width:calc(100vw - 16px);max-height:55vh;overflow:hidden;box-sizing:border-box;' +
     'padding:6px 8px;background:rgba(0,0,0,.82);color:#9fe8a0;font:10px/1.35 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;' +
     'border:1px solid rgba(159,232,160,.35);border-radius:4px;pointer-events:auto;cursor:copy;-webkit-user-select:none;user-select:none;';
   const title = document.createElement('div');

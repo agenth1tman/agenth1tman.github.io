@@ -43,6 +43,11 @@ export function dropStage() {
   live = null;
 }
 
+/** The live stage's tier and pixel ratio, or null when there is none. */
+export function stageInfo() {
+  return live && !live.isLost ? { lite: live.lite, ratio: live.renderer.getPixelRatio() } : null;
+}
+
 /** Pause the 3D pieces while the page is leaving (the cut covers them), or resume. */
 export function holdStage(on: boolean) {
   live?.hold(on);

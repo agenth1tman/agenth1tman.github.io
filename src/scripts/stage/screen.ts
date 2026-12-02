@@ -22,9 +22,13 @@ export const CHANNELS = 4;
  */
 export class ScreenPicture {
   readonly texture: CanvasTexture;
+  /**
+   * Where the text cursor sits, in the texture's UV (x0, y0, x1, y1). The
+   * shader draws it, so its blink costs no redraw (none when there is no cursor).
+   */
+  readonly cursor = new Vector4(2, 2, 2, 2);
   private ctx: CanvasRenderingContext2D;
   private typed = -1;
-  private cursor = true;
   private channel = -1;
   readonly total = SCREEN_LINES.join('').length;
 
@@ -32,21 +36,23 @@ export class ScreenPicture {
     const canvas = document.createElement('canvas');
     canvas.width = W;
     canvas.height = H;
-    this.ctx = canvas.getContext('2d')!;
+    // A canvas kept in main memory: on many Android GPUs, uploading a
+    // GPU-drawn canvas into WebGL stalls the page while it is read back.
+    this.ctx = canvas.getContext('2d', { willReadFrequently: true })!;
     this.texture = new CanvasTexture(canvas);
     this.texture.colorSpace = SRGBColorSpace;
     this.texture.minFilter = LinearFilter;
     this.texture.generateMipmaps = false;
-    this.draw(this.total, true, 0);
+    this.draw(this.total, 0);
   }
 
   /** Redraw only when something visible changed (each redraw is a texture upload). */
-  draw(typed: number, cursor: boolean, channel: number) {
+  draw(typed: number, channel: number) {
     typed = Math.max(0, Math.min(this.total, Math.floor(typed)));
-    if (typed === this.typed && cursor === this.cursor && channel === this.channel) return;
+    if (typed === this.typed && channel === this.channel) return;
     this.typed = typed;
-    this.cursor = cursor;
     this.channel = channel;
+    this.cursor.set(2, 2, 2, 2);
 
     const c = this.ctx;
     const left = 110;
@@ -63,8 +69,8 @@ export class ScreenPicture {
       const loc = 'LHR 31.52N 74.35E';
       c.fillText(loc, W - left - c.measureText(loc).width, 100);
     }
-    if (channel === 0) this.readout(left, typed, cursor);
-    if (channel === 1) this.operations(left, cursor);
+    if (channel === 0) this.readout(left, typed);
+    if (channel === 1) this.operations(left);
     if (channel === 3) {
       c.font = '66px "Departure Mono", monospace';
       c.fillStyle = '#e8e6df';
@@ -80,7 +86,12 @@ export class ScreenPicture {
     this.texture.needsUpdate = true;
   }
 
-  private readout(left: number, typed: number, cursor: boolean) {
+  /** The cursor block, from canvas pixels to UV (the texture is flipped in y). */
+  private box(x: number, y: number, w: number, h: number) {
+    this.cursor.set(x / W, 1 - (y + h) / H, (x + w) / W, 1 - y / H);
+  }
+
+  private readout(left: number, typed: number) {
     const c = this.ctx;
     c.font = '66px "Departure Mono", monospace';
     c.fillStyle = '#e8e6df';
@@ -95,10 +106,10 @@ export class ScreenPicture {
       if (rest <= 0) break;
       y += 94;
     }
-    if (cursor) c.fillRect(end.x + 10, end.y + 2, 36, 60);
+    this.box(end.x + 10, end.y + 2, 36, 60);
   }
 
-  private operations(left: number, cursor: boolean) {
+  private operations(left: number) {
     const c = this.ctx;
     c.fillStyle = '#e8e6df';
     c.font = '44px "Departure Mono", monospace';
@@ -115,7 +126,7 @@ export class ScreenPicture {
       while (c.measureText(t).width > room && t.length > 4) t = t.slice(0, -2) + '…';
       c.fillText(t, left + 150, y);
     });
-    if (cursor) c.fillRect(left, 268 + rows.length * 46 + 4, 20, 30);
+    this.box(left, 268 + rows.length * 46 + 4, 20, 30);
   }
 
   /** Colour bars: the tuning card between programmes. */
@@ -169,6 +180,8 @@ export function screenMaterial(picture: CanvasTexture, size: { w: number; h: num
       uDive: { value: 0 }, // 0..1 as the camera nears the glass
       uRoll: { value: 0 }, // vertical hold: 0..1 rolls the picture through one frame
       uLamp: { value: 1 }, // the hanging lamp's brightness, for its reflection
+      uCursor: { value: new Vector4(2, 2, 2, 2) }, // the text cursor's box in UV (ScreenPicture.cursor)
+      uCursorOn: { value: 0 },
     },
     vertexShader: /* glsl */ `
       varying vec2 vUv;
@@ -219,7 +232,13 @@ export function screenMaterial(picture: CanvasTexture, size: { w: number; h: num
         return mix(c, o.rgb, o.a);
       }
       #else
-      vec3 src(vec2 uv) { return texture2D(uPicture, uv).rgb; }
+      uniform vec4 uCursor;
+      uniform float uCursorOn;
+      vec3 src(vec2 uv) {
+        // The cursor block, in the text's colour (#e8e6df, linear).
+        vec2 inside = step(uCursor.xy, uv) * step(uv, uCursor.zw);
+        return max(texture2D(uPicture, uv).rgb, vec3(0.807, 0.791, 0.738) * (inside.x * inside.y * uCursorOn));
+      }
       #endif
 
       #ifdef MEDIA

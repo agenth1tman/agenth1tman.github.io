@@ -2,6 +2,7 @@
 import { gsap } from 'gsap';
 import { reduced } from './env';
 import { scrambleTo } from './decrypt';
+import { stageInfo } from '../stage/index';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -81,10 +82,65 @@ function counter(hud: HTMLElement, sections: Section[], onChange?: (s: Section) 
   for (const el of document.querySelectorAll('[data-hud-section]')) io.observe(el);
 }
 
+/**
+ * Umer's easter egg: tap or click the timecode five times quickly and the HUD
+ * label says which version of the 3D the page is running (full, lite and its
+ * resolution, or the poster and why) for a few seconds. The bar ignores the
+ * pointer, so the taps are read from the window and matched to the chip's box.
+ */
+function stageEgg(chip: HTMLElement) {
+  const short: [RegExp, string][] = [
+    [/reduced motion/, 'POSTER/MOTION'],
+    [/too slow/, 'POSTER/SLOW'],
+    [/WebGL|no WebGL/, 'POSTER/NO GL'],
+    [/data saver/, 'POSTER/SAVER'],
+    [/low-end/, 'POSTER/LOW-END'],
+    [/context lost/, 'POSTER/LOST'],
+    [/too long/, 'POSTER/TIMEOUT'],
+  ];
+  const name = () => {
+    const why = document.documentElement.dataset.stage ?? '';
+    const live = stageInfo();
+    const forced = why.startsWith('forced') ? '*' : '';
+    if (live) return live.lite ? `LITE${forced} ×${live.ratio.toFixed(2)}` : `FULL 3D${forced}`;
+    if (!why) return document.querySelector('[data-dive]') ? 'DECIDING' : 'NONE HERE';
+    return (short.find(([re]) => re.test(why))?.[1] ?? 'POSTER') + forced;
+  };
+  let taps: number[] = [];
+  let timer = 0;
+  addEventListener(
+    'pointerdown',
+    (e) => {
+      const r = chip.getBoundingClientRect();
+      if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) return;
+      const now = performance.now();
+      taps = [...taps.filter((t) => now - t < 1500), now];
+      if (taps.length < 5) return;
+      taps = [];
+      hudReadout(`STAGE ${name()}`);
+      clearTimeout(timer);
+      timer = window.setTimeout(() => hudReadout(null), 5000);
+    },
+    { capture: true, passive: true },
+  );
+}
+
 export function initHud(onSection?: (s: Section) => void) {
   const hud = document.querySelector<HTMLElement>('[data-hud]');
   if (!hud) return;
   const tc = hud.querySelector<HTMLElement>('[data-hud-tc]');
   if (tc) timecode(tc);
+  const chip = hud.querySelector<HTMLElement>('[data-hud-readout-chip]');
+  if (chip) stageEgg(chip);
   if (hud.dataset.sections) counter(hud, JSON.parse(hud.dataset.sections), onSection);
+  else {
+    // Pages with a fixed label: a readout swaps it out and back.
+    const label = hud.querySelector<HTMLElement>('[data-hud-label]');
+    const fixed = label?.textContent ?? '';
+    readoutLabel = (text) => {
+      if (!label) return;
+      if (reduced) label.textContent = text ?? fixed;
+      else scrambleTo(label, text ?? fixed, { frames: 3 });
+    };
+  }
 }
