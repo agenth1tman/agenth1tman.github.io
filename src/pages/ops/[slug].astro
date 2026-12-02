@@ -1,121 +1,189 @@
 ---
+// A case study as a mission debrief: the file's head, the cover on a monitor,
+// then Brief / Execution / Outcome (the Markdown body, sectioned by
+// src/lib/debrief.mjs), Intel, Links and NEXT OPERATION. Motion lives in
+// src/scripts/debrief.ts and is lighter than the home page's.
+import { Picture } from 'astro:assets';
 import { render } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Exhibit from '../../components/Exhibit.astro';
+import Tube from '../../components/Tube.astro';
 import { getPaged, type Project } from '../../lib/projects';
+import { sectionSlug } from '../../lib/debrief.mjs';
 import { formatRange, pad } from '../../lib/format';
 
 export async function getStaticPaths() {
   const paged = await getPaged();
   return paged.map((project, i) => ({
     params: { slug: project.id },
-    props: { project, next: paged[(i + 1) % paged.length] },
+    props: {
+      project,
+      next: paged[(i + 1) % paged.length],
+      prev: paged[(i - 1 + paged.length) % paged.length],
+      index: i,
+      total: paged.length,
+    },
   }));
 }
 
 interface Props {
   project: Project;
   next: Project;
+  prev: Project;
+  index: number;
+  total: number;
 }
 
-const { project, next } = Astro.props;
+const { project, next, prev, index, total } = Astro.props;
 const d = project.data;
-const { Content } = await render(project);
+const { Content, headings } = await render(project);
+
 const links = [
-  d.links.github && { href: d.links.github, label: 'Source on GitHub' },
-  d.links.download && { href: d.links.download, label: 'Download the latest release' },
-  d.links.demo && { href: d.links.demo, label: 'Live demo' },
-].filter(Boolean) as { href: string; label: string }[];
+  d.links.github && { key: 'Source', href: d.links.github, label: 'Source on GitHub' },
+  d.links.download && { key: 'Release', href: d.links.download, label: 'Download the latest release' },
+  d.links.demo && { key: 'Demo', href: d.links.demo, label: 'Live demo' },
+].filter(Boolean) as { key: string; href: string; label: string }[];
+const shortUrl = (href: string) => {
+  const u = new URL(href);
+  return (u.host + u.pathname).replace(/\/$/, '');
+};
+
+// Every picture on the page, numbered in order: the cover is Exhibit 01.
+const exhibits = [
+  ...(d.cover ? [{ src: d.cover, alt: d.coverAlt ?? '', kind: d.coverKind }] : []),
+  ...d.media,
+].map((m, i) => ({ ...m, code: `Exhibit ${pad(i + 1)}`, channel: `CH ${pad(i + 1)}` }));
+const [cover, ...intel] = d.cover ? exhibits : [undefined, ...exhibits];
+
+// The HUD counts the debrief's own sections; Intel and Links carry on the
+// Markdown sections' numbering.
+const steps = headings.filter((h) => h.depth === 2);
+const intelIndex = pad(steps.length + 1);
+const linksIndex = pad(steps.length + (intel.length ? 2 : 1));
+const hudSections = [
+  { id: 'debrief', label: `${d.code} Debrief` },
+  ...steps.map((h) => ({ id: sectionSlug(h.text), label: `${d.code} ${h.text}` })),
+  ...(intel.length ? [{ id: 'intel', label: `${d.code} Intel` }] : []),
+  ...(links.length ? [{ id: 'links', label: `${d.code} Links` }] : []),
+  { id: 'next', label: 'Next operation' },
+];
+
+// The outcome's stamp says where the operation stands.
+const stamp = { DEPLOYED: 'Deployed', ACTIVE: 'Active', CONCLUDED: 'Concluded' }[d.status];
+const css = (s: string) => `'${s.replace(/'/g, "\\'")}'`;
 ---
 
-<BaseLayout title={`${d.title}: case study`} description={d.summary} hudLabel={`${d.code} — Debrief`}>
-  <article class="debrief" aria-labelledby="debrief-title">
-    <header class="wrap debrief__head">
-      <a class="debrief__back label link" href="/#operations">
-        <svg viewBox="0 0 14 14" aria-hidden="true"><path d="M13 7H2M7 2 2 7l5 5" fill="none" stroke="currentColor" stroke-width="1.5" /></svg>
-        All operations
-      </a>
+<BaseLayout
+  title={`${d.title}: debrief`}
+  description={d.line}
+  hudSections={hudSections}
+  card={project.id}
+  cardAlt={`${d.code} ${d.title}: ${d.line}`}
+  type="article"
+>
+  <article class="debrief" aria-labelledby="debrief-title" style={`--code: ${css(d.code)}; --stamp: ${css(stamp)}`}>
+    <header id="debrief" class="wrap debrief__head">
+      <div class="debrief__bar">
+        <a class="debrief__back label" href={`/#op-${project.id}`}>
+          <svg viewBox="0 0 14 14" aria-hidden="true"><path d="M13 7H2M7 2 2 7l5 5" fill="none" stroke="currentColor" stroke-width="1.5" /></svg>
+          All operations
+        </a>
+        <p class="hud debrief__file" aria-hidden="true">
+          <span>File 0001</span><span>{d.code}</span><span>Debrief</span><span class="tabular">{pad(index + 1)} / {pad(total)}</span>
+        </p>
+      </div>
 
       <div class="debrief__top">
         <span class="debrief__code" aria-hidden="true">{d.code}</span>
         <span class:list={['status', `status--${d.status.toLowerCase()}`]}>{d.status}</span>
       </div>
-      <h1 id="debrief-title" class="h2 debrief__title">
+      <h1 id="debrief-title" class="display debrief__title">
         <span class="visually-hidden">{d.code}: </span>{d.title}
       </h1>
       <p class="label dim debrief__class">{d.classification}</p>
 
       <div class="debrief__intro">
-        <p class="lead">{d.summary}</p>
-        <dl class="debrief__meta">
+        <div class="debrief__brief">
+          <p class="lead debrief__lead">{d.summary}</p>
           {
-            d.date && (
-              <div>
-                <dt class="label dim">Date</dt>
-                <dd>{formatRange(d.date, d.dateEnd)}</dd>
+            links.length > 0 && (
+              <div class="debrief__actions">
+                {links.map((l, i) => (
+                  <a class:list={['btn bracket', { 'btn--primary': i === 0 }]} href={l.href}>
+                    {l.label}
+                  </a>
+                ))}
               </div>
             )
           }
-          <div>
-            <dt class="label dim">Stack</dt>
-            <dd>{d.stack.join(' · ')}</dd>
-          </div>
-          <div>
-            <dt class="label dim">Outcome</dt>
-            <dd>{d.outcome}</dd>
-          </div>
-        </dl>
+        </div>
+        <div class="debrief__card">
+          <p class="debrief__card-bar hud" aria-hidden="true"><span>Case summary</span><span>{d.code}</span></p>
+          <dl class="debrief__meta">
+            {
+              d.date && (
+                <div class="debrief__row">
+                  <dt class="label dim">Date</dt>
+                  <dd>{formatRange(d.date, d.dateEnd)}</dd>
+                </div>
+              )
+            }
+            <div class="debrief__row">
+              <dt class="label dim">Stack</dt>
+              <dd>{d.stack.join(' · ')}</dd>
+            </div>
+            <div class="debrief__row">
+              <dt class="label dim">Result</dt>
+              <dd>{d.outcome}</dd>
+            </div>
+          </dl>
+        </div>
       </div>
-      {
-        links.length > 0 && (
-          <div class="debrief__actions">
-            {links.map((l, i) => (
-              <a class:list={['btn bracket', { 'btn--primary': i === 0 }]} href={l.href}>
-                {l.label}
-              </a>
-            ))}
-          </div>
-        )
-      }
     </header>
 
     {
-      d.cover && (
-        <div class="wrap debrief__cover">
-          <Exhibit
-            src={d.cover}
-            alt={d.coverAlt ?? ''}
-            code="Exhibit 01"
-            name={d.title}
-            kind={d.coverKind}
-            sizes="(max-width: 1360px) 100vw, 1360px"
-            eager
-          />
+      cover && (
+        <div class="wrap debrief__cover" data-intel>
+          {cover.kind === 'screen' ? (
+            <Tube
+              src={cover.src}
+              alt={cover.alt}
+              code={cover.code}
+              name={d.title}
+              channel={cover.channel}
+              sizes="(max-width: 1360px) 100vw, 1360px"
+              eager
+              class="debrief__tube"
+            />
+          ) : (
+            <Exhibit src={cover.src} alt={cover.alt} code={cover.code} name={d.title} kind={cover.kind} sizes="(max-width: 1360px) 100vw, 1360px" eager />
+          )}
         </div>
       )
     }
 
     <div class="wrap debrief__body">
-      <div class="prose debrief__prose">
-        <Content />
-      </div>
-    </div>
+      <Content />
 
     {
-      d.media.length > 0 && (
-        <section class="wrap debrief__intel" aria-labelledby="intel-title">
-          <h2 id="intel-title" class="debrief__section-title">Intel</h2>
-          <div class="intel">
-            {d.media.map((m, i) => (
-              <Exhibit
-                src={m.src}
-                alt={m.alt}
-                code={`Exhibit ${pad(i + 2)}`}
-                name={d.title}
-                kind={m.kind}
-                    sizes="(max-width: 900px) 100vw, 50vw"
-              />
-            ))}
+      intel.length > 0 && (
+        <section id="intel" class="dsec debrief__intel" aria-labelledby="intel-title">
+          <h2 id="intel-title" class="dsec__title" data-index={intelIndex}>
+            <span class="dsec__name">Intel</span>
+          </h2>
+          <div class="dsec__body">
+            <p class="dim debrief__note">
+              {intel.length} more {intel.length === 1 ? 'exhibit' : 'exhibits'} on file.<span class="debrief__js"> Select one to see it full size.</span>
+            </p>
+            <div class="intel" data-intel>
+              {intel.map((m) =>
+                m.kind === 'screen' ? (
+                  <Tube src={m.src} alt={m.alt} code={m.code} name={d.title} channel={m.channel} sizes="(max-width: 900px) 100vw, 40vw" />
+                ) : (
+                  <Exhibit src={m.src} alt={m.alt} code={m.code} name={d.title} kind={m.kind} sizes="(max-width: 900px) 100vw, 40vw" />
+                ),
+              )}
+            </div>
           </div>
         </section>
       )
@@ -123,40 +191,106 @@ const links = [
 
     {
       links.length > 0 && (
-        <section class="wrap debrief__links" aria-labelledby="links-title">
-          <h2 id="links-title" class="debrief__section-title">Links</h2>
-          <ul role="list" class="debrief__linklist">
-            {links.map((l) => (
-              <li>
-                <a class="link" href={l.href}>
-                  {l.label}
-                </a>
-                <span class="label dim">{new URL(l.href).host + new URL(l.href).pathname}</span>
-              </li>
-            ))}
-          </ul>
+        <section id="links" class="dsec debrief__links" aria-labelledby="links-title">
+          <h2 id="links-title" class="dsec__title" data-index={linksIndex}>
+            <span class="dsec__name">Links</span>
+          </h2>
+          <div class="dsec__body">
+            <div class="terminal">
+              <p class="terminal__bar hud" aria-hidden="true">
+                <span>Field links</span>
+                <span>{d.code}</span>
+              </p>
+              <dl class="terminal__rows">
+                {links.map((l) => (
+                  <div class="terminal__row">
+                    <dt class="label dim">{l.key}</dt>
+                    <dd class="terminal__value">
+                      <a class="link" href={l.href}>
+                        {shortUrl(l.href)}
+                        <span class="visually-hidden"> ({l.label}, opens in a new tab)</span>
+                        <svg viewBox="0 0 14 14" aria-hidden="true"><path d="M4 10 10 4M5 4h5v5" fill="none" stroke="currentColor" stroke-width="1.5" /></svg>
+                      </a>
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          </div>
         </section>
       )
     }
 
-    <nav class="wrap debrief__next" aria-label="Next case study">
-      <a class="next bracket" href={`/ops/${next.id}`}>
-        <span class="next__title">
-          <span class="next__code" aria-hidden="true">{next.data.code}</span>
-          {next.data.title}
+    </div>
+
+    <nav id="next" class="wrap debrief__next" aria-label="More operations">
+      <a class="next bracket" href={`/ops/${next.id}`} data-cut={`${next.data.code} — Debrief`}>
+        <span class="next__text">
+          <span class="next__label label">
+            Next operation
+            <svg viewBox="0 0 14 14" aria-hidden="true"><path d="M1 7h11M7 2l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.5" /></svg>
+          </span>
+          <span class="next__title">
+            <span class="next__code" aria-hidden="true">{next.data.code}</span>
+            {next.data.title}
+          </span>
+          <span class="next__line dim">{next.data.line}</span>
         </span>
-        <span class="next__label label">
-          Next operation
-          <svg viewBox="0 0 14 14" aria-hidden="true"><path d="M1 7h11M7 2l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.5" /></svg>
-        </span>
+        {
+          next.data.cover && (
+            <span class="next__screen" data-tube-glass aria-hidden="true">
+              <Picture
+                src={next.data.cover}
+                alt=""
+                formats={['webp']}
+                widths={[360, 560].filter((w) => w <= next.data.cover!.width)}
+                sizes="(max-width: 760px) 40vw, 280px"
+                loading="lazy"
+                decoding="async"
+              />
+            </span>
+          )
+        }
       </a>
+      <div class="debrief__more label">
+        <a class="link" href={`/ops/${prev.id}`} data-cut={`${prev.data.code} — Debrief`}>
+          Previous: {prev.data.code} {prev.data.title}
+        </a>
+        <a class="link" href={`/#op-${project.id}`}>All operations</a>
+      </div>
     </nav>
+
+    <dialog class="viewer" aria-labelledby="viewer-title" data-viewer>
+      <div class="viewer__bar">
+        <p id="viewer-title" class="hud viewer__code"><span data-viewer-code></span> — {d.title}</p>
+        <p class="hud dim tabular" data-viewer-count></p>
+        <button type="button" class="viewer__btn label" data-viewer-close>
+          Close
+          <svg viewBox="0 0 14 14" aria-hidden="true"><path d="m3 3 8 8M11 3l-8 8" fill="none" stroke="currentColor" stroke-width="1.5" /></svg>
+        </button>
+      </div>
+      <div class="viewer__plate" data-viewer-plate></div>
+      <div class="viewer__foot">
+        <button type="button" class="viewer__btn label" data-viewer-step="-1" aria-label="Previous exhibit">◀ Prev</button>
+        <p class="viewer__caption" data-viewer-caption aria-live="polite"></p>
+        <button type="button" class="viewer__btn label" data-viewer-step="1" aria-label="Next exhibit">Next ▶</button>
+      </div>
+    </dialog>
   </article>
 </BaseLayout>
 
 <style>
+  /* ---------- Head ---------- */
   .debrief__head {
-    padding-top: var(--s-7);
+    padding-top: var(--s-6);
+  }
+  .debrief__bar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--s-2) var(--s-5);
+    border-bottom: 1px solid var(--line);
   }
   .debrief__back {
     display: inline-flex;
@@ -165,6 +299,7 @@ const links = [
     min-height: 44px;
     text-decoration: none;
     color: var(--bone-dim);
+    transition: color var(--dur-fast) linear;
   }
   .debrief__back:hover {
     color: var(--bone);
@@ -172,140 +307,297 @@ const links = [
   .debrief__back svg {
     width: 14px;
   }
+  .debrief__file {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-2) var(--s-4);
+  }
   .debrief__top {
     display: flex;
     align-items: center;
     gap: var(--s-5);
-    margin-top: var(--s-8);
+    margin-top: var(--s-7);
   }
   .debrief__code {
     font-stretch: var(--wdth-display);
     font-weight: 800;
     font-size: clamp(2.5rem, 5vw, 4rem);
     line-height: 0.85;
-    color: var(--bone);
+    color: var(--bone-dim);
   }
   .debrief__title {
     margin-top: var(--s-4);
-    font-size: clamp(3rem, 10vw, 8rem);
+    font-size: clamp(3.25rem, 11vw, 9.5rem);
+    line-height: 0.84;
+    letter-spacing: -0.012em;
+    text-shadow: 0 0 0.12em rgb(232 230 223 / 0.18);
   }
   .debrief__class {
-    margin-top: var(--s-4);
+    margin-top: var(--s-5);
   }
   .debrief__intro {
     display: grid;
     grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
     gap: clamp(32px, 5vw, 80px);
-    margin-top: var(--s-8);
-    padding-top: var(--s-6);
-    border-top: 1px solid var(--line-strong);
+    align-items: end;
+    margin-top: var(--s-7);
   }
-  .debrief__intro .lead {
+  .debrief__lead {
     max-width: 52ch;
   }
-  .debrief__meta {
-    display: grid;
-    gap: var(--s-4);
+  .debrief__card {
+    border: 1px solid var(--line-strong);
   }
-  .debrief__meta dd {
-    margin-top: var(--s-1);
+  .debrief__card-bar {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--s-4);
+    padding: var(--s-2) var(--s-4);
+    border-bottom: 1px solid var(--line-strong);
+  }
+  .debrief__meta {
+    padding: var(--s-1) var(--s-4);
+  }
+  .debrief__row {
+    display: grid;
+    grid-template-columns: 7ch minmax(0, 1fr);
+    gap: var(--s-4);
+    padding-block: var(--s-3);
+    border-bottom: 1px solid var(--line);
+  }
+  .debrief__row:last-child {
+    border-bottom: 0;
+  }
+  .debrief__row dt {
+    padding-top: 0.2em;
+  }
+  .debrief__row dd {
     font-size: var(--fs-small);
   }
   .debrief__actions {
     display: flex;
     flex-wrap: wrap;
     gap: var(--s-3);
-    margin-top: var(--s-7);
+    margin-top: var(--s-6);
   }
   .debrief__cover {
-    margin-top: var(--s-9);
+    margin-top: var(--s-8);
   }
 
+  /* ---------- Sections: Brief / Execution / Outcome (from Markdown), Intel, Links ---------- */
   .debrief__body {
     margin-top: var(--s-9);
   }
-  .debrief__prose {
-    margin-inline: auto;
-    max-width: 68ch;
+  .debrief :global(.dsec) {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 9fr);
+    column-gap: clamp(24px, 5vw, 80px);
+    padding-block: var(--s-8);
+    border-top: 1px solid var(--line-strong);
   }
-  .debrief__prose :global(h2),
-  .debrief__section-title {
+  /* The label: a stamped section number over the name, held in view beside the text. */
+  .debrief :global(.dsec__title) {
+    position: sticky;
+    top: calc(var(--header-h) + var(--s-5));
+    align-self: start;
+    display: grid;
+    gap: var(--s-2);
     font-family: var(--font-mono);
     font-size: var(--fs-label);
     font-weight: 400;
-    text-transform: uppercase;
     letter-spacing: 0.06em;
+    text-transform: uppercase;
     color: var(--bone-dim);
-    padding-bottom: var(--s-3);
-    border-bottom: 1px solid var(--line-strong);
   }
-  .debrief__prose :global(h2) {
-    margin-top: var(--s-9);
+  .debrief :global(.dsec__title)::before {
+    content: attr(data-index);
+    content: attr(data-index) / '';
+    font-family: var(--font-sans);
+    font-stretch: var(--wdth-display);
+    font-weight: 800;
+    font-size: clamp(2.5rem, 5vw, 4.5rem);
+    line-height: 0.85;
+    letter-spacing: -0.01em;
+    color: var(--bone);
   }
-  .debrief__prose :global(h2:first-child) {
-    margin-top: 0;
+  .debrief :global(.dsec__body) {
+    min-width: 0;
+    max-width: var(--measure);
   }
-  .debrief__prose :global(h2 + p),
-  .debrief__prose :global(h2 + ul) {
-    margin-top: var(--s-5);
+  .debrief :global(.dsec__body > * + *) {
+    margin-top: var(--s-4);
+  }
+  .debrief :global(.dsec__body ul) {
+    padding-left: 1.2em;
+  }
+  .debrief :global(.dsec__body li + li) {
+    margin-top: var(--s-3);
+  }
+  .debrief :global(.dsec__body ul) {
+    list-style-type: square;
+  }
+  .debrief :global(.dsec__body li::marker) {
+    color: var(--bone-dim);
+  }
+  .debrief :global(.dsec__body strong) {
+    font-weight: 700;
+  }
+  .debrief :global(.dsec__body a) {
+    color: var(--bone);
+    text-decoration-line: underline;
+    text-decoration-color: var(--bone-dim);
+    text-underline-offset: 0.2em;
+  }
+  .debrief :global(.dsec--brief .dsec__body > p:first-child) {
+    font-size: var(--fs-lead);
+    line-height: 1.45;
   }
 
-  .debrief__intel,
-  .debrief__links {
-    margin-top: var(--s-10);
+  /* Outcome: the after-action report, a paper slip with the status stamped on it. */
+  .debrief :global(.dsec--outcome .dsec__body) {
+    position: relative;
+    max-width: 52rem;
+    padding: clamp(20px, 3.4vw, 44px);
+    background: var(--paper);
+    color: var(--paper-ink);
+    box-shadow: 0 30px 60px -20px rgb(0 0 0 / 0.7);
+  }
+  .debrief :global(.dsec--outcome .dsec__body)::before {
+    content: 'After-action report — ' var(--code);
+    content: 'After-action report — ' var(--code) / '';
+    display: block;
+    margin-bottom: var(--s-5);
+    padding-bottom: var(--s-3);
+    border-bottom: 2px solid var(--paper-ink);
+    font-family: var(--font-mono);
+    font-size: var(--fs-hud);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .debrief :global(.dsec--outcome .dsec__body > p) {
+    font-size: var(--fs-lead);
+    line-height: 1.45;
+  }
+  .debrief :global(.dsec--outcome .dsec__body ::selection) {
+    background: var(--signal-deep);
+    color: var(--flash);
+  }
+  .debrief :global(.dsec--outcome .dsec__body a) {
+    color: var(--paper-ink);
+    text-decoration-color: var(--paper-dim);
+  }
+  .debrief :global(.dsec--outcome .dsec__body li::marker) {
+    color: var(--paper-dim);
+  }
+  /* The stamp, in the slip's flow at the bottom right so it never sits on the text. */
+  .debrief :global(.dsec--outcome .dsec__body)::after {
+    content: var(--stamp);
+    content: var(--stamp) / '';
+    display: block;
+    width: fit-content;
+    margin: var(--s-6) var(--s-2) 0 auto;
+    padding: 4px 12px 2px;
+    border: 3px double var(--signal);
+    color: var(--signal);
+    font-family: var(--font-sans);
+    font-stretch: var(--wdth-display);
+    font-weight: 800;
+    font-size: clamp(1.5rem, 3vw, 2.5rem);
+    line-height: 1;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    transform: rotate(-6deg);
+    mix-blend-mode: multiply;
+    filter: url(#ink);
+  }
+  /* Scripted: held off until the slip is read, then slammed down. */
+  .debrief :global(.dsec--outcome.is-armed .dsec__body)::after {
+    opacity: 0;
+  }
+  .debrief :global(.dsec--outcome.is-stamped .dsec__body)::after {
+    animation: debrief-slam var(--dur-stamp) cubic-bezier(0.3, 1.6, 0.5, 1) both;
+  }
+
+  .debrief__note {
+    font-size: var(--fs-small);
+  }
+  .debrief__js {
+    display: none;
+  }
+  :global(html.js) .debrief__js {
+    display: inline;
+  }
+  .debrief__intel :global(.dsec__body) {
+    max-width: none;
   }
   .intel {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--s-8) var(--s-6);
-    margin-top: var(--s-7);
+    align-items: start;
+    margin-top: var(--s-6);
   }
-  .debrief__linklist {
-    margin-top: var(--s-4);
+  .debrief__links .terminal {
+    border: 1px solid var(--line-strong);
   }
-  .debrief__linklist li {
+  .terminal__bar {
     display: flex;
-    flex-wrap: wrap;
     justify-content: space-between;
+    gap: var(--s-4);
+    padding: var(--s-2) var(--s-4);
+    border-bottom: 1px solid var(--line-strong);
+  }
+  .terminal__rows {
+    padding: var(--s-1) var(--s-4);
+  }
+  .terminal__row {
+    display: grid;
+    grid-template-columns: 8ch minmax(0, 1fr);
+    gap: var(--s-4);
     align-items: center;
-    gap: var(--s-2) var(--s-5);
-    padding-block: var(--s-3);
+    min-height: 60px;
+    padding-block: var(--s-2);
     border-bottom: 1px solid var(--line);
   }
-  .debrief__linklist span {
-    min-width: 0;
-    overflow-wrap: anywhere;
+  .terminal__row:last-child {
+    border-bottom: 0;
   }
-  .debrief__linklist a {
+  .terminal__value {
+    min-width: 0;
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: 0.9375rem;
+  }
+  .terminal__value .link {
     display: inline-flex;
     align-items: center;
+    gap: var(--s-2);
     min-height: 44px;
+    overflow-wrap: anywhere;
+  }
+  .terminal__value svg {
+    flex: none;
+    width: 14px;
+    height: 14px;
   }
 
+  /* ---------- Next operation ---------- */
   .debrief__next {
-    margin-block: var(--s-10) var(--s-9);
+    margin-block: var(--s-9) var(--s-9);
   }
   .next {
     display: grid;
-    gap: var(--s-3);
-    padding-block: var(--s-6);
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--s-6);
+    padding-block: var(--s-7);
     border-block: 1px solid var(--line-strong);
     text-decoration: none;
   }
-  .next__title {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--s-2) var(--s-5);
-    font-stretch: var(--wdth-display);
-    font-weight: 800;
-    font-size: clamp(2.5rem, 7vw, 5.5rem);
-    line-height: 0.9;
-    text-transform: uppercase;
-    transition: color var(--dur-fast) linear;
-  }
-  .next__code {
-    color: var(--bone-dim);
+  .next__text {
+    display: grid;
+    gap: var(--s-4);
+    min-width: 0;
   }
   .next__label {
     display: inline-flex;
@@ -316,9 +608,206 @@ const links = [
   .next__label svg {
     width: 14px;
     height: 14px;
+    transition: transform var(--dur-ui) var(--ease-out);
   }
-  .next:hover .next__title {
+  .next__title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--s-2) var(--s-5);
+    font-stretch: var(--wdth-display);
+    font-weight: 800;
+    font-size: clamp(2.5rem, 8vw, 6.5rem);
+    line-height: 0.88;
+    text-transform: uppercase;
+    transition: color var(--dur-fast) linear;
+  }
+  .next__code {
+    color: var(--bone-dim);
+  }
+  .next__line {
+    max-width: 52ch;
+    font-size: var(--fs-small);
+  }
+  /* The next file's cover, small, on its own dark tube. */
+  .next__screen {
+    position: relative;
+    display: block;
+    width: clamp(120px, 22vw, 280px);
+    aspect-ratio: 4 / 3;
+    padding: 6%;
+    background: var(--ink-2);
+    outline: 1px solid var(--line);
+    overflow: hidden;
+  }
+  .next__screen :global(picture),
+  .next__screen :global(img) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    opacity: 0.85;
+    filter: grayscale(0.4) brightness(1.15);
+    transition: opacity var(--dur-ui) linear, filter var(--dur-ui) linear;
+  }
+  .next__screen::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 80% 75% at 50% 50%, transparent 55%, rgb(0 0 0 / 0.6) 100%),
+      repeating-linear-gradient(to bottom, rgb(0 0 0 / 0) 0 2px, rgb(0 0 0 / 0.2) 2px 3px);
+    pointer-events: none;
+  }
+  .next:hover .next__title,
+  .next:focus-visible .next__title {
     color: var(--signal-hi);
+  }
+  .next:hover .next__label svg {
+    transform: translateX(4px);
+  }
+  .next:hover .next__screen :global(img),
+  .next:focus-visible .next__screen :global(img) {
+    opacity: 1;
+    filter: none;
+  }
+  .debrief__more {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--s-2) var(--s-5);
+    margin-top: var(--s-3);
+  }
+  .debrief__more a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  /* ---------- Exhibit viewer (scripted; never opens without JS) ---------- */
+  .viewer {
+    width: 100vw;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    padding: var(--s-4) var(--gutter);
+    border: 0;
+    background: rgb(10 11 10 / 0.97);
+    color: var(--bone);
+    overscroll-behavior: contain;
+  }
+  .viewer[open] {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    gap: var(--s-4);
+  }
+  .viewer::backdrop {
+    background: var(--ink);
+  }
+  .viewer__bar,
+  .viewer__foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-4);
+  }
+  .viewer__code {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .viewer__btn {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s-2);
+    min-height: 44px;
+    padding-inline: var(--s-4);
+    border: 1px solid var(--line-strong);
+    color: var(--bone);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    transition: color var(--dur-fast) linear, border-color var(--dur-fast) linear;
+  }
+  .viewer__btn:hover {
+    color: var(--signal-hi);
+    border-color: var(--signal-hi);
+  }
+  .viewer__btn svg {
+    width: 14px;
+    height: 14px;
+  }
+  .viewer__plate {
+    position: relative;
+    display: grid;
+    place-items: center;
+    min-height: 0;
+    overflow: hidden;
+    touch-action: pan-y pinch-zoom;
+  }
+  .viewer__plate :global(picture) {
+    display: contents;
+  }
+  .viewer__plate :global(img) {
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    max-width: 100%;
+    max-height: 100%;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    background: #fff;
+  }
+  .viewer__plate.is-screen :global(img) {
+    background: var(--ink-3);
+    outline: 1px solid var(--line);
+  }
+  .viewer__caption {
+    flex: 1;
+    max-width: 62ch;
+    margin-inline: auto;
+    text-align: center;
+    font-size: var(--fs-small);
+    color: var(--bone-dim);
+  }
+
+  /* Pointer-sized hit area over each exhibit, added by the script. */
+  .debrief :global(.zoom) {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    width: 100%;
+    cursor: zoom-in;
+  }
+
+  /* The cover's monitor waits on standby for the script to power it on
+     (debrief.ts); if the script never comes, it shows anyway after 2.5s. */
+  @media (prefers-reduced-motion: no-preference) {
+    :global(html.js) .debrief__cover :global(.debrief__tube .tube__glass) {
+      animation: debrief-standby 2.5s steps(1, end) both;
+    }
+  }
+  @keyframes debrief-standby {
+    from {
+      transform: scale(0.6, 0.006);
+    }
+    to {
+      transform: none;
+    }
+  }
+  @keyframes debrief-slam {
+    from {
+      opacity: 0;
+      transform: rotate(-6deg) scale(1.7);
+    }
+    to {
+      opacity: 1;
+      transform: rotate(-6deg) scale(1);
+    }
   }
 
   @media (max-width: 900px) {
@@ -326,12 +815,45 @@ const links = [
     .intel {
       grid-template-columns: 1fr;
     }
+    .debrief :global(.dsec) {
+      grid-template-columns: 1fr;
+      row-gap: var(--s-5);
+    }
+    .debrief :global(.dsec__title) {
+      position: static;
+      grid-template-columns: auto 1fr;
+      align-items: end;
+      gap: var(--s-4);
+    }
+    .debrief :global(.dsec__title)::before {
+      font-size: 2.5rem;
+    }
   }
   @media (max-width: 560px) {
     .debrief__actions .btn {
       width: 100%;
       white-space: normal;
       text-align: center;
+    }
+    .next {
+      grid-template-columns: 1fr;
+    }
+    .next__screen {
+      display: none;
+    }
+    .debrief__file span:first-child {
+      display: none;
+    }
+    .viewer__foot {
+      flex-wrap: wrap;
+    }
+    .viewer__caption {
+      order: -1;
+      flex-basis: 100%;
+    }
+    .viewer__foot .viewer__btn {
+      flex: 1;
+      justify-content: center;
     }
   }
 </style>

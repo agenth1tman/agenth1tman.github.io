@@ -27,6 +27,9 @@ import { initCursor } from './motion/cursor';
 import { initMenu } from './motion/menu';
 import { initHeader } from './motion/header';
 import { initTeleport } from './motion/teleport';
+import { initCut } from './motion/cut';
+import { initDebrief } from './debrief';
+import { initNoSignal } from './nosignal';
 
 const $ = <T extends Element = HTMLElement>(sel: string) => document.querySelector<T>(sel);
 const $$ = <T extends Element = HTMLElement>(sel: string) => [...document.querySelectorAll<T>(sel)];
@@ -133,6 +136,7 @@ async function start() {
   if (document.body.classList.contains('is-bare')) return;
   (window as unknown as { __fileBoot: boolean }).__fileBoot = true;
 
+  initCut();
   initScroll();
   initHeader();
   initTeleport();
@@ -157,6 +161,8 @@ async function start() {
   initSnapshot();
   initManifesto();
   initFinale();
+  initDebrief();
+  initNoSignal();
 
   // Reduced motion keeps the static build (Operations changes file with a fade).
   if (reduced) return;

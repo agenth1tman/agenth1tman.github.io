@@ -35,6 +35,14 @@ function land(target: HTMLElement) {
   target.focus({ preventScroll: true });
 }
 
+/** The cut's parts: two shutters, the line and a label (in the layout's HTML). */
+export function warp() {
+  const el = document.querySelector<HTMLElement>('.warp');
+  if (!el) return null;
+  const [top, bottom, line, label] = [...el.children] as HTMLElement[];
+  return { el, top, bottom, line, label };
+}
+
 export function initTeleport() {
   const home = location.pathname === '/' || location.pathname === '/index.html';
   if (!home) return;
@@ -46,13 +54,9 @@ export function initTeleport() {
     history.replaceState(null, '', location.pathname + location.search);
   }
 
-  // The cut: two shutters and a line, built once.
-  const fx = document.createElement('div');
-  fx.className = 'warp';
-  fx.setAttribute('aria-hidden', 'true');
-  fx.innerHTML = '<span class="warp__top"></span><span class="warp__bottom"></span><span class="warp__line"></span><span class="warp__label hud"></span>';
-  document.body.append(fx);
-  const [top, bottom, line, label] = [...fx.children] as HTMLElement[];
+  const fx = warp();
+  if (!fx) return;
+  const { top, bottom, line, label } = fx;
   let busy = false;
 
   function go(target: HTMLElement) {
@@ -62,11 +66,11 @@ export function initTeleport() {
     sound.play('static');
     const text = labelFor(target);
     label.textContent = '';
-    fx.classList.add('is-on');
+    fx.el.classList.add('is-on');
     gsap
       .timeline({
         onComplete: () => {
-          fx.classList.remove('is-on');
+          fx.el.classList.remove('is-on');
           busy = false;
         },
       })

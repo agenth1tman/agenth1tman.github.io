@@ -2,13 +2,17 @@
 // Fixed HUD readouts: the section counter (or a page label) bottom left, the
 // timecode since boot bottom right. Decoration only, so aria-hidden; shown
 // only when JS runs, since both readouts are live.
-import { sections } from '../data/site';
+import { sections as homeSections } from '../data/site';
 
 interface Props {
-  /** Fixed label for pages without the home section counter. */
+  /** Fixed label for pages without a section counter. */
   label?: string;
+  /** The page's own sections to count (a case study's debrief); the home page's by default. */
+  sections?: { id: string; label: string }[];
 }
-const { label } = Astro.props;
+const { label: fixed, sections: own } = Astro.props;
+const sections = own ?? homeSections;
+const label = own ? undefined : fixed;
 const first = sections[0];
 ---
 

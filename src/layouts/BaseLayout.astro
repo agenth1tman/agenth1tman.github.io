@@ -13,16 +13,37 @@ interface Props {
   description?: string;
   /** Hide the CRT layer and site chrome (used by /cv). */
   bare?: boolean;
-  /** HUD label for pages without the home section counter. */
+  /** HUD label for pages without a section counter. */
   hudLabel?: string;
+  /** Sections for the HUD to count on this page (a case study's debrief). */
+  hudSections?: { id: string; label: string }[];
   /** Show the boot gate (home page only). */
   boot?: boolean;
+  /** Share card: dist/og/<card>.png, made at build time (scripts/og.mjs). */
+  card?: string;
+  cardAlt?: string;
+  /** og:type: "article" for the case studies. */
+  type?: 'website' | 'article';
+  /** Keep the page out of search results (the 404). */
+  noindex?: boolean;
 }
 
-const { title, description = site.description, bare = false, hudLabel, boot = false } = Astro.props;
+const {
+  title,
+  description = site.description,
+  bare = false,
+  hudLabel,
+  hudSections,
+  boot = false,
+  card = 'home',
+  cardAlt = `${site.name}: ${site.codename}. A classified file on a student developer in Lahore.`,
+  type = 'website',
+  noindex = false,
+} = Astro.props;
 // The home tab reads like the file it is; other pages name themselves first.
 const pageTitle = title ? `${title} · ${site.codename}` : site.codename;
 const canonical = new URL(Astro.url.pathname, Astro.site);
+const image = new URL(`/og/${card}.png`, Astro.site);
 ---
 
 <!doctype html>
@@ -32,17 +53,28 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{pageTitle}</title>
     <meta name="description" content={description} />
-    <link rel="canonical" href={canonical} />
+    {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
+    <meta name="author" content={site.name} />
     <meta name="theme-color" content="#0a0b0a" />
     <meta name="color-scheme" content="dark" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="preload" href="/fonts/DepartureMono-Regular.woff2" as="font" type="font/woff2" crossorigin />
-    <meta property="og:type" content="website" />
+    <meta property="og:type" content={type} />
     <meta property="og:site_name" content={site.name} />
+    <meta property="og:locale" content="en_GB" />
     <meta property="og:title" content={pageTitle} />
     <meta property="og:description" content={description} />
-    <meta property="og:url" content={canonical} />
-    <meta name="twitter:card" content="summary" />
+    {!noindex && <meta property="og:url" content={canonical} />}
+    <meta property="og:image" content={image} />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={cardAlt} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={pageTitle} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={image} />
+    <meta name="twitter:image:alt" content={cardAlt} />
     <script is:inline define:vars={{ boot }}>
       // Runs before first paint so the gate covers the page from the start.
       // Failsafe: if the page script has not taken over the gate in 8s, drop it.
@@ -58,6 +90,26 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
         setTimeout(function () {
           if (!window.__fileBoot) root.classList.remove('is-booting', 'has-dive');
         }, 8000);
+      // Arriving through the cut from another page of the site (motion/cut.ts):
+      // the picture starts closed on its red line, so the two pages join up.
+      // Not under the boot gate, not for reduced motion, and dropped after
+      // 2.5s if the page script never opens it.
+      try {
+        var cut = JSON.parse(sessionStorage.getItem('file.cut') || 'null');
+        sessionStorage.removeItem('file.cut');
+        if (
+          cut &&
+          Date.now() - cut.t < 4000 &&
+          !root.classList.contains('is-booting') &&
+          !matchMedia('(prefers-reduced-motion: reduce)').matches
+        ) {
+          root.classList.add('is-cut');
+          root.dataset.cut = cut.label || '';
+          setTimeout(function () {
+            if (!window.__fileCut) root.classList.remove('is-cut');
+          }, 2500);
+        }
+      } catch (e) {}
     </script>
     <slot name="head" />
   </head>
@@ -78,11 +130,27 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
           {boot && <BootGate />}
           <a class="skip-link" href="#main">Skip to content</a>
           <SiteHeader />
-          <Hud label={hudLabel} />
+          <Hud label={hudLabel} sections={hudSections} />
           <div class="crt" aria-hidden="true">
             <div class="crt__noise" />
             <div class="crt__roll" />
           </div>
+          {/* The cut between places and pages (motion/teleport.ts, motion/cut.ts). In the
+              HTML, not built by script, so an arriving page can paint it closed. */}
+          <div class="warp" aria-hidden="true">
+            <span class="warp__top" />
+            <span class="warp__bottom" />
+            <span class="warp__line" />
+            <span class="warp__label hud" />
+          </div>
+          <script is:inline>
+            // An arriving cut shows where it came to from the first frame.
+            (function () {
+              var r = document.documentElement;
+              var l = document.querySelector('.warp__label');
+              if (l && r.classList.contains('is-cut')) l.textContent = r.dataset.cut || '';
+            })();
+          </script>
         </>
       )
     }

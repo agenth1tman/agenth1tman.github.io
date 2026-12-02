@@ -11,9 +11,24 @@ import Loadout from '../components/home/Loadout.astro';
 import Objective from '../components/home/Objective.astro';
 import Contact from '../components/home/Contact.astro';
 import Finale from '../components/home/Finale.astro';
+import { site } from '../data/site';
+
+// Who the page is about, for search engines.
+const person = {
+  '@context': 'https://schema.org',
+  '@type': 'Person',
+  name: site.name,
+  alternateName: [site.fullName, site.codename],
+  url: Astro.site?.href,
+  description: site.description,
+  jobTitle: 'Student developer',
+  homeLocation: { '@type': 'Place', name: 'Lahore, Pakistan' },
+  sameAs: [site.github.url, site.linkedin.url],
+};
 ---
 
 <BaseLayout boot>
+  <script type="application/ld+json" slot="head" set:html={JSON.stringify(person)} />
   <Signal />
   <SubjectFile />
   <Manifesto />

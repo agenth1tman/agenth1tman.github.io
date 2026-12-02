@@ -1,16 +1,60 @@
 ---
+// NO SIGNAL: a test card that has lost its picture. Colour bars under live
+// static (CSS only: a still frame for reduced motion and no JS), a channel
+// readout that scans and finds nothing (src/scripts/nosignal.ts), the way home,
+// and the channels that do exist.
 import BaseLayout from '../layouts/BaseLayout.astro';
+import { getPaged } from '../lib/projects';
+import { pad } from '../lib/format';
+
+const ops = await getPaged();
 ---
 
-<BaseLayout title="No signal" description="This page does not exist." hudLabel="No signal">
+<BaseLayout title="No signal" description="There is no page at this address. Return to base, or pick a file that exists." hudLabel="No signal" noindex>
   <section class="nosignal" aria-labelledby="nosignal-title">
-    <div class="nosignal__bars" aria-hidden="true">
-      <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+    <div class="nosignal__card" data-nosignal aria-hidden="true">
+      <div class="nosignal__bars">
+        <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+      </div>
+      <div class="nosignal__castle">
+        <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+      </div>
+      <div class="nosignal__steps">
+        <span></span><span></span><span></span><span></span><span></span><span></span>
+      </div>
+      <span class="nosignal__static"><i></i></span>
+      <span class="nosignal__hold"></span>
+      <p class="nosignal__plate hud">
+        <span data-nosignal-ch>CH 404</span>
+        <span data-nosignal-state>No carrier</span>
+      </p>
     </div>
+
     <div class="wrap nosignal__panel">
-      <h1 id="nosignal-title" class="nosignal__title display">No signal</h1>
-      <p class="lead">There is no page at this address. It may have moved, or the link has a typo.</p>
-      <a class="btn btn--primary bracket" href="/">Return to base</a>
+      <div class="nosignal__main">
+        <h1 id="nosignal-title" class="display nosignal__title">No signal</h1>
+        <p class="lead">There is no page at this address. It may have moved, or the link has a typo.</p>
+        <a class="btn btn--primary bracket" href="/" data-cut="Return to base">
+          Return to base
+          <svg viewBox="0 0 14 14" aria-hidden="true"><path d="M13 7H2M7 2 2 7l5 5" fill="none" stroke="currentColor" stroke-width="1.5" /></svg>
+        </a>
+      </div>
+      <nav class="nosignal__channels" aria-labelledby="channels-title">
+        <h2 id="channels-title" class="label dim">Channels on air</h2>
+        <ol role="list">
+          {
+            ops.map((p, i) => (
+              <li>
+                <a href={`/ops/${p.id}`} data-cut={`${p.data.code} — Debrief`}>
+                  <span class="hud">CH {pad(i + 1)}</span>
+                  <span class="nosignal__name">{p.data.title}</span>
+                  <span class="label dim" aria-hidden="true">{p.data.code}</span>
+                </a>
+              </li>
+            ))
+          }
+        </ol>
+      </nav>
     </div>
   </section>
 </BaseLayout>
@@ -20,15 +64,28 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     position: relative;
     min-height: calc(100svh - var(--header-h));
     display: grid;
-    grid-template-rows: 1fr auto;
-    overflow: hidden;
+    grid-template-rows: auto 1fr;
   }
-  .nosignal__bars {
+
+  /* ---------- The card: bars, a castellated strip, a grey step wedge ---------- */
+  .nosignal__card {
     position: relative;
     display: grid;
-    grid-template-columns: repeat(7, 1fr);
-    min-height: 34svh;
+    grid-template-rows: 1fr 9% 13%;
+    height: clamp(200px, 38svh, 460px);
+    overflow: hidden;
+    background: #111;
   }
+  .nosignal__bars,
+  .nosignal__castle,
+  .nosignal__steps {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+  }
+  .nosignal__steps {
+    grid-template-columns: repeat(6, 1fr);
+  }
+  /* The bar colours are a one-off native to this screen, not palette tokens (DESIGN.md). */
   .nosignal__bars span:nth-child(1) { background: #c9c7bf; }
   .nosignal__bars span:nth-child(2) { background: #c9a43f; }
   .nosignal__bars span:nth-child(3) { background: #3f9a95; }
@@ -36,24 +93,129 @@ import BaseLayout from '../layouts/BaseLayout.astro';
   .nosignal__bars span:nth-child(5) { background: #b51a12; }
   .nosignal__bars span:nth-child(6) { background: #2a4a9e; }
   .nosignal__bars span:nth-child(7) { background: #1a1d1a; }
-  /* A still frame of static: SVG turbulence, never animated. */
-  .nosignal__bars::after {
-    content: '';
+  .nosignal__castle span:nth-child(1) { background: #2a4a9e; }
+  .nosignal__castle span:nth-child(2) { background: #141614; }
+  .nosignal__castle span:nth-child(3) { background: #b51a12; }
+  .nosignal__castle span:nth-child(4) { background: #141614; }
+  .nosignal__castle span:nth-child(5) { background: #3f9a95; }
+  .nosignal__castle span:nth-child(6) { background: #141614; }
+  .nosignal__castle span:nth-child(7) { background: #c9c7bf; }
+  .nosignal__steps span:nth-child(1) { background: #0a0b0a; }
+  .nosignal__steps span:nth-child(2) { background: #2b2f2b; }
+  .nosignal__steps span:nth-child(3) { background: #4a4943; }
+  .nosignal__steps span:nth-child(4) { background: #74726b; }
+  .nosignal__steps span:nth-child(5) { background: #9e9b91; }
+  .nosignal__steps span:nth-child(6) { background: #c9c7bf; }
+
+  /* Static over the card: one tile of SVG noise jumped about 12 times a second
+     (transform only), a still frame for reduced motion and no JS. Low contrast:
+     grain, never a flash. */
+  .nosignal__static {
     position: absolute;
     inset: 0;
-    opacity: 0.3;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1.4 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    overflow: hidden;
     pointer-events: none;
+    mix-blend-mode: screen;
+    opacity: 0.32;
   }
+  .nosignal__static i {
+    position: absolute;
+    inset: -120px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1.4 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  /* The vertical hold slipping: a dark band rolling down the card. */
+  .nosignal__hold {
+    position: absolute;
+    inset: 0 0 auto;
+    height: 18%;
+    background: linear-gradient(to bottom, transparent, rgb(0 0 0 / 0.38) 45%, rgb(0 0 0 / 0.38) 55%, transparent);
+    transform: translateY(-100%);
+    pointer-events: none;
+    visibility: hidden;
+  }
+  .nosignal__plate {
+    position: absolute;
+    left: 50%;
+    top: 42%;
+    display: flex;
+    gap: var(--s-4);
+    padding: var(--s-2) var(--s-4);
+    transform: translate(-50%, -50%);
+    background: var(--ink);
+    border: 1px solid var(--line-strong);
+    white-space: nowrap;
+    letter-spacing: 0.12em;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    :global(html.js) .nosignal__static i {
+      animation: nosignal-grain 0.75s steps(1, end) infinite;
+    }
+    :global(html.js) .nosignal__hold {
+      visibility: visible;
+      animation: nosignal-hold 5.5s linear infinite;
+    }
+  }
+  @keyframes nosignal-grain {
+    0% { transform: translate(0, 0); }
+    11% { transform: translate(-83px, 47px); }
+    22% { transform: translate(71px, -96px); }
+    33% { transform: translate(-104px, -31px); }
+    44% { transform: translate(92px, 88px); }
+    55% { transform: translate(-37px, 109px); }
+    66% { transform: translate(113px, -74px); }
+    77% { transform: translate(-91px, -102px); }
+    88% { transform: translate(52px, 63px); }
+  }
+  @keyframes nosignal-hold {
+    to { transform: translateY(560%); }
+  }
+
+  /* ---------- The panel ---------- */
   .nosignal__panel {
-    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    gap: var(--s-7) clamp(32px, 5vw, 80px);
+    align-items: end;
+    padding-block: var(--s-7) var(--s-9);
+  }
+  .nosignal__main {
     display: grid;
     justify-items: start;
     gap: var(--s-5);
-    padding-block: var(--s-8) var(--s-9);
   }
   .nosignal__title {
-    font-size: clamp(4rem, 16vw, 12rem);
+    font-size: clamp(4rem, 10.5vw, 9.5rem);
+    white-space: nowrap;
     line-height: 0.82;
+    text-shadow: 0 0 0.12em rgb(232 230 223 / 0.18);
+  }
+  .nosignal__channels h2 {
+    padding-bottom: var(--s-3);
+    border-bottom: 1px solid var(--line-strong);
+  }
+  .nosignal__channels a {
+    display: grid;
+    grid-template-columns: 6ch minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--s-4);
+    min-height: 48px;
+    border-bottom: 1px solid var(--line);
+    text-decoration: none;
+    transition: color var(--dur-fast) linear;
+  }
+  .nosignal__name {
+    min-width: 0;
+    font-stretch: var(--wdth-title);
+    font-weight: 700;
+    font-size: 1.125rem;
+    overflow-wrap: anywhere;
+  }
+  .nosignal__channels a:hover .nosignal__name {
+    color: var(--signal-hi);
+  }
+  @media (max-width: 900px) {
+    .nosignal__panel {
+      grid-template-columns: 1fr;
+    }
   }
 </style>

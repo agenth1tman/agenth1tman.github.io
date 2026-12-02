@@ -10,6 +10,7 @@ import { reduced, finePointer } from './motion/env';
 import { flick, claimFlash } from './motion/flick';
 import { prepareDecrypt, scrambleTo } from './motion/decrypt';
 import { hudReadout } from './motion/hud';
+import { goTo } from './motion/cut';
 import { sound } from './sound/engine';
 import { stageVerdict, getStage } from './stage/index';
 import type { OpsProject } from './stage/ops';
@@ -219,7 +220,7 @@ export function initOperations() {
     sound.play('tick');
     if (name === 'file') {
       const slug = projects[current]?.slug;
-      if (slug) location.href = `/ops/${slug}`;
+      if (slug) goTo(`/ops/${slug}`);
       return;
     }
     three.press(name);
@@ -237,7 +238,7 @@ export function initOperations() {
       sound.play('tick');
       if (name === 'file') {
         const slug = projects[current]?.slug;
-        if (slug) location.href = `/ops/${slug}`;
+        if (slug) goTo(`/ops/${slug}`);
         return;
       }
       three.press(name);

@@ -1,0 +1,317 @@
+---
+// Share cards, 1200×630: one for the home page and one per case study. Laid out
+// here in the site's own type and pictures; scripts/og.mjs photographs each to
+// dist/og/<slug>.png after the build and deletes these pages, so they are
+// never published.
+import '@fontsource-variable/archivo/wdth.css';
+import '../../styles/global.css';
+import { getImage } from 'astro:assets';
+import { getPaged, type Project } from '../../lib/projects';
+import { site } from '../../data/site';
+import posterWide from '../../assets/tv/poster-wide.png';
+
+export async function getStaticPaths() {
+  const paged = await getPaged();
+  return [{ params: { slug: 'home' }, props: { project: undefined } }, ...paged.map((project) => ({ params: { slug: project.id }, props: { project } }))];
+}
+
+interface Props {
+  project?: Project;
+}
+
+const { project } = Astro.props;
+const d = project?.data;
+const picture = d?.cover ? await getImage({ src: d.cover, width: 1000, format: 'webp' }) : null;
+const poster = await getImage({ src: posterWide, width: 1600, format: 'webp' });
+const isScreen = d?.coverKind === 'screen';
+---
+
+<!doctype html>
+<html lang="en" class="og">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="robots" content="noindex" />
+    <title>Share card</title>
+  </head>
+  <body>
+    <svg class="svg-defs" aria-hidden="true" focusable="false">
+      <filter id="ink" x="-5%" y="-10%" width="110%" height="120%" color-interpolation-filters="sRGB">
+        <feTurbulence type="fractalNoise" baseFrequency="0.045" numOctaves="2" seed="4" result="warp" />
+        <feDisplacementMap in="SourceGraphic" in2="warp" scale="3.5" xChannelSelector="R" yChannelSelector="G" result="rough" />
+        <feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="2" seed="11" result="grain" />
+        <feColorMatrix in="grain" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  3.4 0 0 0 -0.75" result="speck" />
+        <feComposite in="rough" in2="speck" operator="in" />
+      </filter>
+    </svg>
+    {
+      d ? (
+        <main class="card">
+          <div class="card__text">
+            <p class="hud card__head">
+              <span>File 0001</span>
+              <span>{d.code}</span>
+              <span>Debrief</span>
+            </p>
+            <div class="card__mid">
+              <p class="card__code">{d.code}</p>
+              <h1 class="card__title" data-fit>
+                {d.title}
+              </h1>
+              <p class="card__line">{d.line}</p>
+            </div>
+            <p class="card__foot">
+              <span class:list={['status', `status--${d.status.toLowerCase()}`]}>{d.status}</span>
+              <span class="label">umers.dev</span>
+            </p>
+          </div>
+          <div class="card__media">
+            <p class="hud card__label">
+              <span>Exhibit 01 — {d.title}</span>
+              <span>{isScreen ? 'Capture' : 'Figure'}</span>
+            </p>
+            <div class:list={['card__plate', isScreen ? 'is-screen' : 'is-intel']}>
+              <span class="frame__marks" />
+              {picture && <img src={picture.src} alt="" />}
+            </div>
+            <span class="card__stamp">Declassified</span>
+          </div>
+        </main>
+      ) : (
+        <main class="card card--home">
+          <img class="card__poster" src={poster.src} alt="" />
+          <div class="card__text">
+            <p class="hud card__head">
+              <span>File 0001</span>
+              <span>Subject: Umer Shahid</span>
+              <span>Status: Building</span>
+            </p>
+            <div class="card__mid">
+              <h1 class="card__name">
+                Umer
+                <br />
+                Shahid
+              </h1>
+              <p class="card__line">Student developer in Lahore, heading into CS and AI. Software people actually use.</p>
+            </div>
+            <p class="card__foot">
+              <span class="card__mark">
+                <i />
+                {site.codename}
+              </span>
+              <span class="label">umers.dev</span>
+              <span class="hud">{site.readout}</span>
+            </p>
+          </div>
+        </main>
+      )
+    }
+    <div class="card__crt" aria-hidden="true"></div>
+    <script is:inline>
+      // Long titles step down until they fit two lines.
+      document.fonts.ready.then(function () {
+        document.querySelectorAll('[data-fit]').forEach(function (el) {
+          var size = 132;
+          el.style.fontSize = size + 'px';
+          while (el.scrollHeight > size * 0.86 * 2 + 4 && size > 60) {
+            size -= 4;
+            el.style.fontSize = size + 'px';
+          }
+        });
+      });
+    </script>
+  </body>
+</html>
+
+<style>
+  html.og,
+  html.og body {
+    width: 1200px;
+    height: 630px;
+    min-height: 0;
+    overflow: hidden;
+    background: var(--ink);
+  }
+  .card {
+    position: relative;
+    display: grid;
+    grid-template-columns: 560px 1fr;
+    gap: 48px;
+    width: 1200px;
+    height: 630px;
+    padding: 52px 56px 48px;
+  }
+  .card__text {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-width: 0;
+  }
+  .card__head {
+    display: flex;
+    gap: 18px;
+    font-size: 15px;
+    letter-spacing: 0.12em;
+  }
+  .card__code {
+    font-stretch: var(--wdth-display);
+    font-weight: 800;
+    font-size: 56px;
+    line-height: 0.85;
+    color: var(--bone-dim);
+  }
+  .card__title,
+  .card__name {
+    margin-top: 14px;
+    font-stretch: var(--wdth-display);
+    font-weight: 800;
+    font-size: 132px;
+    line-height: 0.86;
+    letter-spacing: -0.012em;
+    text-transform: uppercase;
+    text-wrap: balance;
+    text-shadow: 0 0 0.12em rgb(232 230 223 / 0.18);
+  }
+  .card__name {
+    font-size: 190px;
+    line-height: 0.8;
+  }
+  .card__line {
+    margin-top: 24px;
+    max-width: 30ch;
+    font-size: 24px;
+    line-height: 1.35;
+    color: var(--bone-dim);
+  }
+  .card__foot {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+  }
+  .card__foot .label {
+    font-size: 17px;
+    letter-spacing: 0.08em;
+  }
+  .card__foot .status {
+    font-size: 15px;
+    padding: 4px 10px;
+  }
+  .card__mark {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-family: var(--font-mono);
+    font-size: 17px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .card__mark i {
+    width: 12px;
+    height: 12px;
+    background: var(--signal);
+  }
+
+  .card__media {
+    position: relative;
+    align-self: center;
+    min-width: 0;
+  }
+  .card__label {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 14px;
+    font-size: 13px;
+    color: var(--bone-dim);
+  }
+  .card__plate {
+    position: relative;
+    --mark: var(--bone-dim);
+  }
+  .card__plate img {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: 400px;
+    object-fit: contain;
+  }
+  .card__plate.is-screen {
+    padding: 14px;
+    background: var(--ink-2);
+    outline: 1px solid var(--line);
+  }
+  .card__plate.is-screen img {
+    border-radius: 1.4% / 2.2%;
+  }
+  .card__plate.is-screen::after {
+    content: '';
+    position: absolute;
+    inset: 14px;
+    border-radius: 1.4% / 2.2%;
+    background:
+      linear-gradient(160deg, rgb(232 230 223 / 0.05), transparent 38%),
+      radial-gradient(ellipse 85% 80% at 50% 50%, transparent 62%, rgb(0 0 0 / 0.5) 100%),
+      repeating-linear-gradient(to bottom, rgb(0 0 0 / 0) 0 2px, rgb(0 0 0 / 0.16) 2px 3px);
+  }
+  .card__plate.is-intel {
+    padding: 22px;
+    background-color: var(--paper);
+    background-image:
+      linear-gradient(to right, rgb(225 37 27 / 0.14) 1px, transparent 1px),
+      linear-gradient(to bottom, rgb(225 37 27 / 0.14) 1px, transparent 1px);
+    background-size: 24px 24px;
+    background-position: -1px -1px;
+  }
+  .card__plate.is-intel img {
+    background: #fff;
+    box-shadow: 0 0 0 1px rgb(10 11 10 / 0.25);
+  }
+  .card__stamp {
+    position: absolute;
+    left: -28px;
+    bottom: -30px;
+    padding: 4px 14px 2px;
+    border: 4px double var(--signal);
+    background: rgb(10 11 10 / 0.82);
+    color: var(--signal-hi);
+    font-stretch: var(--wdth-display);
+    font-weight: 800;
+    font-size: 44px;
+    line-height: 1;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    transform: rotate(-6deg);
+    filter: url(#ink);
+  }
+
+  /* Home: the TV room still on the right, fading into the ink. */
+  .card--home {
+    display: block;
+  }
+  .card--home .card__text {
+    height: 100%;
+    width: 620px;
+  }
+  .card__poster {
+    position: absolute;
+    top: 0;
+    right: -120px;
+    width: 900px;
+    height: 630px;
+    object-fit: cover;
+    object-position: 50% 55%;
+    mask-image: linear-gradient(to right, transparent 0, #000 38%);
+  }
+
+  /* The site's CRT layer, at card size. */
+  .card__crt {
+    position: fixed;
+    inset: 0;
+    z-index: 5;
+    pointer-events: none;
+    background:
+      radial-gradient(ellipse 120% 90% at 50% 50%, transparent 62%, rgb(0 0 0 / 0.32) 100%),
+      repeating-linear-gradient(to bottom, rgb(0 0 0 / 0) 0 2px, rgb(0 0 0 / 0.12) 2px 3px);
+  }
+</style>

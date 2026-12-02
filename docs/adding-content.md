@@ -51,6 +51,8 @@ The result.
 ```
 
 3. Renumber `order` (and `code` if it should slot between existing files). The Operations count, the Loadout, `NEXT OPERATION` and the CV all update themselves.
+   The case study's share card (`og/<slug>.png`, 1200×630) is made at build time from the cover, title, `line` and status (`src/pages/og-card/[slug].astro`, `scripts/og.mjs`; needs `npx playwright install chromium` locally). `line` is also the page's meta description.
+   Each `##` heading in the body becomes a numbered debrief section with its own HUD label (`src/lib/debrief.mjs`); a section named `Outcome` is set as the paper after-action report with the status stamped on it. Keep the three headings.
 4. The Loadout is built from every project's `stack`, so new tools appear on their own (in Equipment). To file a new tool under a better group, merge spellings (`.NET 10` → `.NET`), or add a skill that isn't in any stack, edit `src/data/loadout.ts`.
 
 ## Add an award or a role

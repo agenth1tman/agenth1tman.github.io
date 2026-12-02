@@ -647,6 +647,16 @@ html.has-reticle * {
   letter-spacing: 0.14em;
   white-space: nowrap;
 }
+/* Arriving from another page through the cut (motion/cut.ts): painted closed,
+   on its line, from the first frame; the page script opens it. */
+html.is-cut .warp {
+  visibility: visible;
+}
+html.is-cut .warp__top,
+html.is-cut .warp__bottom,
+html.is-cut .warp__line {
+  transform: none;
+}
 
 /* ---------- The right-click menu (motion/menu.ts) ---------- */
 .ctxmenu {
