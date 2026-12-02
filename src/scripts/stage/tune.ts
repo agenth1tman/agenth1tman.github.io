@@ -6,6 +6,7 @@
 //   &post=0                   no lens pass (bloom, grade, grain): straight to screen
 //   &shadows=0                no shadow map
 //   &dust=100                 number of dust motes
+//   &lights=0                 TV room without its four minor lights (radio, spill, sky fill, moon)
 const q = new URLSearchParams(location.search);
 
 /** Whether the page was opened with ?debug. */
@@ -22,4 +23,5 @@ export const tune = {
   post: num('post'),
   shadows: num('shadows'),
   dust: num('dust'),
+  lights: num('lights'),
 };

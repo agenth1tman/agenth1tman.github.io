@@ -350,7 +350,7 @@ function buildCart(m: Mats) {
   // Its dial lamp throws a little warm light on the shelf and the files.
   const radioLight = new PointLight(0xffa040, 0, 0.6, 2);
   radioLight.position.set(0, 0.16, 0.05);
-  radio.add(radioLight);
+  if (tune.lights !== 0) radio.add(radioLight);
   radio.scale.setScalar(1.45);
   radio.position.set(0.3, SHELF + 0.009, zc + 0.19);
   radio.rotation.y = -0.5;
@@ -587,12 +587,11 @@ export async function createTv(stage: Stage, el: HTMLElement, ops: OpLine[] = []
   scene.add(rim);
   const spill = new PointLight(0xa8b8b8, 1.2, 3.4, 1.6);
   spill.position.set(0.3, 0.1, -1.3);
-  scene.add(spill);
-  scene.add(new HemisphereLight(0x6f7c7c, 0x050505, 0.08));
+  if (tune.lights !== 0) scene.add(spill, new HemisphereLight(0x6f7c7c, 0x050505, 0.08));
   // The same moonlight, faintly, across the front of the set.
   const moon = new DirectionalLight(0x9fb2c4, 0.35);
   moon.position.set(2.5, 1.6, 2.2);
-  scene.add(moon);
+  if (tune.lights !== 0) scene.add(moon);
 
   const camera = new PerspectiveCamera(30, 1, 0.01, 40);
   const post = new Post(renderer, { samples: tune.msaa ?? 4 });
