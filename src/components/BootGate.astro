@@ -19,7 +19,8 @@ const log = [
 ];
 ---
 
-<div class="gate" role="dialog" aria-modal="true" aria-labelledby="gate-title" aria-describedby="gate-desc" data-gate>
+<!-- Starts on the loader (is-loading), so the title card never shows before the globe. -->
+<div class="gate is-loading" role="dialog" aria-modal="true" aria-labelledby="gate-title" aria-describedby="gate-desc" data-gate>
   <div class="gate__cover" aria-hidden="true" data-gate-cover></div>
   <div class="gate__bar gate__bar--top" data-gate-bar>
     <p class="gate__slate hud" aria-hidden="true">
