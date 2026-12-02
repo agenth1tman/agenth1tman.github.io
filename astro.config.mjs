@@ -1,10 +1,11 @@
 // @ts-check
 import { defineConfig } from 'astro/config';
 
-// Served from the root of agenth1tman.github.io. When the custom domain lands,
-// change `site` and add public/CNAME (see context/build-log.md).
+// Served at the root of the custom domain, umers.dev (GitHub Pages; the domain
+// is set in the repo's Pages settings, since the Actions deploy ignores a CNAME
+// file). agenth1tman.github.io redirects here.
 export default defineConfig({
-  site: 'https://agenth1tman.github.io',
+  site: 'https://umers.dev',
   base: '/',
   output: 'static',
   trailingSlash: 'ignore',
