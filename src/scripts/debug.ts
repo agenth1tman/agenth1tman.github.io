@@ -252,7 +252,7 @@ function lines() {
     const buf = { x: gl.drawingBufferWidth, y: gl.drawingBufferHeight };
     out.push(
       `3d     ${live ? 'drawing' : 'paused'} · js ${cpu ? `${f1(cpu.median)} / p90 ${f1(cpu.p90)} / max ${f1(cpu.max)}ms` : '–'} · gpu ${gpu.timer ? (gpuT ? `${f1(gpuT.median)} / p90 ${f1(gpuT.p90)}ms` : '…') : 'n/a'}`,
-      `res    ${stage!.lite ? 'LITE' : 'full'} · dpr ${f1(devicePixelRatio)} → ${r.getPixelRatio().toFixed(2)} · ${buf.x}×${buf.y}px · shadows ${r.shadowMap.enabled ? (r.shadowMap.autoUpdate ? 'on' : 'on, 1 frame in 4') : 'off'}`,
+      `res    ${stage!.lite ? 'LITE' : 'full'} · dpr ${f1(devicePixelRatio)} → ${r.getPixelRatio().toFixed(2)} · ${buf.x}×${buf.y}px · shadows ${r.shadowMap.enabled ? (r.shadowMap.autoUpdate ? 'on' : 'on, redrawn only when the lamp moves') : 'off'}`,
       `upload ${recent.length} in 2s · slowest ${recent.length ? f1(Math.max(...recent.map((x) => x.ms))) : '–'}ms`,
       `draw   ${last.calls} calls · ${(last.triangles / 1000).toFixed(0)}k tris · ${last.points} points / frame`,
       `memory textures ${mb(sum(texBytes))} (${r.info.memory.textures}) · targets ${mb(sum(rbBytes))} · canvas ${mb(buf.x * buf.y * 4)} · ${r.info.memory.geometries} geometries · ${r.info.programs?.length ?? 0} shaders`,

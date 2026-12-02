@@ -53,6 +53,8 @@ export class Stage {
   private gaps: number[] = [];
   private lastAt = 0;
   private windowAt = 0;
+  /** When the lite resolution last changed (each change reallocates the buffers: a long frame). */
+  ratioAt = 0;
   /** Called around each drawn frame; only the ?debug readout sets it. */
   watch: ((phase: 'start' | 'end') => void) | null = null;
 
@@ -170,6 +172,7 @@ export class Stage {
   private ratio(r: number) {
     if (Math.abs(r - this.renderer.getPixelRatio()) < 0.001) return;
     this.renderer.setPixelRatio(r);
+    this.ratioAt = performance.now();
     this.width = 0; // forces the buffer and the active piece to resize
     this.resize();
   }

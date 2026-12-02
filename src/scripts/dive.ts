@@ -437,8 +437,15 @@ export function initDive({ gate, returning, onArrive }: Options) {
       probing = true;
       const { stage } = three;
       const fromLite = stage.lite;
-      // The lite tier gets longer: its resolution settles over the first second or so.
-      const measure = () => (stage.lite ? sampleFrames(1500, 1500) : sampleFrames(1200));
+      // Lite: let the resolution settle first (at least 1.5s, then 1s with no
+      // change, 6s at most), since each change costs a long frame of its own.
+      const settled = async () => {
+        const t0 = performance.now();
+        const wait = () => new Promise((r) => setTimeout(r, 150));
+        while (performance.now() - t0 < 1500) await wait();
+        while (performance.now() - stage.ratioAt < 1000 && performance.now() - t0 < 6000) await wait();
+      };
+      const measure = async () => (stage.lite ? (await settled(), sampleFrames(1500)) : sampleFrames(1200));
       const judge = ({ median, p90 }: { median: number; p90: number }) => {
         const steady30 = capped(median, p90);
         return { median, p90, steady30, weak: !steady30 && (median > PROBE_MEDIAN_MS || p90 > PROBE_P90_MS) };

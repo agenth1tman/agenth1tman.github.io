@@ -621,7 +621,7 @@ export async function createTv(stage: Stage, el: HTMLElement, ops: OpLine[] = []
   const up = new Vector3(0, 1, 0);
   let fill = 0.8; // camera distance from the glass at which the picture fills the view
   let lite = false;
-  let frames = 0;
+  let swinging = false;
   let aspect = 1;
   let dive = 0;
 
@@ -759,8 +759,10 @@ export async function createTv(stage: Stage, el: HTMLElement, ops: OpLine[] = []
      * The lite look for mid-range GPUs (the stage lowers the resolution too).
      * Everything that makes the shot stays: the lamp's shadow, the beam and
      * its dust, the screen and the lens's grade. What goes is cost the eye
-     * barely sees: the shadow is redrawn on every fourth frame unless the lamp
-     * was pushed, about half the dust, and the floor's 8× anisotropic filtering.
+     * barely sees: the lamp hangs still unless pushed, so its shadow is drawn
+     * once and redrawn only while it swings (on an Adreno 610 a shadow redraw
+     * cost a frame or two), about half the dust, and the floor's 8×
+     * anisotropic filtering.
      */
     tier(on) {
       lite = on;
@@ -822,8 +824,9 @@ export async function createTv(stage: Stage, el: HTMLElement, ops: OpLine[] = []
       // swing it further and the room goes dark).
       swing.z = MathUtils.clamp(swing.z + swing.vz * dt, -0.06, 0.06);
       swing.x = MathUtils.clamp(swing.x + swing.vx * dt, -0.03, 0.03);
-      lamp.pivot.rotation.z = Math.sin(now * 0.62) * 0.018 + swing.z;
-      lamp.pivot.rotation.x = Math.sin(now * 0.41 + 1) * 0.012 + swing.x;
+      const sway = lite ? 0 : 1;
+      lamp.pivot.rotation.z = Math.sin(now * 0.62) * 0.018 * sway + swing.z;
+      lamp.pivot.rotation.x = Math.sin(now * 0.41 + 1) * 0.012 * sway + swing.x;
       // The dust is lit by the beam where it is now.
       lamp.pivot.updateMatrixWorld();
       lamp.light.getWorldPosition(apex);
@@ -831,7 +834,12 @@ export async function createTv(stage: Stage, el: HTMLElement, ops: OpLine[] = []
       lamp.dustMat.uniforms.uApex.value.copy(apex);
       lamp.dustMat.uniforms.uAxis.value.copy(beamEnd.sub(apex).normalize());
       // Lite: the idle sway moves the shadow so slowly that every fourth frame is enough.
-      if (lite) renderer.shadowMap.needsUpdate = frames++ % 4 === 0 || Math.abs(swing.vz) + Math.abs(swing.vx) > 0.004;
+      // Lite: the shadow follows the lamp only while it moves, plus one last redraw where it comes to rest.
+      if (lite) {
+        const moving = Math.abs(swing.vz) + Math.abs(swing.vx) > 0.0005 || Math.abs(swing.z) + Math.abs(swing.x) > 0.0005;
+        if (moving || swinging) renderer.shadowMap.needsUpdate = true;
+        swinging = moving;
+      }
 
       // The radio: its lamp lights and it buzzes faintly on the shelf while on.
       radioOn += ((radioWanted ? 1 : 0) - radioOn) * (1 - Math.exp(-dt * 12));
