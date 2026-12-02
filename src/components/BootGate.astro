@@ -63,7 +63,7 @@ const log = [
         log.map(([key, value]) => (
           <li>
             <span class="gate__key">{key}</span>
-            <span data-gate-value={value}>{value}</span>
+            <span data-gate-value={value} style={`--n: ${value.length}`}>{value}</span>
           </li>
         ))
       }
@@ -243,7 +243,11 @@ const log = [
     display: flex;
     gap: var(--s-2);
   }
+  /* As wide as "Pending" whatever it reads, so the row never rewraps (CLS). */
   .gate__tasks [data-gate-state] {
+    display: inline-block;
+    min-width: 7ch;
+    white-space: nowrap;
     color: var(--bone-dim);
     opacity: 0.6;
   }
@@ -264,7 +268,12 @@ const log = [
     display: flex;
     gap: var(--s-2);
   }
+  /* Each value holds its final width while it types in, so the log never
+     rewraps and the centred card never jumps (CLS). Mono: 1ch + tracking. */
   .gate__log [data-gate-value] {
+    display: inline-block;
+    min-width: calc(var(--n) * (1ch + 0.04em));
+    white-space: nowrap;
     color: var(--bone);
   }
   .gate__title {

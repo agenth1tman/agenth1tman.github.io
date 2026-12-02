@@ -60,7 +60,8 @@ const groups = [{ slot: 'Primary', items: lead }, ...grouped];
                     {ops.map((p, c) =>
                       item.used.some((u) => u.id === p.id) ? (
                         <td data-col={c} class="is-used">
-                          <a href={`/ops/${p.id}/`} class="matrix__dot" aria-label={`${item.name} in ${p.data.title}`} />
+                          {/* Out of the tab order: the column heads and the lists below carry the same links for keyboards. */}
+                          <a href={`/ops/${p.id}/`} class="matrix__dot" tabindex="-1" aria-label={`${item.name} in ${p.data.title}`} />
                         </td>
                       ) : (
                         <td data-col={c}>

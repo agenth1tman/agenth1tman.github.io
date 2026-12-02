@@ -203,7 +203,9 @@ export function initInterlude() {
         if (label && !route.includes(label)) route.push(label);
       }
     },
-    { threshold: 0.25 },
+    // A reading line across the middle of the view: sections taller than the
+    // screen (Operations) never show a quarter of themselves at once.
+    { rootMargin: '-50% 0px -50% 0px' },
   );
   for (const { id } of before) {
     const el = document.getElementById(id);

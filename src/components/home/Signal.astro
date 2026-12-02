@@ -253,14 +253,17 @@ const [wideAvif, wideWebp, tallAvif, tallWebp] = await Promise.all([
     flex-wrap: wrap;
     gap: var(--s-3);
   }
+  /* Baselines, so the LOC button's 44px target doesn't drop its line. */
   .signal__strip {
     display: flex;
     flex-wrap: wrap;
+    align-items: baseline;
     justify-content: space-between;
     gap: var(--s-2) var(--s-6);
   }
   .signal__strip div {
     display: flex;
+    align-items: baseline;
     gap: var(--s-2);
   }
   .signal__strip dt {

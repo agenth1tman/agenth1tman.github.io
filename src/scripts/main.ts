@@ -128,6 +128,9 @@ function externalLinks() {
     if (a.origin === location.origin) continue;
     a.target = '_blank';
     a.rel = 'noopener noreferrer';
+    // Say so to screen readers, who can't see the tab open.
+    if (a.hasAttribute('aria-label')) a.setAttribute('aria-label', `${a.getAttribute('aria-label')} (opens in a new tab)`);
+    else a.insertAdjacentHTML('beforeend', '<span class="visually-hidden"> (opens in a new tab)</span>');
   }
 }
 

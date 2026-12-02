@@ -40,12 +40,12 @@ const steps = [
             {s.links && (
               <p class="route__links label">
                 {s.links.map((l, i) => (
-                  <>
-                    {i > 0 && <span class="dim"> / </span>}
+                  <span class="route__item">
+                    {i > 0 && <span class="dim" aria-hidden="true">/</span>}
                     <a class="link" href={l.href}>
                       {l.label}
                     </a>
-                  </>
+                  </span>
                 ))}
               </p>
             )}
@@ -101,9 +101,18 @@ const steps = [
   .route__text {
     max-width: 40ch;
   }
+  /* Each slash travels with the link after it, so none is left at a line end. */
   .route__links {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 0.6em;
     margin-top: var(--s-2);
     line-height: 1.4;
+  }
+  .route__item {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6em;
   }
   .route__links a {
     display: inline-flex;

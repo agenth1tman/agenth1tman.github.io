@@ -207,9 +207,14 @@ import Coords from './Coords.astro';
     .sound {
       justify-content: center;
     }
-    /* The full row needs about 510px: below that the mark keeps only its dot. */
+    /* The full row needs about 510px: below that the mark keeps only its dot,
+       padded out to a 36px target without moving anything beside it. */
     .site-header__name {
       display: none;
+    }
+    .site-header__mark {
+      padding-inline: 14px;
+      margin-inline: -14px;
     }
   }
   @media (max-width: 420px) {

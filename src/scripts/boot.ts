@@ -174,6 +174,9 @@ export function runBoot(): Promise<BootResult> {
         html.classList.remove('is-booting');
         for (const el of behind()) el.inert = false;
         holdScroll(false);
+        // The chosen button is disabled and goes with the gate: hand focus to
+        // the page so the next Tab starts at the top of it, not at <body>.
+        document.getElementById('main')?.focus({ preventScroll: true });
         resolve(intro ? 'intro' : 'skip');
       };
       const leave = () => {

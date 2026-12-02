@@ -67,8 +67,9 @@ const [gold, ...rest] = awards;
               <div>
                 <h3 class="ledger__title">{a.data.title}</h3>
                 <p class="ledger__detail dim">
-                  {a.data.issuer}
-                  {a.data.date && `, ${a.data.date}`}. {a.data.detail}
+                  {/* Issuer and year only when the title doesn't already say them. */}
+                  {!a.data.title.includes(a.data.issuer) && <>{a.data.issuer}{a.data.date && `, ${a.data.date}`}. </>}
+                  {a.data.detail}
                 </p>
               </div>
             </li>

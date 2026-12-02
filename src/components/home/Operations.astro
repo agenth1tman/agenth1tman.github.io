@@ -83,7 +83,7 @@ const posters = await Promise.all(featured.map((p) => (p.data.cover ? placeholde
                   <li>
                     <a class="rail__link" href={`#op-${p.id}`} data-rail={i} aria-current={i === 0 ? 'true' : undefined}>
                       <span class="rail__code hud">{pad(i + 1)}</span>
-                      <span class="rail__name">{p.data.title}</span>
+                      <span class="rail__name">{p.data.short ?? p.data.title}</span>
                       <span class="rail__bar" aria-hidden="true"><i></i></span>
                     </a>
                   </li>
@@ -419,12 +419,13 @@ const posters = await Promise.all(featured.map((p) => (p.data.cover ? placeholde
     text-decoration: none;
     min-width: 0;
   }
+  /* Short names on up to two lines, never cut off; every bar sits level. */
   .rail__name {
     font-size: var(--fs-small);
     line-height: 1.25;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    min-height: 2lh;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
   }
   .rail__bar {
     position: relative;
@@ -470,9 +471,18 @@ const posters = await Promise.all(featured.map((p) => (p.data.cover ? placeholde
       transition: translate 0.35s var(--ease-out);
       z-index: 2;
       background: var(--ink);
-      box-shadow: 0 1px 0 var(--line), 0 18px 18px -12px var(--ink);
+      box-shadow: 0 1px 0 var(--line);
       margin-inline: calc(var(--gutter) * -1);
       padding-inline: var(--gutter);
+    }
+    /* Text going under the bay fades out instead of being cut mid-line. */
+    :global(html.js) .ops__bay::after {
+      content: '';
+      position: absolute;
+      inset: 100% 0 auto;
+      height: var(--s-6);
+      background: linear-gradient(var(--ink), transparent);
+      pointer-events: none;
     }
     :global(html.js.header-hidden) .ops__bay {
       translate: 0 0;
