@@ -39,3 +39,8 @@ export function dropStage() {
   live?.destroy();
   live = null;
 }
+
+/** Pause the 3D pieces while the page is leaving (the cut covers them), or resume. */
+export function holdStage(on: boolean) {
+  live?.hold(on);
+}

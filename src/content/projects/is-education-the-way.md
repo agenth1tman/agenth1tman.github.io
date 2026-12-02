@@ -1,5 +1,6 @@
 ---
 title: Is Education the Way?
+short: Census study
 code: OP-04
 order: 4
 featured: true

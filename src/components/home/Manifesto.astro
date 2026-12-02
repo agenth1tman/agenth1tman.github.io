@@ -67,6 +67,9 @@ const beats = [
   .manifesto__frame {
     position: relative;
     height: 100svh;
+    /* The large viewport: when a phone's toolbar slides away the frame still
+       reaches the bottom, so no strip of the section's ground shows under the bust. */
+    height: 100lvh;
     min-height: 34rem;
     overflow: hidden;
     display: grid;

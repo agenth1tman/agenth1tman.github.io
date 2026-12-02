@@ -10,6 +10,8 @@ const projects = defineCollection({
   schema: ({ image }) =>
     z.object({
       title: z.string(),
+      // A short name for the browser tab ("Etosha"); defaults to the title.
+      short: z.string().optional(),
       code: z.string().regex(/^OP-\d{2}$/),
       order: z.number(),
       featured: z.boolean().default(false),

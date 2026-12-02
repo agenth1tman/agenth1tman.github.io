@@ -585,8 +585,11 @@ export async function createOps(stage: Stage, { host, projects, claimFlash, onFl
     // Close shots come round square to the screen, so it reads.
     const yaw = yaw0 * (1 - 0.7 * push);
     const pitch = pitch0 * (1 - 0.6 * push);
-    const dist = MathUtils.lerp(wideDist, closeDist, push);
-    outAim.set(MathUtils.lerp(lx, screen.x, push), MathUtils.lerp(ly, screen.y, push), 0);
+    // Phones keep the wide shot (the bay is small, and the push read as the
+    // page zooming): the camera still comes round square, but barely moves in.
+    const dolly = phone ? push * 0.18 : push;
+    const dist = MathUtils.lerp(wideDist, closeDist, dolly);
+    outAim.set(MathUtils.lerp(lx, screen.x, dolly), MathUtils.lerp(ly, screen.y, dolly), 0);
     outPos.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)).multiplyScalar(dist).add(outAim);
   }
 

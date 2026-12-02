@@ -128,7 +128,7 @@ const posters = await Promise.all(featured.map((p) => (p.data.cover ? placeholde
                     <p class="op__brief">{d.summary}</p>
                     {d.cover && d.coverAlt && <p class="op__alt">Exhibit: {d.coverAlt}</p>}
 
-                    <a class="btn btn--primary bracket op__open" href={`/ops/${p.id}`} data-cut={`${d.code} — Debrief`} aria-label={`Open file: ${d.title}`}>
+                    <a class="btn btn--primary bracket op__open" href={`/ops/${p.id}/`} data-cut={`${d.code} — Debrief`} data-astro-prefetch="viewport" aria-label={`Open file: ${d.title}`}>
                       Open file
                       <svg viewBox="0 0 14 14" aria-hidden="true">
                         <path d="M1 7h11M7 2l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.5" />

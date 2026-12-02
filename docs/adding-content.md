@@ -10,6 +10,7 @@ Everything on the site (home page, case studies, `/cv`) is generated from conten
 ```yaml
 ---
 title: Sheaf
+short: Sheaf            # optional: the tab name when the title is long ("Stock Exchange" → tab "Stock Exchange debrief")
 code: OP-07            # op code, OP-xx
 order: 7               # position on the home page (lower = earlier)
 featured: true         # true = mission file on the home page + case study; false = hidden (no archive list)

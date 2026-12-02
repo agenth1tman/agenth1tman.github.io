@@ -107,6 +107,11 @@ table {
 :focus:not(:focus-visible) {
   outline: none;
 }
+/* Places a jump lands on (sections, files) take focus so keyboards and screen
+   readers carry on from there, but they are not controls: no ring round them. */
+[tabindex='-1']:focus {
+  outline: none;
+}
 
 /* ---------- Layout ---------- */
 .wrap {
@@ -539,6 +544,15 @@ html.is-held {
 html.has-reticle,
 html.has-reticle * {
   cursor: none !important;
+}
+/* A modal dialog (the exhibit viewer) sits in the browser's top layer, above
+   the reticle, so inside one the system cursor comes back. */
+html.has-reticle dialog[open],
+html.has-reticle dialog[open] * {
+  cursor: default !important;
+}
+html.has-reticle dialog[open] button {
+  cursor: pointer !important;
 }
 .reticle {
   position: fixed;

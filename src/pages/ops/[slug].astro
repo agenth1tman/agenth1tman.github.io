@@ -74,7 +74,7 @@ const css = (s: string) => `'${s.replace(/'/g, "\\'")}'`;
 ---
 
 <BaseLayout
-  title={`${d.title}: debrief`}
+  title={`${d.short ?? d.title} debrief`}
   description={d.line}
   hudSections={hudSections}
   card={project.id}
@@ -224,7 +224,7 @@ const css = (s: string) => `'${s.replace(/'/g, "\\'")}'`;
     </div>
 
     <nav id="next" class="wrap debrief__next" aria-label="More operations">
-      <a class="next bracket" href={`/ops/${next.id}`} data-cut={`${next.data.code} — Debrief`}>
+      <a class="next bracket" data-astro-prefetch="viewport" href={`/ops/${next.id}/`} data-cut={`${next.data.code} — Debrief`}>
         <span class="next__text">
           <span class="next__label label">
             Next operation
@@ -253,7 +253,7 @@ const css = (s: string) => `'${s.replace(/'/g, "\\'")}'`;
         }
       </a>
       <div class="debrief__more label">
-        <a class="link" href={`/ops/${prev.id}`} data-cut={`${prev.data.code} — Debrief`}>
+        <a class="link" href={`/ops/${prev.id}/`} data-cut={`${prev.data.code} — Debrief`}>
           Previous: {prev.data.code} {prev.data.title}
         </a>
         <a class="link" href={`/#op-${project.id}`}>All operations</a>

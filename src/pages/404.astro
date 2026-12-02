@@ -45,7 +45,7 @@ const ops = await getPaged();
           {
             ops.map((p, i) => (
               <li>
-                <a href={`/ops/${p.id}`} data-cut={`${p.data.code} — Debrief`}>
+                <a href={`/ops/${p.id}/`} data-cut={`${p.data.code} — Debrief`}>
                   <span class="hud">CH {pad(i + 1)}</span>
                   <span class="nosignal__name">{p.data.title}</span>
                   <span class="label dim" aria-hidden="true">{p.data.code}</span>

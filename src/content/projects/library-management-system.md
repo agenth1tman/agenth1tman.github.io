@@ -1,5 +1,6 @@
 ---
 title: Library Management System
+short: Library MS
 code: OP-05
 order: 5
 featured: true

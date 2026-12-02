@@ -38,7 +38,7 @@ const groups = [{ slot: 'Primary', items: lead }, ...grouped];
               {
                 ops.map((p, c) => (
                   <th scope="col" data-col={c}>
-                    <a href={`/ops/${p.id}`} class="matrix__op" title={p.data.title}>
+                    <a href={`/ops/${p.id}/`} class="matrix__op" title={p.data.title}>
                       <span class="matrix__code">{p.data.code}</span>
                       <span class="matrix__num" aria-hidden="true">{pad(c + 1)}</span>
                       <span class="visually-hidden">{p.data.title}</span>
@@ -60,7 +60,7 @@ const groups = [{ slot: 'Primary', items: lead }, ...grouped];
                     {ops.map((p, c) =>
                       item.used.some((u) => u.id === p.id) ? (
                         <td data-col={c} class="is-used">
-                          <a href={`/ops/${p.id}`} class="matrix__dot" aria-label={`${item.name} in ${p.data.title}`} />
+                          <a href={`/ops/${p.id}/`} class="matrix__dot" aria-label={`${item.name} in ${p.data.title}`} />
                         </td>
                       ) : (
                         <td data-col={c}>

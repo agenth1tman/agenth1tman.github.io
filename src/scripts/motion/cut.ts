@@ -9,6 +9,7 @@ import { reduced } from './env';
 import { scrambleTo } from './decrypt';
 import { warp } from './teleport';
 import { sound } from '../sound/engine';
+import { holdStage } from '../stage/index';
 import { sections } from '../../data/site';
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -67,7 +68,7 @@ export function initCut() {
     root.classList.remove('is-cut');
     delete root.dataset.cut;
     gsap
-      .timeline({ delay: 0.12, onComplete: () => el.classList.remove('is-on') })
+      .timeline({ delay: 0.04, onComplete: () => el.classList.remove('is-on') })
       .to(line, { scaleY: 3, opacity: 0, duration: 0.3, ease: 'power2.out' })
       .to(label, { opacity: 0, duration: 0.2 }, '<')
       .to([top, bottom], { scaleY: 0, duration: 0.42, ease: 'expo.out' }, '<0.04')
@@ -79,6 +80,8 @@ export function initCut() {
   // Back to a page kept in the back/forward cache: it was left closed. Open it.
   const reset = () => {
     leaving = false;
+    sound.restore();
+    holdStage(false);
     gsap.killTweensOf([top, bottom, line, label]);
     gsap.set([top, bottom], { scaleY: 0 });
     gsap.set(line, { scaleX: 0, scaleY: 1, opacity: 1 });
@@ -93,30 +96,38 @@ export function initCut() {
     leaving = true;
     const url = new URL(href, location.href);
     text ??= labelFor(url);
+    // The static goes out with the picture: everything fades under the
+    // collapse, so nothing is cut off mid-sound when the page goes.
     sound.play('static');
+    sound.fadeOut(0.3);
+    // The 3D set stops drawing: the shutters are about to cover it, and a busy
+    // GPU would hold up both the cut and the page's unloading.
+    holdStage(true);
     label.textContent = '';
     el.classList.add('is-on');
+    const go = () => {
+      try {
+        sessionStorage.setItem('file.cut', JSON.stringify({ t: Date.now(), label: text }));
+      } catch {}
+      location.href = url.href;
+      // A navigation that is stopped (Escape) or never arrives leaves this
+      // page closed: open it again after a while.
+      setTimeout(() => {
+        if (document.visibilityState === 'visible' && leaving) reset();
+      }, 6000);
+    };
+    // The next page is asked for the moment the shutters meet (on a timer, not
+    // the animation, so slow frames can't hold it up); the line and label
+    // finish drawing while it loads, and it paints closed on the same line.
+    setTimeout(go, 220);
     gsap
-      .timeline({
-        onComplete: () => {
-          try {
-            sessionStorage.setItem('file.cut', JSON.stringify({ t: Date.now(), label: text }));
-          } catch {}
-          location.href = url.href;
-          // A navigation that is stopped (Escape) or never arrives leaves this
-          // page closed: open it again after a while.
-          setTimeout(() => {
-            if (document.visibilityState === 'visible' && leaving) reset();
-          }, 6000);
-        },
-      })
+      .timeline()
       .set([top, bottom], { scaleY: 0 })
       .set(line, { scaleX: 0, opacity: 1 })
       .set(label, { opacity: 1 })
-      .to([top, bottom], { scaleY: 1, duration: 0.24, ease: 'power3.in' })
-      .to(line, { scaleX: 1, duration: 0.2, ease: 'power2.out' }, '-=0.12')
-      .add(() => void scrambleTo(label, text, { frames: 3 }), '<')
-      .to({}, { duration: 0.14 });
+      .to([top, bottom], { scaleY: 1, duration: 0.22, ease: 'power3.in' })
+      .to(line, { scaleX: 1, duration: 0.2, ease: 'power2.out' }, '-=0.1')
+      .add(() => void scrambleTo(label, text, { frames: 3 }), '<');
   };
 
   document.addEventListener('click', (e) => {

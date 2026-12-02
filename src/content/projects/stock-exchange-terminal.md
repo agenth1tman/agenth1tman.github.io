@@ -1,5 +1,6 @@
 ---
 title: Stock Exchange Terminal
+short: Stock Exchange
 code: OP-02
 order: 2
 featured: true

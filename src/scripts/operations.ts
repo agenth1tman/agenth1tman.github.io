@@ -220,7 +220,7 @@ export function initOperations() {
     sound.play('tick');
     if (name === 'file') {
       const slug = projects[current]?.slug;
-      if (slug) goTo(`/ops/${slug}`);
+      if (slug) goTo(`/ops/${slug}/`);
       return;
     }
     three.press(name);
@@ -238,7 +238,7 @@ export function initOperations() {
       sound.play('tick');
       if (name === 'file') {
         const slug = projects[current]?.slug;
-        if (slug) goTo(`/ops/${slug}`);
+        if (slug) goTo(`/ops/${slug}/`);
         return;
       }
       three.press(name);

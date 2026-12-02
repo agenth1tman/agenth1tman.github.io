@@ -17,7 +17,7 @@ const { item } = Astro.props;
         <>
           {i > 0 && <span class="dim"> / </span>}
           {hasPage(p) ? (
-            <a class="link" href={`/ops/${p.id}`}>
+            <a class="link" href={`/ops/${p.id}/`}>
               {p.data.title}
             </a>
           ) : (

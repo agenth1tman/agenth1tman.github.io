@@ -1,5 +1,6 @@
 ---
 title: Etosha Protection Simulator
+short: Etosha
 code: OP-03
 order: 3
 featured: true

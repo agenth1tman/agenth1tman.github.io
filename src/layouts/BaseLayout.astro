@@ -40,8 +40,10 @@ const {
   type = 'website',
   noindex = false,
 } = Astro.props;
-// The home tab reads like the file it is; other pages name themselves first.
-const pageTitle = title ? `${title} · ${site.codename}` : site.codename;
+// Tabs are short enough to read on any tab strip: the name on home, the
+// page alone elsewhere ("Sheaf debrief"). Shared links also carry the name.
+const pageTitle = title ?? site.name;
+const shareTitle = !title ? site.name : title.includes(site.name) ? title : `${title} · ${site.name}`;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const image = new URL(`/og/${card}.png`, Astro.site);
 ---
@@ -62,7 +64,7 @@ const image = new URL(`/og/${card}.png`, Astro.site);
     <meta property="og:type" content={type} />
     <meta property="og:site_name" content={site.name} />
     <meta property="og:locale" content="en_GB" />
-    <meta property="og:title" content={pageTitle} />
+    <meta property="og:title" content={shareTitle} />
     <meta property="og:description" content={description} />
     {!noindex && <meta property="og:url" content={canonical} />}
     <meta property="og:image" content={image} />
@@ -71,7 +73,7 @@ const image = new URL(`/og/${card}.png`, Astro.site);
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content={cardAlt} />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content={pageTitle} />
+    <meta name="twitter:title" content={shareTitle} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={image} />
     <meta name="twitter:image:alt" content={cardAlt} />

@@ -131,6 +131,19 @@ class Engine {
     for (const fn of this.listeners) fn(on);
   }
 
+  /**
+   * Leaving the page: fade everything out (the hum, whatever is still ringing)
+   * so the browser never cuts a sound off mid-wave, which clicks. The choice
+   * itself is unchanged; `restore()` brings it back if the page stays.
+   */
+  fadeOut(seconds = 0.3) {
+    if (this.on) this.ramp(0, seconds);
+  }
+
+  restore() {
+    if (this.on && !document.hidden) this.ramp(LEVEL.master, 0.3);
+  }
+
   /** Called with the new state whenever sound is switched. */
   onChange(fn: (on: boolean) => void) {
     this.listeners.add(fn);

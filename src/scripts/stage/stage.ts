@@ -142,10 +142,18 @@ export class Stage {
     piece.resize(this.width, this.height);
   }
 
+  private held = false;
+
+  /** Stop drawing for now (the page is leaving behind the cut), or carry on. */
+  hold(on: boolean) {
+    this.held = on;
+    this.wake();
+  }
+
   /** Start or stop the loop to match what is on screen. */
   wake() {
     const next = [...this.inView].find((p) => !p.idle);
-    const run = !this.lost && !document.hidden && !!next;
+    const run = !this.lost && !this.held && !document.hidden && !!next;
     if (run && next !== this.active) this.mount(next!);
     this.canvas.classList.toggle('is-live', run);
     if (run && !this.raf) {
