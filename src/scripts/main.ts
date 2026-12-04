@@ -16,7 +16,7 @@ import { sound } from './sound/engine';
 import { runBoot, returningVisit } from './boot';
 import { initDive } from './dive';
 import { initOperations } from './operations';
-import { decideStage } from './stage/index';
+import { decideStage, stageVerdict } from './stage/index';
 import { initDeployCall } from './deploy-call';
 import { initFinale } from './finale';
 import { initInterlude } from './interlude';
@@ -27,9 +27,10 @@ import { initCursor } from './motion/cursor';
 import { initMenu } from './motion/menu';
 import { initHeader } from './motion/header';
 import { initTeleport } from './motion/teleport';
-import { initCut } from './motion/cut';
+import { initCut, holdCut } from './motion/cut';
 import { initDebrief } from './debrief';
 import { initNoSignal } from './nosignal';
+import { initArchive } from './archive';
 
 const $ = <T extends Element = HTMLElement>(sel: string) => document.querySelector<T>(sel);
 const $$ = <T extends Element = HTMLElement>(sel: string) => [...document.querySelectorAll<T>(sel)];
@@ -157,6 +158,8 @@ async function start() {
   const dive = initDive({ gate, returning: () => returningVisit, onArrive: () => onArrive() });
   // No TV, no probe: the other 3D pieces keep their stills.
   if (!dive) decideStage(false);
+  // An arriving cut opens once the TV has been built and probed (or sent to its poster).
+  holdCut(stageVerdict);
   void gate.then((r) => r === 'none' && sound.resumeOnGesture());
   initOperations();
   initInterlude();
@@ -166,6 +169,7 @@ async function start() {
   initFinale();
   initDebrief();
   initNoSignal();
+  initArchive();
 
   // Reduced motion keeps the static build (Operations changes file with a fade).
   if (reduced) return;

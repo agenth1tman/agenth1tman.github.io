@@ -30,7 +30,7 @@ const ph = await placeholder(src);
     <Picture
       src={src}
       alt={alt}
-      formats={['avif', 'webp']}
+      formats={['webp']}
       widths={[360, 560, 800, 1200, 1600].filter((w) => w <= src.width)}
       sizes={sizes}
       loading={eager ? 'eager' : 'lazy'}

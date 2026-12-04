@@ -47,6 +47,10 @@ calls the first time the walkie-talkie is switched on with sound on. The trims h
 | Room hum | Ambience while sound is on | 50 Hz mains and harmonics, low-passed noise, a soft 100 Hz mains buzz kept under ~600 Hz (so phone and laptop speakers play it without ringing), slow sway |
 | Radio | The walkie-talkie by the TV, while hovered or tapped | Band-passed carrier hiss, squelch tails and Quindar tones (2525 Hz in, 2475 Hz out, 250 ms) around the recorded NASA calls above, played through a 300 Hz–3 kHz lightly overdriven "speaker" |
 | Rack fallback | Loadout, only if the recording fails to load | Noise clicks, sine thumps and pings |
+| Drawer | Opening a drawer in the archive (/ops/) | A click, low-passed noise with a 38 Hz flutter (the rollers), a falling sine knock and a short steel ping |
+| Shut | Closing a drawer in the archive | A short noise roll, then a sine thump, low-passed noise hit and ping |
+| Rattle | Tugging a locked drawer | Two sine thumps with band-passed noise and pings, then three small high clicks |
+| Paper | Lifting a file out of a drawer | Band-passed noise brush, 0.1s |
 
 ## Voice
 

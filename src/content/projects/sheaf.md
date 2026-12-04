@@ -3,6 +3,7 @@ title: Sheaf
 code: OP-01
 order: 1
 featured: true
+drawer: software
 date: "2026-11"
 dateEnd: present
 status: ACTIVE

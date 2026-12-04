@@ -1,6 +1,7 @@
 import { defineCollection, reference } from 'astro:content';
 import { glob } from 'astro/loaders';
 import { z } from 'astro/zod';
+import { drawerIds } from './data/drawers';
 
 // "YYYY-MM" or "YYYY". Kept as strings so YAML never turns them into dates.
 const month = z.string().regex(/^\d{4}(-\d{2})?$/);
@@ -14,9 +15,12 @@ const projects = defineCollection({
       short: z.string().optional(),
       code: z.string().regex(/^OP-\d{2}$/),
       order: z.number(),
+      // One of the top files on the home page (and the CV). Every project is in the archive (/ops/).
       featured: z.boolean().default(false),
-      // Generate an /ops/<slug> case study. Defaults to `featured`.
+      // Generate an /ops/<slug> case study. Defaults to true.
       page: z.boolean().optional(),
+      // The archive drawer it is filed in (src/data/drawers.ts).
+      drawer: z.enum(drawerIds),
       date: month.optional(),
       dateEnd: z.union([month, z.literal('present')]).optional(),
       status: z.enum(['DEPLOYED', 'ACTIVE', 'CONCLUDED']),
@@ -25,13 +29,15 @@ const projects = defineCollection({
       stack: z.array(z.string()),
       summary: z.string(),
       outcome: z.string(),
-      // One line for the archive list and the CV.
+      // One line for the archive, the CV and the page's description.
       line: z.string(),
       links: z
         .object({
           github: z.url().optional(),
           download: z.url().optional(),
           demo: z.url().optional(),
+          // A live website (the project is the site).
+          site: z.url().optional(),
         })
         .default({}),
       cover: image().optional(),

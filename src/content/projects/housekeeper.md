@@ -1,16 +1,18 @@
 ---
 title: Housekeeper
-code: OP-06
-order: 6
-featured: true
-date: "2026-11"
+code: OP-07
+order: 7
+featured: false
+drawer: software
+date: "2023"
+dateEnd: "2026"
 status: DEPLOYED
 classification: Desktop utility · Windows tray app
 stack: [C#, .NET 10, Windows]
 summary: >-
   A small Windows tray app that cleans the temp folder on a schedule, skipping files that are in use or
   were changed recently, and logs everything it does. It can also shut down or sleep the PC once your
-  downloads finish.
+  downloads finish. It began in 2023 as Very Important App, and I rebuilt it properly in 2026.
 outcome: Released as one self-contained exe under the MIT License.
 line: Tray app that cleans the temp folder on a schedule and can shut the PC down after downloads finish.
 links:
@@ -31,7 +33,7 @@ Windows' temp folder fills up quietly, and leaving a PC on all night just to fin
 
 ## Execution
 
-A C# tray app published as one self-contained exe, so .NET does not need to be installed.
+The first version, Very Important App, came in 2023. In 2026 I rebuilt it properly as Housekeeper: a C# tray app published as one self-contained exe, so .NET does not need to be installed.
 
 - **Temp cleaner.** Cleans the temp folder on a schedule. It skips files that are in use or were changed recently, and logs every file it removes.
 - **Auto-shutdown.** Shuts down or sleeps the PC once your downloads finish.

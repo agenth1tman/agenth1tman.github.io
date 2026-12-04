@@ -215,7 +215,10 @@ export class Stage {
     const next = [...this.inView].find((p) => !p.idle);
     const run = !this.lost && !this.held && !document.hidden && !!next;
     if (run && next !== this.active) this.mount(next!);
-    this.canvas.classList.toggle('is-live', run);
+    // Held (the page is leaving behind the cut): the last frame stays up. Hiding
+    // the canvas there made the browser repaint the whole page under it in the
+    // middle of the cut, which stalled the shutters for ~200ms.
+    if (!this.held) this.canvas.classList.toggle('is-live', run);
     if (run && !this.raf) {
       this.timer.reset();
       this.lastAt = 0;

@@ -39,6 +39,7 @@ const d = project.data;
 const { Content, headings } = await render(project);
 
 const links = [
+  d.links.site && { key: 'Site', href: d.links.site, label: 'Visit the live site' },
   d.links.github && { key: 'Source', href: d.links.github, label: 'Source on GitHub' },
   d.links.download && { key: 'Release', href: d.links.download, label: 'Download the latest release' },
   d.links.demo && { key: 'Demo', href: d.links.demo, label: 'Live demo' },
@@ -84,7 +85,7 @@ const css = (s: string) => `'${s.replace(/'/g, "\\'")}'`;
   <article class="debrief" aria-labelledby="debrief-title" style={`--code: ${css(d.code)}; --stamp: ${css(stamp)}`}>
     <header id="debrief" class="wrap debrief__head">
       <div class="debrief__bar">
-        <a class="debrief__back label" href={`/#op-${project.id}`}>
+        <a class="debrief__back label" href={`/ops/#file-${project.id}`}>
           <svg viewBox="0 0 14 14" aria-hidden="true"><path d="M13 7H2M7 2 2 7l5 5" fill="none" stroke="currentColor" stroke-width="1.5" /></svg>
           All operations
         </a>
@@ -256,7 +257,7 @@ const css = (s: string) => `'${s.replace(/'/g, "\\'")}'`;
         <a class="link" href={`/ops/${prev.id}/`} data-cut={`${prev.data.code} — Debrief`}>
           Previous: {prev.data.code} {prev.data.title}
         </a>
-        <a class="link" href={`/#op-${project.id}`}>All operations</a>
+        <a class="link" href={`/ops/#file-${project.id}`}>All operations</a>
       </div>
     </nav>
 

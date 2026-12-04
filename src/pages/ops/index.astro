@@ -1,0 +1,924 @@
+---
+// The archive: every operation on file, in the drawers of a steel desk. The
+// page is complete without JS: each drawer is a <details> (the locked ones a
+// plain button that says so), and "Every file" below lists them all. With JS
+// (src/scripts/archive.ts) drawers slide out and labels float beside them;
+// devices that pass the stage probe get the 3D desk (stage/desk.ts) over the
+// same markup, which stays as the keyboard and screen-reader path.
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getArchive, deskData, dateOf, DESK_DRAWERS } from '../../lib/archive';
+import { pad } from '../../lib/format';
+
+const archive = await getArchive();
+const { drawers, newest, inUse } = archive;
+const total = archive.projects.length;
+const locked = DESK_DRAWERS - inUse;
+const desk = await deskData(archive);
+const drawerName = (id: string) => drawers.find((d) => d.id === id);
+const tabs = ['left', 'mid', 'right'];
+---
+
+<BaseLayout
+  title="Archive"
+  description="Every project on file, from desktop software to websites and competition models, filed in the drawers of a desk."
+  hudSections={[
+    { id: 'desk', label: 'Archive desk' },
+    { id: 'index', label: 'Every file' },
+  ]}
+>
+  <script is:inline slot="head">
+    // Where the 3D desk is expected, hide the cabinet behind the loader from
+    // the first paint (archive.ts lifts it once the desk or the cabinet is
+    // ready, and this gives up after 9s). Mirrors chooseMode() in dive.ts.
+    (function () {
+      try {
+        var q = new URLSearchParams(location.search).get('stage');
+        var n = navigator;
+        var weak = matchMedia('(prefers-reduced-motion: reduce)').matches || (n.connection && n.connection.saveData) || (n.deviceMemory || 8) < 2 || (n.hardwareConcurrency || 8) < 3;
+        if (q === 'poster' || (!q && weak)) return;
+        var r = document.documentElement;
+        r.classList.add('desk-wait');
+        setTimeout(function () { r.classList.remove('desk-wait'); }, 9000);
+      } catch (e) {}
+    })();
+  </script>
+  <section id="desk" class="archive" aria-labelledby="archive-title" data-archive data-desk={JSON.stringify(desk)}>
+    <div class="wrap archive__head">
+      <a class="archive__back label" href="/#operations" data-cut="03 / 08 — Operations">
+        <svg viewBox="0 0 14 14" aria-hidden="true"><path d="M13 7H2M7 2 2 7l5 5" fill="none" stroke="currentColor" stroke-width="1.5" /></svg>
+        Operations
+      </a>
+      <h1 id="archive-title" class="display archive__title">Archive</h1>
+      <p class="archive__count hud">
+        <span class="tabular">{pad(total)}</span> files{' · '}<span class="tabular">{pad(inUse)}</span> drawers in use{' · '}<span class="tabular">{pad(locked)}</span> locked
+      </p>
+      <p class="archive__intro dim">Every operation on record, filed by kind. Open a drawer to see its files; the locked ones are waiting for something to file.</p>
+    </div>
+
+    <div class="archive__stage" data-desk-host>
+      <div class="cab" data-cab>
+        <div class="cab__top" aria-hidden="true"></div>
+        <div class="cab__body">
+          <span class="cab__knee" aria-hidden="true"></span>
+          {
+            drawers.map((d, i) => {
+              const label = `Drawer ${d.no}${d.name ? `, ${d.name}` : ''}`;
+              const face = (
+                <>
+                  {/* Spares carry a blank card: nothing is written on them until they are named. */}
+                  <span class:list={['drawer__card', { 'is-blank': !d.name }]}>
+                    {d.name && <span class="drawer__no">{d.no}</span>}
+                    {d.name && <span class="drawer__name">{d.name}</span>}
+                  </span>
+                  <span class="drawer__pull" aria-hidden="true" />
+                  {d.files.length === 0 && <span class="drawer__lock" aria-hidden="true" />}
+                </>
+              );
+              return (
+                <div
+                  class:list={['drawer', { 'is-locked': !d.files.length, 'is-centre': d.slot.col === 2 }]}
+                  style={`--col: ${d.slot.col}; --row: ${d.slot.row}; --pcol: ${d.slot.col === 3 ? 2 : 1}; --prow: ${d.slot.col === 2 ? 1 : d.slot.row + 1}`}
+                  data-drawer={i}
+                >
+                  {d.files.length ? (
+                    <details class="drawer__box" name="archive-drawer" id={`d-${d.id}`}>
+                      <summary class="drawer__face" aria-label={`${label}: ${d.files.length} file${d.files.length === 1 ? '' : 's'}`}>
+                        {face}
+                      </summary>
+                      <div class="drawer__tray">
+                        <p class="drawer__about">{d.about}</p>
+                        <ol class="drawer__files" role="list">
+                          {d.files.map((p, j) => (
+                            <li class={`folder folder--${tabs[j % 3]}`} data-file={p.id}>
+                              <a class="folder__link" href={`/ops/${p.id}/`} data-cut={`${p.data.code} — Debrief`} data-astro-prefetch="hover">
+                                <span class="folder__tab" aria-hidden="true">{p.data.code}</span>
+                                <span class="folder__title">
+                                  <span class="visually-hidden">{p.data.code}: </span>
+                                  {p.data.title}
+                                </span>
+                                <span class="folder__meta">
+                                  {dateOf(p)} · {p.data.status.toLowerCase()}
+                                </span>
+                                <span class="folder__line">{p.data.line}</span>
+                              </a>
+                            </li>
+                          ))}
+                        </ol>
+                      </div>
+                    </details>
+                  ) : (
+                    <button type="button" class="drawer__face" aria-disabled="true" aria-label={`${label}: locked. ${d.about}`}>
+                      {face}
+                    </button>
+                  )}
+                </div>
+              );
+            })
+          }
+        </div>
+        <div class="cab__plinth" aria-hidden="true"></div>
+      </div>
+
+      <!-- The label that floats beside a drawer or a file (archive.ts fills and places it). -->
+      <div class="tag" data-tag aria-hidden="true">
+        <span class="tag__wire" data-tag-wire></span>
+        <div class="tag__box" data-tag-box>
+          <p class="tag__kicker hud" data-tag-kicker></p>
+          <p class="tag__name" data-tag-name></p>
+          <p class="tag__about" data-tag-about></p>
+          <p class="tag__act label" data-tag-act></p>
+        </div>
+      </div>
+
+      <button type="button" class="archive__close btn bracket" data-close hidden>
+        Close drawer
+        <svg viewBox="0 0 14 14" aria-hidden="true"><path d="m3 3 8 8M11 3l-8 8" fill="none" stroke="currentColor" stroke-width="1.5" /></svg>
+      </button>
+      <p class="archive__hint hud" aria-hidden="true" data-hint>Point at a drawer to read it · click to open</p>
+      <p class="archive__load hud" aria-hidden="true"><span class="archive__load-bar"></span>Opening the archive</p>
+    </div>
+  </section>
+
+  <section id="index" class="section files" aria-labelledby="files-title">
+    <div class="wrap">
+      <header class="files__head">
+        <h2 id="files-title" class="h2">Every file</h2>
+        <p class="label dim">Newest first · <span class="tabular">{pad(total)}</span> files</p>
+      </header>
+      <ol class="files__list" role="list">
+        {
+          newest.map((p) => {
+            const d = drawerName(p.data.drawer);
+            return (
+              <li id={`file-${p.id}`} class="files__row" tabindex="-1">
+                <a class="files__link" href={`/ops/${p.id}/`} data-cut={`${p.data.code} — Debrief`}>
+                  <span class="files__code" aria-hidden="true">
+                    {p.data.code}
+                  </span>
+                  <span class="files__main">
+                    <span class="files__title">
+                      <span class="visually-hidden">{p.data.code}: </span>
+                      {p.data.title}
+                    </span>
+                    <span class="files__line dim">{p.data.line}</span>
+                  </span>
+                  <span class="files__side">
+                    <span class="files__date label">{dateOf(p)}</span>
+                    <span class="files__drawer label dim">
+                      Drawer {d?.no} · {d?.name}
+                    </span>
+                    <span class:list={['status', `status--${p.data.status.toLowerCase()}`]}>{p.data.status}</span>
+                  </span>
+                </a>
+              </li>
+            );
+          })
+        }
+      </ol>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  /* ---------- The desk's section: the title over the stage ---------- */
+  .archive {
+    position: relative;
+    min-height: 100svh;
+    min-height: max(100svh, 640px);
+    display: flex;
+    flex-direction: column;
+    background: var(--ink);
+    overflow-x: clip;
+  }
+  .archive__head {
+    position: relative;
+    z-index: 3;
+    padding-top: calc(var(--header-h) + var(--s-7));
+    pointer-events: none;
+  }
+  .archive__head a {
+    pointer-events: auto;
+  }
+  .archive__back {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s-2);
+    min-height: 44px;
+    color: var(--bone-dim);
+    text-decoration: none;
+  }
+  .archive__back:hover {
+    color: var(--bone);
+  }
+  .archive__back svg {
+    width: 14px;
+    height: 14px;
+  }
+  .archive__title {
+    font-size: clamp(3.5rem, 9vw, 8.5rem);
+    line-height: 0.86;
+    margin-top: var(--s-3);
+  }
+  .archive__count {
+    margin-top: var(--s-4);
+  }
+  .archive__intro {
+    max-width: 34ch;
+    margin-top: var(--s-4);
+    font-size: var(--fs-small);
+  }
+
+  .archive__stage {
+    position: relative;
+    flex: 1;
+    display: grid;
+    place-items: center;
+    padding: var(--s-6) var(--gutter) var(--s-9);
+  }
+  /* The 3D desk draws in the stage; the cabinet fades out but keeps its place
+     (no layout shift) and stays the keyboard and screen-reader path:
+     archive.ts mirrors its focus and drawers on the desk. */
+  .cab {
+    transition: opacity 0.45s linear;
+  }
+  :global(.archive.is-3d) .cab,
+  :global(html.desk-wait) .cab {
+    opacity: 0;
+    pointer-events: none;
+  }
+  /* The desk is drawing: a sideways drag looks round it, a vertical one still scrolls. */
+  :global(.archive.is-3d) .archive__stage {
+    touch-action: pan-y;
+  }
+  /* While the desk loads: one quiet line in the dark room, a scan under it. */
+  .archive__load {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    z-index: 2;
+    translate: -50% -50%;
+    display: none;
+    padding-bottom: 10px;
+    color: var(--bone-dim);
+    white-space: nowrap;
+  }
+  .archive__load-bar {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 1px;
+    overflow: hidden;
+  }
+  /* A transform, so it keeps moving while the page's thread is busy building the desk. */
+  .archive__load-bar::after {
+    content: '';
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 40%;
+    background: linear-gradient(90deg, transparent, var(--amber), transparent);
+    animation: archive-scan 1.1s linear infinite;
+  }
+  @keyframes archive-scan {
+    from { transform: translateX(-100%); }
+    to { transform: translateX(250%); }
+  }
+  :global(html.desk-wait) .archive__load {
+    display: block;
+  }
+  :global(html.desk-wait) .archive__hint {
+    display: none;
+  }
+  @media (min-width: 1000px) {
+    .archive__load {
+      left: 69%;
+    }
+  }
+  /* (Fading the title while a drawer is open cost a ~70ms frame over the canvas, so it stays.) */
+  :global(.archive.is-3d) .archive__head {
+    text-shadow: 0 1px 12px var(--ink);
+  }
+
+  @media (min-width: 1000px) {
+    .archive__stage {
+      position: absolute;
+      inset: 0;
+      padding: calc(var(--header-h) + var(--s-6)) var(--gutter) var(--s-8) max(38%, 380px);
+    }
+    .archive__intro {
+      font-size: var(--fs-body);
+    }
+  }
+
+  /* ---------- The cabinet: a steel desk seen from the front (2D, every device) ---------- */
+  .cab {
+    --steel: #2c302a;
+    --steel-hi: #3b4038;
+    --steel-lo: #1d201b;
+    --drawer-h: clamp(62px, 8.6svh, 88px);
+    width: min(100%, 720px);
+    position: relative;
+    filter: drop-shadow(0 30px 40px rgb(0 0 0 / 0.55));
+  }
+  /* The desk lamp's warm pool on the top and the upper drawers. */
+  .cab::after {
+    content: '';
+    position: absolute;
+    inset: -40px -14px 0;
+    background: radial-gradient(ellipse 55% 60% at 68% 0%, rgb(255 210 160 / 0.16), transparent 70%);
+    mix-blend-mode: screen;
+    pointer-events: none;
+  }
+  /* Moonlight through a blind on the wall behind, as in the TV room. */
+  .archive__stage::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(-14deg, transparent 0 26px, rgb(159 180 196 / 0.055) 26px 44px);
+    mask-image: radial-gradient(ellipse 50% 60% at 30% 35%, #000, transparent 75%);
+    pointer-events: none;
+  }
+  :global(.archive.is-3d) .archive__stage::before {
+    display: none;
+  }
+  .cab__top {
+    height: 18px;
+    margin-inline: -14px;
+    background: linear-gradient(#41463e, #23261f 60%, #151713);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12);
+  }
+  .cab__body {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: repeat(4, var(--drawer-h));
+    gap: 8px;
+    padding: 8px;
+    background: linear-gradient(90deg, var(--steel-lo), var(--steel) 12%, var(--steel) 88%, var(--steel-lo));
+  }
+  /* The knee hole between the pedestals, under the centre drawer. */
+  .cab__knee {
+    grid-column: 2;
+    grid-row: 1 / -1;
+    margin: calc(var(--drawer-h) * 0.86) -8px -8px;
+    background: linear-gradient(#050605, #0d0f0c 70%, #111310);
+    box-shadow: inset 0 14px 18px -10px rgb(0 0 0 / 0.9);
+  }
+  .cab__plinth {
+    height: 14px;
+    margin-inline: 8px;
+    background: #0c0d0b;
+    box-shadow: inset 0 3px 4px rgb(0 0 0 / 0.6);
+  }
+
+  .drawer {
+    grid-column: var(--col);
+    grid-row: var(--row);
+    position: relative;
+    min-width: 0;
+  }
+  .drawer.is-centre {
+    height: calc(var(--drawer-h) * 0.78);
+    align-self: start;
+  }
+  .drawer__box {
+    height: 100%;
+  }
+  .drawer__face {
+    position: relative;
+    display: grid;
+    grid-template-rows: 1fr auto;
+    justify-items: center;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    height: 100%;
+    padding: 9px 12px 10px;
+    border: 0;
+    border-radius: 3px;
+    background: linear-gradient(#383d35, #2b2f29 55%, #252822);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.09),
+      inset 0 -2px 0 rgb(0 0 0 / 0.35),
+      0 1px 0 rgb(0 0 0 / 0.5);
+    color: var(--ink);
+    cursor: pointer;
+    list-style: none;
+    transition:
+      transform var(--dur-ui) var(--ease-out),
+      box-shadow var(--dur-ui) var(--ease-out),
+      filter var(--dur-ui) linear;
+  }
+  .drawer__face::-webkit-details-marker {
+    display: none;
+  }
+  /* The card in its chrome holder. */
+  .drawer__card {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    max-width: 100%;
+    padding: 4px 10px 3px;
+    background: linear-gradient(#ece6d3, #d9d1b9);
+    outline: 2px solid #77756e;
+    outline-offset: 0;
+    box-shadow:
+      0 0 0 3px #3a3c37,
+      0 0 0 4px #9a978f,
+      inset 0 1px 2px rgb(0 0 0 / 0.25);
+    font-family: var(--font-mono);
+    text-transform: uppercase;
+    line-height: 1.2;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  .drawer__card.is-blank {
+    width: 120px;
+    height: 1.55em;
+    font-size: 0.8125rem;
+  }
+  .drawer__no {
+    font-size: 0.8125rem;
+    color: var(--signal-deep);
+  }
+  .drawer__name {
+    font-size: 0.6875rem;
+    letter-spacing: 0.04em;
+    color: #1b1a16;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .is-locked .drawer__name {
+    color: #6d685c;
+  }
+  /* A chrome bar pull. */
+  .drawer__pull {
+    width: min(46%, 130px);
+    height: 9px;
+    border-radius: 5px;
+    background: linear-gradient(#d9d6cf, #6e6c66 55%, #a9a69f);
+    box-shadow:
+      0 3px 3px rgb(0 0 0 / 0.55),
+      inset 0 -1px 0 rgb(0 0 0 / 0.3);
+  }
+  /* The lock cylinder on a locked drawer. */
+  .drawer__lock {
+    position: absolute;
+    top: 9px;
+    right: 10px;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background:
+      linear-gradient(#0b0b0a, #0b0b0a) center / 2px 7px no-repeat,
+      radial-gradient(circle at 35% 30%, #f2efe8, #8c8982 55%, #4a4844);
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.6);
+  }
+
+  /* No JS: a drawer's files open under it, in the flow. */
+  .drawer__tray {
+    position: relative;
+    z-index: 4;
+    margin-top: 8px;
+    padding: 14px 12px 12px;
+    background: linear-gradient(#0c0e0b, #151814);
+    box-shadow:
+      inset 0 0 0 1px #3b4038,
+      inset 0 10px 14px -6px rgb(0 0 0 / 0.9),
+      0 24px 40px rgb(0 0 0 / 0.6);
+    color: var(--bone);
+    white-space: normal;
+  }
+  .drawer__about {
+    font-size: 0.875rem;
+    line-height: 1.4;
+    color: var(--bone-dim);
+    margin-bottom: 10px;
+  }
+  .drawer__files {
+    display: grid;
+    gap: 6px;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  /* A hanging file seen from above: the manila edge with its tab, staggered. */
+  .folder {
+    --tab-x: 0%;
+    position: relative;
+    padding-top: 13px;
+  }
+  /* What lifts on hover is the file inside, never its box, so the pointer can't slip off it as it rises. */
+  .folder__link,
+  .folder__tab {
+    transition: transform var(--dur-ui) var(--ease-out);
+  }
+  .folder--mid {
+    --tab-x: 36%;
+  }
+  .folder--right {
+    --tab-x: 72%;
+  }
+  .folder__link {
+    display: grid;
+    gap: 2px;
+    padding: 8px 12px 9px;
+    background: linear-gradient(#c8ae7c, #b79c6b 40%, #a98e5f);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.3),
+      0 2px 0 #6f5c3b,
+      0 6px 10px rgb(0 0 0 / 0.45);
+    color: #1b1a16;
+    text-decoration: none;
+  }
+  .folder__tab {
+    position: absolute;
+    top: 0;
+    left: var(--tab-x);
+    width: 28%;
+    min-width: 64px;
+    height: 16px;
+    padding: 1px 8px 0;
+    border-radius: 3px 3px 0 0;
+    background: linear-gradient(#d4bb88, #c8ae7c);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35);
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    line-height: 15px;
+    letter-spacing: 0.04em;
+    color: #2a241a;
+  }
+  .folder__title {
+    font-weight: 750;
+    font-stretch: var(--wdth-title);
+    font-size: 1rem;
+    line-height: 1.1;
+  }
+  .folder__meta {
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #4a3f2c;
+  }
+  .folder__line {
+    font-size: 0.8125rem;
+    line-height: 1.3;
+    color: #2f2a20;
+  }
+  .folder__link:focus-visible {
+    outline: 2px solid var(--signal);
+    outline-offset: 2px;
+  }
+
+  /* ---------- With JS: trays open over the cabinet (archive.ts places them) ---------- */
+  :global(html.js) .drawer__tray {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: var(--tray-x, 0px);
+    width: var(--tray-w, 100%);
+    margin: 0;
+    transform-origin: 50% 0;
+  }
+  :global(html.js) .drawer.is-up .drawer__tray {
+    top: auto;
+    bottom: calc(100% + 6px);
+    transform-origin: 50% 100%;
+  }
+  :global(html.js) .drawer.is-open {
+    z-index: 5;
+  }
+  :global(html.js) .drawer.is-open .drawer__face {
+    transform: translateY(3px) scale(1.04);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.12),
+      inset 0 -2px 0 rgb(0 0 0 / 0.35),
+      0 16px 24px rgb(0 0 0 / 0.6);
+  }
+  :global(html.js) .cab.has-open .drawer:not(.is-open) .drawer__face {
+    filter: brightness(0.55) saturate(0.7);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .drawer__face:hover,
+    .drawer.is-hover .drawer__face {
+      transform: translateY(2px) scale(1.02);
+      box-shadow:
+        inset 0 1px 0 rgb(255 255 255 / 0.12),
+        inset 0 -2px 0 rgb(0 0 0 / 0.35),
+        0 10px 16px rgb(0 0 0 / 0.55);
+    }
+    .is-locked .drawer__face:hover {
+      transform: none;
+    }
+    .folder:hover .folder__link,
+    .folder:hover .folder__tab {
+      transform: translateY(-5px);
+    }
+  }
+  .drawer__face:focus-visible {
+    outline: 2px solid var(--signal);
+    outline-offset: 3px;
+  }
+  /* A locked drawer tugged: it catches on the lock. */
+  :global(.drawer.is-rattle) .drawer__face {
+    animation: rattle 0.36s linear;
+  }
+  @keyframes rattle {
+    0%, 100% { transform: none; }
+    15% { transform: translateY(3px); }
+    30% { transform: translateY(0.5px) rotate(-0.4deg); }
+    45% { transform: translateY(2.5px); }
+    60% { transform: translateY(0.5px) rotate(0.3deg); }
+    78% { transform: translateY(1.5px); }
+  }
+
+  /* Phones: the two pedestals side by side, the centre drawer across the top. */
+  @media (max-width: 759px) {
+    .archive__head {
+      padding-top: calc(var(--header-h) + var(--s-5));
+    }
+    .archive__stage {
+      padding-top: var(--s-6);
+    }
+    .cab {
+      --drawer-h: 64px;
+    }
+    .cab__top {
+      margin-inline: -6px;
+    }
+    .cab__body {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-rows: calc(var(--drawer-h) * 0.62) repeat(4, var(--drawer-h));
+      gap: 6px;
+      padding: 6px;
+    }
+    .cab__knee {
+      display: none;
+    }
+    .drawer {
+      grid-column: var(--pcol);
+      grid-row: var(--prow);
+    }
+    .drawer.is-centre {
+      grid-column: 1 / -1;
+      grid-row: 1;
+      height: auto;
+      align-self: stretch;
+    }
+    .drawer__face {
+      padding: 8px 8px 9px;
+    }
+    .is-centre .drawer__face {
+      grid-template-rows: none;
+      grid-template-columns: auto auto;
+      justify-content: center;
+      gap: 18px;
+      padding-block: 4px;
+    }
+    .is-centre .drawer__pull {
+      width: 70px;
+    }
+    .drawer__card {
+      padding-inline: 7px;
+      gap: 6px;
+    }
+    .drawer__card {
+      white-space: normal;
+      align-items: center;
+    }
+    .drawer__name {
+      font-size: 0.6875rem;
+      line-height: 1.15;
+    }
+    .drawer__lock {
+      top: auto;
+      bottom: 8px;
+      right: 10px;
+      width: 12px;
+      height: 12px;
+    }
+    .is-centre .drawer__lock {
+      bottom: auto;
+      top: 50%;
+      margin-top: -6px;
+    }
+  }
+  /* ---------- The floating label ---------- */
+  .tag {
+    position: absolute;
+    inset: 0 auto auto 0;
+    z-index: 6;
+    pointer-events: none;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity var(--dur-fast) linear, visibility 0s var(--dur-fast);
+  }
+  .tag.is-on {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity var(--dur-fast) linear;
+  }
+  .tag__wire {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 40px;
+    height: 1px;
+    background: var(--amber);
+    transform-origin: 0 50%;
+  }
+  .tag__wire::before {
+    content: '';
+    position: absolute;
+    left: -3px;
+    top: -3px;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--amber);
+  }
+  .tag__box {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: max-content;
+    max-width: min(300px, calc(100vw - 2 * var(--gutter)));
+    padding: 12px 14px 13px;
+    background: rgb(10 11 10 / 0.94);
+    border: 1px solid var(--line-strong);
+    border-left: 2px solid var(--amber);
+    box-shadow: 0 12px 30px rgb(0 0 0 / 0.5);
+  }
+  .tag.is-docked .tag__wire {
+    display: none;
+  }
+  .tag.is-docked .tag__box {
+    max-width: none;
+    padding: 10px 12px 11px;
+  }
+  .tag.is-docked .tag__about {
+    max-width: none;
+  }
+  .tag__kicker {
+    color: var(--amber);
+  }
+  .tag__name {
+    margin-top: 4px;
+    font-weight: 750;
+    font-stretch: var(--wdth-title);
+    font-size: 1.25rem;
+    line-height: 1.1;
+    color: var(--bone);
+  }
+  .tag__about {
+    margin-top: 6px;
+    font-size: var(--fs-small);
+    line-height: 1.4;
+    color: var(--bone-dim);
+    max-width: 32ch;
+  }
+  .tag__about:empty,
+  .tag__act:empty {
+    display: none;
+  }
+  .tag__act {
+    margin-top: 10px;
+    color: var(--bone);
+  }
+  .tag.is-locked .tag__kicker {
+    color: var(--signal-hi);
+  }
+  .tag.is-locked .tag__box {
+    border-left-color: var(--signal);
+  }
+  .tag.is-locked .tag__wire,
+  .tag.is-locked .tag__wire::before {
+    background: var(--signal);
+  }
+
+  /* Desktop: under the title, out of the drawers' way. Phones: over the HUD bar. */
+  .archive__close {
+    position: absolute;
+    left: var(--gutter);
+    bottom: var(--s-10);
+    z-index: 6;
+    background: var(--ink);
+  }
+  @media (max-width: 999px) {
+    .archive__close {
+      position: fixed;
+      left: auto;
+      right: var(--gutter);
+      bottom: calc(var(--s-7) + env(safe-area-inset-bottom, 0px));
+      min-height: 44px;
+      padding-inline: var(--s-4);
+      box-shadow: 0 8px 24px rgb(0 0 0 / 0.6);
+    }
+  }
+  .archive__close[hidden] {
+    display: none;
+  }
+  .archive__hint {
+    position: absolute;
+    left: 50%;
+    bottom: var(--s-4);
+    z-index: 2;
+    translate: -50% 0;
+    color: var(--bone-dim);
+    white-space: nowrap;
+    display: none;
+  }
+  :global(html.js) .archive__hint {
+    display: block;
+  }
+  :global(html.js) .archive:has(.drawer.is-open) .archive__hint,
+  :global(html.js) .archive.has-open .archive__hint {
+    display: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .drawer__face,
+    .folder__link,
+    .folder__tab {
+      transition-duration: 0.01s;
+    }
+    :global(.drawer.is-rattle) .drawer__face {
+      animation: none;
+      outline: 1px solid var(--signal);
+    }
+  }
+
+  /* ---------- Every file ---------- */
+  .files__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    justify-content: space-between;
+    gap: var(--s-4) var(--s-6);
+    margin-bottom: var(--s-7);
+  }
+  .files__list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-top: 1px solid var(--line-strong);
+  }
+  .files__row {
+    border-bottom: 1px solid var(--line);
+    scroll-margin-top: calc(var(--header-h) + var(--s-5));
+  }
+  .files__link {
+    display: grid;
+    grid-template-columns: 6.5rem minmax(0, 1fr) minmax(0, 15rem);
+    gap: var(--s-2) var(--s-6);
+    align-items: start;
+    padding: var(--s-5) var(--s-3);
+    color: var(--bone);
+    text-decoration: none;
+    transition: background-color var(--dur-fast) linear;
+  }
+  .files__link:hover {
+    background: var(--ink-2);
+  }
+  .files__link:hover .files__title {
+    color: var(--signal-hi);
+  }
+  .files__code {
+    font-stretch: var(--wdth-display);
+    font-weight: 800;
+    font-size: 1.75rem;
+    line-height: 1;
+  }
+  .files__main {
+    display: grid;
+    gap: var(--s-2);
+  }
+  .files__title {
+    font-size: 1.375rem;
+    font-weight: 750;
+    font-stretch: var(--wdth-title);
+    line-height: 1.1;
+    transition: color var(--dur-fast) linear;
+  }
+  .files__line {
+    font-size: var(--fs-small);
+    max-width: 62ch;
+  }
+  .files__side {
+    display: grid;
+    justify-items: start;
+    gap: var(--s-2);
+  }
+  @media (max-width: 759px) {
+    .files__link {
+      grid-template-columns: 1fr;
+      padding-inline: 0;
+    }
+    .files__code {
+      font-size: 1.25rem;
+    }
+    .files__side {
+      grid-auto-flow: row;
+    }
+  }
+</style>

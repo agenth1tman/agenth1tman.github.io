@@ -2,7 +2,7 @@
 import UsedIn from '../UsedIn.astro';
 import { primary } from '../../data/loadout';
 import { getLoadout } from '../../lib/loadout';
-import { getFeatured } from '../../lib/projects';
+import { getProjects } from '../../lib/projects';
 import { pad } from '../../lib/format';
 
 const { lead, grouped, total, projectCount } = await getLoadout();
@@ -10,7 +10,7 @@ const { lead, grouped, total, projectCount } = await getLoadout();
 // The assignment matrix above the lists (src/scripts/matrix.ts): every item
 // down the side, grouped as below, the operations across; a dot where an
 // operation used it.
-const ops = await getFeatured();
+const ops = await getProjects();
 const groups = [{ slot: 'Primary', items: lead }, ...grouped];
 ---
 
@@ -329,7 +329,7 @@ const groups = [{ slot: 'Primary', items: lead }, ...grouped];
 
   .primary {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
     gap: var(--s-5);
     border-top: 1px solid var(--line-strong);
     padding-top: var(--s-6);
@@ -338,11 +338,13 @@ const groups = [{ slot: 'Primary', items: lead }, ...grouped];
     display: grid;
     gap: var(--s-2);
     align-content: start;
+    container-type: inline-size;
   }
+  /* As big as the column allows: the longest name (TYPESCRIPT) still fits its column. */
   .primary__name {
     font-stretch: var(--wdth-display);
     font-weight: 800;
-    font-size: clamp(4rem, 10vw, 8.5rem);
+    font-size: min(clamp(4rem, 10vw, 8.5rem), 21cqi);
     line-height: 0.82;
     text-transform: uppercase;
   }

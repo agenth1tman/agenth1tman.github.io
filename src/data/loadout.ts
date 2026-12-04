@@ -10,6 +10,7 @@ export type Slot = (typeof slots)[number];
 export const primary: Record<string, string> = {
   'C#': 'Desktop apps on .NET, from one-exe tools to a cloud-backed library system.',
   Python: 'Real-time servers, geospatial models and statistics.',
+  TypeScript: 'Websites on Astro, from a law firm’s pages to this 3D file.',
 };
 
 /** Stack names that should merge into one item. */
@@ -23,11 +24,19 @@ export const slotOf: Record<string, Slot> = {
   Python: 'Languages',
   JavaScript: 'Languages',
   Java: 'Languages',
+  TypeScript: 'Languages',
+  GLSL: 'Languages',
   '.NET': 'Platforms and frameworks',
   Windows: 'Platforms and frameworks',
   WinForms: 'Platforms and frameworks',
   FastAPI: 'Platforms and frameworks',
   WebSockets: 'Platforms and frameworks',
+  Astro: 'Platforms and frameworks',
+  'Cloudflare Pages': 'Platforms and frameworks',
+  'Three.js': 'Platforms and frameworks',
+  GSAP: 'Platforms and frameworks',
+  Lenis: 'Platforms and frameworks',
+  'Web Audio': 'Platforms and frameworks',
   SQLite: 'Data and science',
   Firestore: 'Data and science',
   pandas: 'Data and science',

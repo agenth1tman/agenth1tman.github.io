@@ -7,7 +7,7 @@ export const identity = [
   { field: 'Status', value: 'Student, pre-uni' },
   { field: 'Focus', value: 'CS → AI' },
   { field: 'Active since', value: '2020' },
-  { field: 'Languages', value: 'C#, Python, Java, JavaScript' },
+  { field: 'Languages', value: 'C#, Python, TypeScript, JavaScript, Java' },
 ];
 
 export const academics = [

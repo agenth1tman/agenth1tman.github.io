@@ -1,10 +1,11 @@
 ---
 title: Is Education the Way?
 short: Census study
-code: OP-04
-order: 4
-featured: true
-date: "2026-10"
+code: OP-06
+order: 6
+featured: false
+drawer: models
+date: "2026-08"
 status: CONCLUDED
 classification: Data analysis · census statistics
 team: "ISL PA Team A: Umer, Saad, Inayah, Hania and Minahil."

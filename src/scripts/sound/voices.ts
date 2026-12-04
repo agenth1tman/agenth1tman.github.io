@@ -185,6 +185,68 @@ export const voices: Record<string, Voice> = {
     hit(kit, out, s + 0.07, 'bandpass', 3200, 3, 0.22, 0.01);
   },
 
+  /**
+   * A steel desk drawer pulled open: the catch lets go, ball bearings roll
+   * (low noise with a fast flutter) and it stops against its runners.
+   */
+  drawer: (kit, out, t) => {
+    const { ctx } = kit;
+    hit(kit, out, t, 'bandpass', 2400, 3, 0.16, 0.012);
+    const roll = ctx.createGain();
+    roll.gain.setValueAtTime(0.0001, t + 0.01);
+    roll.gain.exponentialRampToValueAtTime(0.11, t + 0.06);
+    roll.gain.setValueAtTime(0.1, t + 0.26);
+    roll.gain.exponentialRampToValueAtTime(0.0001, t + 0.36);
+    const flutter = ctx.createOscillator();
+    flutter.frequency.value = 38;
+    const depth = ctx.createGain();
+    depth.gain.value = 0.045;
+    flutter.connect(depth).connect(roll.gain);
+    flutter.start(t);
+    flutter.stop(t + 0.4);
+    const lp = filter(ctx, 'lowpass', 520, 0.9);
+    lp.frequency.linearRampToValueAtTime(380, t + 0.34);
+    noise(kit, t + 0.01, 0.36).connect(filter(ctx, 'highpass', 90, 0.7)).connect(lp).connect(roll).connect(out);
+    // The stop: a dull knock with a little ring from the steel.
+    const stop = t + 0.34;
+    tone(ctx, out, stop, 'sine', 140, 70, 0.22, 0.08, 0.002);
+    hit(kit, out, stop, 'lowpass', 900, 0.8, 0.14, 0.035);
+    ping(ctx, out, stop + 0.002, 1180, 1790, 0.012, 0.16);
+  },
+
+  /** The drawer pushed shut: a quicker roll, then it slams home. */
+  shut: (kit, out, t) => {
+    const { ctx } = kit;
+    const roll = env(ctx, t, 0.09, 0.03, 0.14);
+    noise(kit, t, 0.18).connect(filter(ctx, 'lowpass', 600, 0.9)).connect(roll).connect(out);
+    const home = t + 0.16;
+    tone(ctx, out, home, 'sine', 110, 48, 0.34, 0.12, 0.002);
+    hit(kit, out, home, 'lowpass', 1300, 0.8, 0.26, 0.05);
+    hit(kit, out, home + 0.003, 'bandpass', 2900, 2, 0.06, 0.02);
+    ping(ctx, out, home + 0.004, 980, 1530, 0.02, 0.22);
+  },
+
+  /** A locked drawer tugged twice: it catches on the bolt and the lock rattles. */
+  rattle: (kit, out, t) => {
+    const { ctx } = kit;
+    for (const [at, k] of [[0, 1], [0.12, 0.75]] as const) {
+      tone(ctx, out, t + at, 'sine', 120, 70, 0.2 * k, 0.05, 0.002);
+      hit(kit, out, t + at, 'bandpass', 1500, 2, 0.2 * k, 0.025);
+      ping(ctx, out, t + at + 0.004, 2650, 3970, 0.018 * k, 0.07);
+    }
+    // The key cylinder's loose rattle after.
+    for (const at of [0.2, 0.235, 0.262]) hit(kit, out, t + at, 'bandpass', 4200, 6, 0.05, 0.008);
+  },
+
+  /** A hanging file lifted out of its drawer: a short papery brush. */
+  paper: (kit, out, t) => {
+    const { ctx } = kit;
+    const g = env(ctx, t, 0.05, 0.03, 0.09);
+    const bp = filter(ctx, 'bandpass', 2300, 0.9);
+    bp.frequency.linearRampToValueAtTime(3400, t + 0.1);
+    noise(kit, t, 0.13).connect(filter(ctx, 'highpass', 900, 0.7)).connect(bp).connect(g).connect(out);
+  },
+
   /** Charging handle: pulled back over the slide, released, slams home. */
   rack: (kit, out, t) => {
     const { ctx } = kit;

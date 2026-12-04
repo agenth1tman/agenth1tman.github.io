@@ -661,6 +661,28 @@ html.has-reticle dialog[open] button {
   letter-spacing: 0.14em;
   white-space: nowrap;
 }
+/* While the arriving page gets ready behind the shutters: a bright scan runs
+   along the line (a transform, so it moves even while the page is busy). */
+.warp__line {
+  overflow: hidden;
+}
+.warp__line::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 16%;
+  background: linear-gradient(90deg, transparent, #fff8f5, transparent);
+  opacity: 0;
+  transform: translateX(-100%);
+}
+html.cut-wait .warp__line::after {
+  opacity: 0.9;
+  animation: cut-scan 1.1s linear infinite;
+}
+@keyframes cut-scan {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(625%); }
+}
 /* Arriving from another page through the cut (motion/cut.ts): painted closed,
    on its line, from the first frame; the page script opens it. */
 html.is-cut .warp {

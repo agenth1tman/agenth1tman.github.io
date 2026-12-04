@@ -4,7 +4,9 @@ short: Library MS
 code: OP-05
 order: 5
 featured: true
-date: "2026-05"
+drawer: software
+date: "2024"
+dateEnd: "2025"
 status: DEPLOYED
 classification: Desktop software · school operations
 stack: [C#, .NET 8, WinForms, Firestore]

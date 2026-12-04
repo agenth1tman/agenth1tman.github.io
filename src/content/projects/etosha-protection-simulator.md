@@ -4,7 +4,8 @@ short: Etosha
 code: OP-03
 order: 3
 featured: true
-date: "2026-05"
+drawer: models
+date: "2026-04"
 status: CONCLUDED
 classification: Mathematical model · conservation planning
 team: Team ISL. Model designed by Saad (@saadwaslost); I wrote the code and led the team.

@@ -56,7 +56,7 @@ const short = (url: string) => url.replace(/^https?:\/\/(www\.)?/, '').replace(/
                     {p.data.stack.join(', ')}
                   </p>
                   <p>{p.data.line}</p>
-                  {p.data.links.github && <p class="cv__link">{short(p.data.links.github)}</p>}
+                  {(p.data.links.github ?? p.data.links.site) && <p class="cv__link">{short((p.data.links.github ?? p.data.links.site)!)}</p>}
                 </div>
               ))
             }

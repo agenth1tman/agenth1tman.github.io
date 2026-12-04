@@ -23,6 +23,10 @@ const LIMIT: Record<string, number> = {
   lamp: 2000,
   flash: 3000,
   rack: 20000,
+  drawer: 250,
+  shut: 250,
+  rattle: 380,
+  paper: 90,
 };
 
 export type VoiceName = keyof typeof voices;

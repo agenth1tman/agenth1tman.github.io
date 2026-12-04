@@ -75,9 +75,9 @@ interface Options {
 }
 
 // Dimensions in metres. The monitor's screen centre is the scene's origin.
-const MON = { w: 0.66, h: 0.56, d: 0.5 };
-const SCR = { x: 0, y: 0.035, w: 0.48, h: 0.36, r: 0.03, bow: 0.006 };
-const GLASS_MARGIN = 0.01;
+export const MON = { w: 0.66, h: 0.56, d: 0.5 };
+export const SCR = { x: 0, y: 0.035, w: 0.48, h: 0.36, r: 0.03, bow: 0.006 };
+export const GLASS_MARGIN = 0.01;
 const DESK_Y = -MON.h / 2 - 0.012;
 const SCREEN_ASPECT = SCR.w / SCR.h;
 
@@ -188,7 +188,7 @@ class Readout {
   }
 }
 
-function buildMonitor(m: Mats) {
+export function buildMonitor(m: Mats) {
   const mon = new Group();
 
   // Painted steel housing, like the cart's, with a deep tapered back.

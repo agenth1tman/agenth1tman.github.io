@@ -2,7 +2,7 @@ import { getCollection, type CollectionEntry } from 'astro:content';
 
 export type Project = CollectionEntry<'projects'>;
 
-export const hasPage = (p: Project) => p.data.page ?? p.data.featured;
+export const hasPage = (p: Project) => p.data.page ?? true;
 
 export async function getProjects() {
   const all = await getCollection('projects');

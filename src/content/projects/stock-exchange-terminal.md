@@ -4,7 +4,9 @@ short: Stock Exchange
 code: OP-02
 order: 2
 featured: true
-date: "2026-07"
+drawer: web
+date: "2026-06"
+dateEnd: "2026-10"
 status: DEPLOYED
 classification: Real-time web app · market simulator
 stack: [Python, FastAPI, WebSockets, SQLite, JavaScript]
